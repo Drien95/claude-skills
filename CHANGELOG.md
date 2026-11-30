@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- Leçon (30/11/2026) : sol continu en plaques = une seule teinte, dessus coplanaires, chevauchement 1,5 u (`pieces-props/references/regles-dupe-evo.md`).
+
 ## [builds-evo 0.3.4] - 2026-11-30
 
 ### Sécurité des gardes (demande d'Adrien, avant l'essai du Code Mode)
