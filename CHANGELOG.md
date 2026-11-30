@@ -4,6 +4,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+## [builds-evo 0.3.4] - 2026-11-30
+
+### Sécurité des gardes (demande d'Adrien, avant l'essai du Code Mode)
+- `hooks.json` : `"onFailure": "block"` sur les gardes `garde_banc` et `garde_lua pre` : si le script de garde plante ou ne démarre pas, l'appel est refusé au lieu de passer (en Code Mode, sans ce réglage, un hook en échec laisse passer l'appel). Le hook `budget` reste sans blocage : un plantage ne doit pas bloquer toutes les lectures.
+- `plugin.json` : `engines` `claude-code >=2.1.323` (version du Code Mode ; `onFailure` demande 2.1.295) : un Claude Code trop vieux refuse le plugin au lieu de le charger sans ces réglages.
+- `garde_banc` vérifié sur les commandes composées que le Code Mode envoie (`cd 'x' && ...`) : déjà découpées par segment. Tests : `GardesBloquantes`, `CommandesComposees`.
+
 ## [builds-evo 0.3.2] - 2026-11-28
 
 ### Ajouté
