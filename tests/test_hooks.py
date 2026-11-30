@@ -70,6 +70,29 @@ class GardeBanc(unittest.TestCase):
         self.assertEqual(banc("Stop-Process -Name gmod", "PowerShell"), "ask")
 
 
+class CommandesComposees(unittest.TestCase):
+    """Le Code Mode envoie les commandes Bash sous forme composée (cd 'x' && ...)."""
+    def test_cd_puis_commande(self):
+        self.assertEqual(banc("cd 'C:/Project/Adler_lore' && python banc.py tester p.txt --lancer"), "deny")
+        self.assertEqual(banc("cd 'C:/Project/Adler_lore' && python banc.py tester p.txt --lancer --eclair"), "ask")
+        self.assertEqual(banc("cd 'x' && taskkill /IM gmod.exe /F"), "ask")
+        self.assertIsNone(banc("cd 'x' && python banc.py tester p.txt --vues v.json"))
+
+
+class GardesBloquantes(unittest.TestCase):
+    """Une garde qui plante doit refuser l'appel (onFailure block), pas le laisser passer."""
+    def test_on_failure_block(self):
+        conf = json.loads((HOOKS / "hooks.json").read_text(encoding="utf-8"))
+        gardes = [h for groupe in conf["hooks"]["PreToolUse"] for h in groupe["hooks"]
+                  if "garde_" in h["command"]]
+        self.assertEqual(len(gardes), 2)
+        for h in gardes:
+            self.assertEqual(h.get("onFailure"), "block", h["command"])
+
+    def test_engines(self):
+        man = json.loads((HOOKS.parent / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(man["engines"]["claude-code"], ">=2.1.323")
+
 class GardeLua(unittest.TestCase):
     def test_touches_en_dur(self):
         self.assertEqual(lua("if input.IsKeyDown(KEY_F3) then go() end"), "deny")
