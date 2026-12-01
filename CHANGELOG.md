@@ -4,6 +4,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+## [econome 0.1.0] - 2026-12-01
+
+- Nouveau plugin `econome` (demande d'Adrien, 01/12/2026) : gardes anti-gaspillage génériques reprises de l'outillage du projet GMod (R002) : coupe-sorties Bash, garde de lecture (> 50 Ko), garde de changement de modèle (> 30k), garde de contexte (100k / 150k, `!force`), garde d'agents (opus/fable refusés sauf `builds-evo:critique-finale`, plafond `AGENTS_MAX` à 0 par défaut). Activé par environnement, pas dans le Claude par défaut ; incompatible avec RTK.
+- Corrigé par rapport à la version GMod : le coupe-sorties ne répond plus `allow` (qui sautait la demande de permission de toute commande Bash), seulement `updatedInput` ; sorties rangées dans `<config>/econome/sorties/` hors des dépôts ; commandes en arrière-plan non emballées ; images et PDF libres pour la garde de lecture ; garde de modèle lisant `context_tokens`. Tests : `tests/test_econome.py`.
+
+## [builds-evo 0.3.6] - 2026-12-01
+
+- Ligne d'état : fenêtre de 5 h (avec l'heure de fin), semaine et coût équivalent API, « ! » à 70 %, « !! » à 90 % (repris de la jauge du projet GMod, qu'elle remplace).
+
 ## [builds-evo 0.3.5] - 2026-12-01
 
 - Level design et étapes de production (01/12/2026, demande d'Adrien, builds-evo 0.3.5) : `composition-scene/references/level-design-lieu.md` (lieu + expérience + but + langage, objectif d'expérience, bords d'une zone fermée, greybox), `build-evo/references/etapes-production.md` (9 étapes de Tim Cain sur nos étapes), `build-evo/modeles/plan-de-contenu.md` (modèle Ed Key), ligne 6 bis du cahier et renvois dans `build-evo`. Texte seulement : le greybox avant habillage reste verrouillé par `maquette_validee` ; pas de nouveau hook.

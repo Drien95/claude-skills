@@ -39,6 +39,12 @@ class LigneEtat(unittest.TestCase):
             texte = ligne({"cwd": d, "context_window": {"used_percentage": 64}})
             self.assertEqual(texte, "A3 › Arche · passes 5/5 ⚠ point · indice 15 · contexte 64 % → /relais")
 
+    def test_limites_et_cout(self):
+        texte = ligne({"model": {"display_name": "Sonnet"}, "cost": {"total_cost_usd": 3.214},
+                       "rate_limits": {"five_hour": {"used_percentage": 42.2}, "seven_day": {"used_percentage": 91}}})
+        self.assertEqual(texte, "Sonnet · 5 h 42 % · semaine 91 % !! · ~3,21 $ éq. API")
+
+
     def test_sans_piece(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(ligne({"cwd": d, "model": {"display_name": "Opus"}}), "Opus")

@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Coupe-sorties (PreToolUse sur Bash). Repris du projet GMod (R002), 01/12/2026.
+
+Entoure la commande : sa sortie complète part dans un fichier, puis resume_sortie.py n'affiche
+que le début, les lignes d'erreur et la fin quand elle dépasse RESUME_SEUIL (6 000 caractères).
+Le code de retour de la commande est conservé.
+Fichiers : <CLAUDE_CONFIG_DIR ou ~/.claude>/econome/sorties/ (hors des dépôts : rien à commiter),
+les 200 plus récents sont gardés.
+
+Pas d'emballage si : commande lancée en arrière-plan, commande qui commence par "#brut",
+qui contient déjà "| head" ou "| tail", ou COUPE_SORTIES=0.
+"""
+import os
+import shlex
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import commun  # noqa: E402
+
+ICI = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/")
+GARDER = 200
+
+
+def a_emballer(entree):
+    c = (entree.get("command") or "").strip()
+    if not c or os.environ.get("COUPE_SORTIES") == "0" or entree.get("run_in_background"):
+        return False
+    if c.startswith("#brut"):
+        return False
+    return not any(m in c for m in ("| head", "| tail", "|head", "|tail"))
+
+
+def dossier_sorties():
+    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    d = os.path.join(base, "econome", "sorties")
+    os.makedirs(d, exist_ok=True)
+    try:
+        vieux = sorted(os.listdir(d))[:-GARDER]
+        for nom in vieux:
+            os.remove(os.path.join(d, nom))
+    except OSError:
+        pass
+    return d.replace("\\", "/")
+
+
+def main():
+    ev = commun.lire_evenement()
+    if ev.get("tool_name") != "Bash":
+        return 0
+    entree = dict(ev.get("tool_input") or {})
+    if not a_emballer(entree):
+        return 0
+    fichier = "%s/%s-%d.log" % (dossier_sorties(), time.strftime("%Y%m%d-%H%M%S"), os.getpid())
+    q = shlex.quote
+    py = (sys.executable or "python").replace("\\", "/")
+    entree["command"] = (
+        "{\n%s\n} > %s 2>&1\n__rc=$?\n%s %s %s\nexit $__rc"
+        % (entree["command"], q(fichier), q(py), q(ICI + "/resume_sortie.py"), q(fichier)))
+    return commun.remplacer_entree(entree)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

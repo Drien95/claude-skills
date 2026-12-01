@@ -1,0 +1,34 @@
+# econome : gardes anti-gaspillage de jetons
+
+Repris de l'outillage du projet GMod (`outils\claude\`, recherche R002, validé le 01/12/2026), rendu générique.
+Activé **par environnement** (OPTIMUS, gros projets), pas dans le Claude par défaut (décision d'Adrien, 01/12/2026).
+
+| Garde | Événement | Effet | Réglage (variable d'environnement) |
+|---|---|---|---|
+| Coupe-sorties | PreToolUse Bash | sortie > 6 000 caractères : début, erreurs, fin ; complète dans `<config>/econome/sorties/` | `RESUME_SEUIL`, `COUPE_SORTIES=0`, `#brut` en tête de commande |
+| Garde de lecture | PreToolUse Read | refuse la lecture entière d'un texte > 50 Ko (images, PDF libres) | `LECTURE_MAX_KO` (0 = coupé) |
+| Garde de modèle | PreModelSwitch | bloque un changement de modèle au-delà de 30k de contexte | `MODELE_SEUIL`, `MODELE_LIBRE=1` |
+| Garde de contexte | UserPromptSubmit | rappel à 100k, blocage à 150k ; `!force` passe | `GARDE_ALERTE`, `GARDE_BLOCAGE` (0 = coupé) |
+| Garde d'agents | PreToolUse Agent/Task | refuse model opus/fable demandé dans l'appel (sauf `builds-evo:critique-finale`) ; plafond par session | `AGENTS_MAX` (défaut 0 = sans plafond), `AGENTS_CHERS_OK=1` |
+
+`<config>` = `CLAUDE_CONFIG_DIR` s'il est défini, sinon `~/.claude` : rien n'est écrit dans les dépôts.
+
+## Avec builds-evo
+- Le coupe-sorties ne donne **aucune décision de permission** (seulement `updatedInput`) : les demandes habituelles et `garde_banc` (refus, accord d'Adrien) restent maîtres. La version du projet GMod répondait `allow`, ce qui sautait la demande de permission de toutes les commandes Bash.
+- Images libres pour la garde de lecture : les planches sont gérées par le hook `budget`.
+- Pas de plafond d'agents par défaut : une session de passes lance `passe-banc` plusieurs fois.
+- Aucun hook ne bloque en cas de plantage (`onFailure` non mis) : un hook cassé ne doit pas bloquer toutes les commandes.
+
+## Conflit connu
+RTK (`rtk hook claude`) réécrit aussi les commandes Bash : ne pas activer econome dans un environnement qui a RTK.
+
+## Seuils conseillés par environnement
+- Fil cloud OPTIMUS (socle ~95-102k mesuré le 30/11/2026) : `GARDE_ALERTE=180000`, `GARDE_BLOCAGE=250000`.
+- Session locale (socle ~42k) et projet GMod : défauts ; projet GMod `AGENTS_MAX=3`.
+
+## Installation dans un environnement
+```
+claude plugin marketplace add <chemin ou dépôt claude-skills>
+claude plugin install econome@drien95
+```
+Projet GMod : le faire une fois dans une fenêtre lancée par `lancer.cmd` (config `%USERPROFILE%\.claude-gmod`), puis retirer les hooks copiés du `.claude/settings.json` du projet (garder la jauge, les skills et agents).
