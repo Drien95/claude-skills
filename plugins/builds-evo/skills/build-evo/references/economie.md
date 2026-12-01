@@ -16,6 +16,7 @@ Adrien paie un forfait Max, remis à zéro le jeudi à 00 h 00. L'A2 « Le Sable
 1. ⚙ **Cahier des charges puis maquette three.js validés avant toute passe** (`/builds-evo:cahier`, étape 7) : `banc_passe` et `banc_tester` sont refusés tant que `piece.json` n'a pas `cahier_valide` et `maquette_validee`.
 2. ⚙ **Une session (ou un fil) par étape** : conception, build d'une pièce, script, livraison. Fin d'étape ou ligne d'état « → /relais » (contexte ≥ 60 %) : `/builds-evo:relais`, puis session neuve. Le hook relit le relais au démarrage.
 3. **Le bon modèle à chaque étape** (les agents portent leur modèle dans leur en-tête) :
+   - Sessions Remote Control (Varen, 01/12/2026) : un fil NEUF par étape et **une seule session RC à la fois** (un seul jeu, un seul dossier).
    | Étape | Modèle |
    |---|---|
    | Cahier, fiche DA, fiches de pièces, choix de silhouette, séquence difficile | modèle fort (session principale) |

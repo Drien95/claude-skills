@@ -27,5 +27,8 @@ Fond continu + ponctuels tirés au hasard + sons de séquence. Il se tait avant 
 ## Caméra et films (Atelier)
 `references/07-mise-en-scene-cinema.md` et `references/cinema-entrees.md`. Pendant le maquettage, Adrien veut des images, jamais de film ni de MP4 ; les films viennent à la fin.
 
+## Duel ou cinématique avec de vrais joueurs
+Boucle montée tant que le MJ parle, une phase par commande, un point de vue par joueur, HUD et caméra rendus à coup sûr : `references/duel-cinematique.md`.
+
 ## Fiche MJ
 Enjeu, déclencheur, position des joueurs (« position d'acteur ») avant chaque séquence, description en 3 sens sur 5, deux détails marquants, phrases courtes. Les répliques d'Adler se disent en personnage, jamais de dés ni de mécanique à voix haute. `references/18-direction-joueurs-mj.md`.

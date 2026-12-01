@@ -32,6 +32,12 @@
 - Avant de livrer (A2, 26/11/2026, question d'Adrien) : dupe figé (aucune clé `Frozen`), rien de mobile donc pas de bruit de props ni de soudure utile, collisions vérifiées au banc par trace (assises qui portent, décor traversable), puis perma par le staff (PermaProps).
 - Map protégée par son vendeur (Hueco) : pas de test local, ne jamais contourner. Recréer la zone sur flatgrass pour juger.
 
+## Dépôt public (Liberación de Varen, 01/12/2026)
+- `creations-evo` est public : **aucun SteamID ni nom** dans la livraison. `AUTORISES` livré vide avec deux exemples factices (le staff remplit, le README le dit) ; le script d'assemblage retire les noms et refuse tout reste du banc (assert). Contrôler aussi les exemples du `COMMANDES.md`.
+- Scénario et phrases du MJ deviennent lisibles par tous : le signaler à Adrien avant l'envoi.
+- **Le mode auto peut refuser le push et la PR** (fuite vers un dépôt public), même après « on commit ». Ne pas contourner : faire le commit local, puis Adrien écrit l'autorisation de push dans le fil, ajoute une règle de permission, ou lance git lui-même depuis le dossier du dépôt.
+- Vidéo pour Discord : **moins de 20 Mo**. H.264 720p en deux passes, 470 kbit/s vidéo + 96 kbit/s AAC = 18,2 Mo pour 4 min 18.
+
 ## Test de fin standard (Sumii, 28/11/2026 : wipe et visibilité vérifiés à la livraison)
 À écrire dès la 1re pièce jouable (étape 13 de `build-evo`), à rejouer à chaque lot, pas à la fin. Gabarit : `build-evo/modeles/test-de-fin.md`.
 - **Wipe** : effacer puis recoller au même endroit ; props et décor script reviennent, `diag` dit « rien d'actif » après l'effacement, un build voisin est intact, 0 hook ni timer.

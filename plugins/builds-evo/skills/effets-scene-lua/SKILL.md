@@ -25,6 +25,8 @@ Tout ce qui n'est pas un prop se fait ici : flammes, gaz, fumée, brume, lumièr
 ## Fiches
 | Besoin | Fiche |
 |---|---|
+| Décor dessiné par script rendu solide (0 prop), bruits de pas, lune et ciel peint, rendu encre | `references/decor-solide-script.md` |
+| Poser des joueurs, objet tenu en main, épée cosmétique, masquer les cosmétiques en main | `references/poses-cosmetiques.md` |
 | Pièges Lua 5.1 / GMod déjà rencontrés | `references/pieges-lua.md` |
 | Recettes d'effets qui ont marché (veines, onde, miroir, brume, ciel 3D, cascade…) | `references/recettes-effets.md` |
 | Assembler la scène, boîte relative, addon serveur, livraison | `references/assemblage-livraison.md` |
