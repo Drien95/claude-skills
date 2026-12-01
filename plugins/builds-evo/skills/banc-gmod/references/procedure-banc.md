@@ -23,6 +23,15 @@
 - Nettoyer la map (`gmod_admin_cleanup`, ou une tâche avec un dupe inexistant : `game.CleanUpMap` passe avant la lecture du dupe).
 - Retirer du banc les scripts des autres pièces pendant un essai (`_claude_stage/retires/`) : ils s'accrochent à la plaque repère.
 
+## Quand personne ne peut tester sur EVO (Varen, 01/12/2026)
+- Adrien n'a pas d'accès serveur : tout doit marcher du premier coup. Charger au banc **l'addon livré SEUL** (mettre de côté les copies `zz_`, ajouter flatgrass à la copie de `sh_config`, forcer une bascule de mode, puis tout remettre).
+- **Imiter les addons absents** : faux HUD (`HUDPaint` + panneau vgui), faux 3e personne (`CalcView` + `ShouldDrawLocalPlayer`), faux cosmétiques (bonemergé en main, accroché à l'os, dessiné dans `PostPlayerDraw`, un modèle partagé façon PointShop, un vêtement à garder), un playermodel sans os humains. Vérifier qu'ils cèdent PUIS reprennent la main.
+- Lancer les commandes MJ au nom d'un joueur non autorisé (bot) : aucun effet. Arrêt d'urgence puis effacement total.
+- Finir par la liste **vérifié au banc / impossible à vérifier avant EVO**, dans le README livré.
+
+## Filmer sans voler le focus (Varen, 01/12/2026)
+`video.Record` (webm, lockfps, son) lancé par un script client du banc a filmé 4 min 18 en 1600 x 900 avec le son, jeu resté en arrière-plan, avec `snd_mute_losefocus 0` le temps de la prise (remis à 1 ensuite).
+
 ## Sessions distantes
 - Exiger un signe à chaque étape, au moins toutes les 3 minutes ; sans nouvelle depuis 3 minutes, interroger la session (ne pas la couper en pleine pièce).
 - Ne jamais dire « ça tourne » sans preuve (capture, fichier, ligne de log).
