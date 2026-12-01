@@ -13,3 +13,4 @@ Une ligne par pièce, ouverte par `/builds-evo:nouvelle-piece` et complétée à
 | A2 Le Sable du Fond | Scène entière (séquence, socle, fil d'Injerto) | 2026-11-26 | 2026-11-26 | ~3 (19 h 40 à 22 h 40) | passes 8 à 17b, 8 séries | 8 séries | 400 | 76 | 6 / 6,5 (série 8, choix d'Adrien) | plafond de la critique à 6,5 sur 4 séries (cadrage et lumière plus que géométrie) ; livrée sur choix d'Adrien après film de 30 s ; addon + ancre par motif (PR creations-evo 4) | ~10 % de la semaine Max (estimé, avant compteur) |
 | Monde intérieur de Sumii | P1 Sol, fermeture, ciel couchant | 2026-11-27 | | | | | ≤ 16 (scène ≤ 110) | | | conception faite, maquette three.js à faire avant le banc ; en pause le 27/11 | |
 | Liberación de Varen | Conception (cahier, DA, scénarios, maquette) | 2026-11-29 | | | | | ≤ 400 | | | maquette v1 publiée, en attente de validation d'Adrien | |
+| Liberación de Varen | P2 Dune du Hollow | 2026-12-01 | | | | | ≤ 50 | | | | |
