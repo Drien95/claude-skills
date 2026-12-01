@@ -4,6 +4,9 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+## [builds-evo 0.3.5] - 2026-12-01
+
+- Level design et étapes de production (01/12/2026, demande d'Adrien, builds-evo 0.3.5) : `composition-scene/references/level-design-lieu.md` (lieu + expérience + but + langage, objectif d'expérience, bords d'une zone fermée, greybox), `build-evo/references/etapes-production.md` (9 étapes de Tim Cain sur nos étapes), `build-evo/modeles/plan-de-contenu.md` (modèle Ed Key), ligne 6 bis du cahier et renvois dans `build-evo`. Texte seulement : le greybox avant habillage reste verrouillé par `maquette_validee` ; pas de nouveau hook.
 - Leçons de la Liberación de Varen (01/12/2026) : `effets-scene-lua/references/decor-solide-script.md` et `poses-cosmetiques.md`, `mise-en-scene/references/duel-cinematique.md`, plus des ajouts au banc (livraison testée seule, addons imités, film), à la livraison (dépôt public, push refusé, vidéo) et à l'économie (une seule session RC).
 - Leçon (30/11/2026) : sol continu en plaques = une seule teinte, dessus coplanaires, chevauchement 1,5 u (`pieces-props/references/regles-dupe-evo.md`).
 - Leçon `effets-scene-lua` (Varen P3, 01/12/2026) : méthode d'une arme héros dessinée par script (rapière validée par Adrien), `references/arme-heros-script.md`.

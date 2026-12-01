@@ -11,6 +11,7 @@ console seulement sont arrivés après coup et ont coûté une série chacun). C
 4. Vues de jugement (2 ou 3) + arrivée des joueurs ; nombre de vues par passe (12 au plus) :
 5. Critères « fini quand » de la scène (3 à 5, vérifiables sur une planche) :
 6. Ce qu'Adrien ne veut pas voir (goûts, références refusées) :
+6 bis. Objectif d'expérience (une phrase) + 3 à 5 règles du lieu liées à cet objectif ; plusieurs lieux : plan de contenu (`modeles/plan-de-contenu.md`) :
 
 ## B. Le jeu (ce que font les MJ et les joueurs)
 7. Joueurs : combien, où ils se placent (places, assises), ce qu'ils peuvent toucher :

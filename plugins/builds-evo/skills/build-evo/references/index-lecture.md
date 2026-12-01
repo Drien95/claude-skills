@@ -5,10 +5,10 @@ Seuls `SKILL.md` et les règles de `economie.md` se lisent toujours. Une fiche s
 | Étape | Lire (dans cet ordre) | Taille | À ne pas lire à cette étape |
 |---|---|---|---|
 | 0 cahier | `cahier` | 2 Ko | tout le reste |
-| 1 fiche DA | `da`, `composition-scene` + `02-direction-artistique`, `10-couleur` | 3+5+4 Ko | 03, 11 à 13, 17 (sauf besoin précis) |
+| 1 fiche DA (+ lieu vaste) | `da`, `composition-scene` + `02-direction-artistique`, `10-couleur` ; lieu vaste : `level-design-lieu` | 3+5+4+4 Ko | 03, 11 à 13, 17 (sauf besoin précis) |
 | 2 vues, 5 courbe | `mise-en-scene` + `14-rythme-pacing` | 3+4 Ko | 08 (son) tant qu'on n'écrit pas le son |
 | 3 budget, 9 props | `pieces-props` + `regles-dupe-evo`, `catalogue-evo` | 4+5+4 Ko | 04, 16, 20 (voir ci-dessous) |
-| 7 maquette | `da` (outils `maquette_passe`) | 3 Ko | fiches de recherche |
+| 7 maquette | `da` (outils `maquette_passe`) ; `etapes-production` | 3+3 Ko | fiches de recherche |
 | 8 itérations | `15-iterations`, `boucle-piece` | 6+3 Ko | |
 | 10 bis banc | **`banc-gmod` en entier (le hook le vérifie)**, puis `procedure-banc` | 5+4 Ko | |
 | 11 script Lua | `effets-scene-lua` + `recettes-effets` ; `pieges-lua` **par section** (16 Ko) ; `06-vfx`, `09-technical-art` si effet de ce type | 3+4 Ko | `assemblage-livraison` avant la livraison |
