@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- Leçon (30/11/2026) : sol continu en plaques = une seule teinte, dessus coplanaires, chevauchement 1,5 u (`pieces-props/references/regles-dupe-evo.md`).
 - Leçon `effets-scene-lua` (Varen P3, 01/12/2026) : méthode d'une arme héros dessinée par script (rapière validée par Adrien), `references/arme-heros-script.md`.
 
 ## [builds-evo 0.3.4] - 2026-11-30

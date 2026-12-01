@@ -24,6 +24,7 @@ Source : guide `gmod-build-lecons.md` (Exequias, El Osario, Azeno, Lac noir, 14-
 | Couloir de travers | roll non multiple de 90° | axe-aligné (yaw libre, pitch 90, roll ±90) sauf inclinaison testée au banc |
 | Clignotement | z-fighting | décaler ≥ 1 u ; recouvrement 0,3 u |
 | Fentes de lumière aux arêtes | plaques bord à bord | chevaucher ≥ 1,5 u ou échelle 1,006 ; sol décalé de 0,2 u (0,6 u = traits noirs) |
+| Lignes de coupe sur un sol continu (30/11/2026, dalle de duel v3, vu par Adrien) | teinte tirée au hasard par plaque + décalages de 0,3 à 0,6 u entre voisines | sol continu d'un même matériau : une seule teinte, dessus coplanaires, chevauchement 1,5 u (exception au « décaler ≥ 1 u »). Ça ne suffit pas vu de haut (coupure encore vue par Adrien, 30/11/2026) : couvrir la surface marchable d'UNE seule plaque à l'échelle quand les dimensions le permettent (ex. plate16x32 x 2,5 = 1 898 x 3 796 u, limite 4 000 u par pièce) ; vérifié sur 5 vues fixes de jour, dont une de dessus ; collision en jeu non testée |
 | Prop noir | origine sous le sol de la map | centre au-dessus du sol, teinte ≥ (104, 100, 110) sur la pierre |
 | Build qui flotte ou noir | pièce de tête mal choisie | la pièce de tête est la plus basse, posée sur le sol |
 | Pièces dans le vide | proportion supposée | mesurer les bornes réelles (`geo_catalogue.json`) |
