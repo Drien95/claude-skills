@@ -1,0 +1,9 @@
+{
+  "name": "econome",
+  "version": "0.1.0",
+  "engines": { "claude-code": ">=2.1.323" },
+  "description": "Gardes anti-gaspillage de jetons, génériques (tout projet) : sorties Bash longues résumées, lecture entière des gros fichiers refusée, changement de modèle bloqué quand le cache est gros, alerte puis blocage du contexte, sous-agents chers refusés. Activé par environnement (OPTIMUS, gros projets), pas dans le Claude par défaut.",
+  "author": { "name": "Adrien", "url": "https://github.com/Drien95" },
+  "repository": "https://github.com/Drien95/claude-skills",
+  "keywords": ["tokens", "economie", "hooks", "contexte"]
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Gardes anti-gaspillage de jetons (plugin econome). Seuils réglables par variables d'environnement, voir README du plugin.",
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/garde_contexte.py\"", "timeout": 10 } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/coupe_sorties.py\"", "timeout": 10 } ] },
+      { "matcher": "Read", "hooks": [ { "type": "command", "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/garde_lecture.py\"", "timeout": 10 } ] },
+      { "matcher": "Agent|Task", "hooks": [ { "type": "command", "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/garde_agents.py\"", "timeout": 10 } ] }
+    ],
+    "PreModelSwitch": [
+      { "hooks": [ { "type": "command", "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/garde_modele.py\"", "timeout": 10 } ] }
+    ]
+  }
+}

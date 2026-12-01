@@ -1,6 +1,6 @@
 """Ligne d'état Claude Code pour les builds EVO (0 token : elle tourne sur le PC).
 
-Affiche :  Lac noir › Cathédrale v10 · 218/400 posés · pièce 74/90 · planche 2/3 · note 7,5 · passes 3/5 · indice 4,2 · Opus · contexte 34 %
+Affiche :  Lac noir › Cathédrale v10 · 218/400 posés · pièce 74/90 · planche 2/3 · note 7,5 · passes 3/5 · indice 4,2 · Opus · contexte 34 % · 5 h 42 % (fin 18:00) · semaine 71 % ! · ~3,20 $ éq. API
 Passes depuis le dernier point avec Adrien et indice de consommation de la scène : tenus par le hook budget
 (compteurs.json, conso.json). À 60 % de contexte : « → /relais » (passer à une session neuve).
 
@@ -14,6 +14,7 @@ Installation (avec l'accord d'Adrien), dans ~/.claude/settings.json :
 """
 import json
 import sys
+import time
 from pathlib import Path
 
 ETAT = Path(".claude") / "builds-evo" / "piece.json"
@@ -38,6 +39,28 @@ def nombre(v):
     if isinstance(v, float):
         return ("%.1f" % v).rstrip("0").rstrip(".").replace(".", ",")
     return str(v)
+
+
+def alerte(v):
+    return " !!" if v >= 90 else (" !" if v >= 70 else "")
+
+
+def limites(entree):
+    """Fenêtre de 5 h, semaine (abonnement) et coût équivalent API : repris de la jauge du projet GMod (01/12/2026)."""
+    out = []
+    rl = entree.get("rate_limits") or {}
+    for cle, nom in (("five_hour", "5 h"), ("seven_day", "semaine")):
+        v = (rl.get(cle) or {}).get("used_percentage")
+        if isinstance(v, (int, float)):
+            texte = "%s %d %%%s" % (nom, round(v), alerte(v))
+            fin = (rl.get(cle) or {}).get("resets_at")
+            if cle == "five_hour" and isinstance(fin, (int, float)):
+                texte += " (fin %s)" % time.strftime("%H:%M", time.localtime(fin))
+            out.append(texte)
+    cout = (entree.get("cost") or {}).get("total_cost_usd")
+    if isinstance(cout, (int, float)):
+        out.append("~%s $ éq. API" % ("%.2f" % float(cout)).replace(".", ","))
+    return out
 
 
 def ligne(entree):
@@ -84,6 +107,7 @@ def ligne(entree):
         pct = 100.0 * ctx["total_input_tokens"] / ctx["context_window_size"]
     if pct is not None:
         morceaux.append("contexte %d %%%s" % (round(pct), " → /relais" if pct >= SEUIL_RELAIS else ""))
+    morceaux.extend(limites(entree))
     return " · ".join(morceaux)
 
 
