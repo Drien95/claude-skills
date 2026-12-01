@@ -4,6 +4,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+## [builds-evo 0.3.7] - 2026-12-01
+
+- Cartes cognitives (01/12/2026, demande d'Adrien) : `composition-scene/references/level-design-lieu.md` section 5, audit « Lynch » (chemins, repères, quartiers, bords, nœuds) sur le plan de la maquette, puis en jeu, et test sans HUD ; renvoi à l'étape 7 de `build-evo`. Texte seulement, pas de hook.
+
 ## [econome 0.1.0] - 2026-12-01
 
 - Nouveau plugin `econome` (demande d'Adrien, 01/12/2026) : gardes anti-gaspillage génériques reprises de l'outillage du projet GMod (R002) : coupe-sorties Bash, garde de lecture (> 50 Ko), garde de changement de modèle (> 30k), garde de contexte (100k / 150k, `!force`), garde d'agents (opus/fable refusés sauf `builds-evo:critique-finale`, plafond `AGENTS_MAX` à 0 par défaut). Activé par environnement, pas dans le Claude par défaut ; incompatible avec RTK.

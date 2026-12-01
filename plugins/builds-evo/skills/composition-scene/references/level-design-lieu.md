@@ -24,3 +24,16 @@ Immensité = ruse, pas taille : 8 000 u se traversent en ~25 s en sprint (320 u/
 
 ## 4. Variété et plan de contenu (plusieurs lieux)
 Voir `build-evo/modeles/plan-de-contenu.md` : par lieu, environnement, élément mémorable unique, tension, effets/systèmes. Un lieu qui ressemble à un autre n'a pas de raison d'exister. Alterner serré/ouvert, facile/dur, et ne rien répéter deux fois de la même façon.
+
+## 5. Audit « Lynch » : ne pas perdre le joueur (GDC 2021, Aiwazian ; K. Lynch)
+Source et détail : note OPTIMUS `level-design-cartes-cognitives`. Se perdre = la carte mentale du joueur ne colle plus à ce qu'il voit. À faire sur le plan de la maquette (vue du dessus), puis en jeu ; un « peut-être » = pas assez clair, on corrige.
+
+| Élément | Question d'audit | Enfer (règles de `level-design-regles-enfer`) |
+|---|---|---|
+| Chemins | Chaque lieu a-t-il un chemin lisible qui rattrape un joueur égaré ? Le retour se reconnaît-il (aller ≠ retour) ? | chaînes, ponts ; au retour un repère vu d'un autre côté |
+| Repères | Fixes, asymétriques (directionnels), vus depuis 3 endroits au moins ? | le géant unique ; effets animés, pas la forme |
+| Quartiers | Test du plissement d'yeux : 3 à 5 zones distinctes sur la vue floutée ? Regroupés par sens ou mécanique, pas seulement par couleur ? | lave / os / forêt morte / ruines |
+| Bords | Nets et voulus entre quartiers et en bordure de zone (jamais une ligne plate) ? Flou seulement au lointain. | falaise, gouffre solides |
+| Nœuds | Chaque croisement important est-il un lieu où l'on s'arrête (scène RP), pas un simple passage ? | caldeira, place des ruines |
+
+Méthode : audit (plan) -> structure lisible sur le plan -> coupe (en jeu, hauteur d'yeux 64) pour l'émotion : un repère fort sur le plan peut ne pas se lire en jeu. **Test sans aide** : maquette et banc avec HUD et repères MJ masqués (même masquage que le duel cinématique) ; sans minimap on cartographie le lieu lui-même, on retient mieux le trajet.
