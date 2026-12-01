@@ -27,7 +27,7 @@ Une page, dans l'ordre ; le détail est dans les autres skills et `references/`.
 4. **Fiche de pièce** pour chaque élément héros (`modeles/fiche-piece.md`) : rôle, budget, 3 vues, critères « fini quand ».
 5. **Courbe de séquence** en secondes : calme → signe → montée → silence → sommet → retombée. → `mise-en-scene`
 6. **Journal et état** : `/builds-evo:nouvelle-piece` (fiche, ligne du journal, `piece.json` lu par la ligne d'état et OPTIMUS). État mis à jour à chaque version AVANT la planche.
-7. **Maquette three.js** : décor + timeline en gris (humain de 72 u, caméras réelles), validée par Adrien AVANT tout GMod (`maquette_validee` dans `piece.json`, sinon le hook refuse le banc). C'est le greybox : rien d'habillé avant ; étapes de production : `references/etapes-production.md`.
+7. **Maquette three.js** : décor + timeline en gris (humain de 72 u, caméras réelles), validée par Adrien AVANT tout GMod (`maquette_validee` dans `piece.json`, sinon le hook refuse le banc). C'est le greybox : rien d'habillé avant ; vue en plan + audit Lynch + test sans HUD (`level-design-lieu`, section 5) ; étapes de production : `references/etapes-production.md`.
 
 ## 2. Construire une pièce (boucle détaillée : `references/boucle-piece.md`)
 8. **3 silhouettes en parallèle**, une planche côte à côte, **une décision par planche**. Puis formes moyennes (2 variantes), puis détail. On ne revient plus aux grandes formes. → `references/15-iterations.md`
