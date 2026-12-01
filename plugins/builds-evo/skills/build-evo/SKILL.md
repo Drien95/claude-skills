@@ -21,13 +21,13 @@ Une page, dans l'ordre ; le détail est dans les autres skills et `references/`.
 
 ## 1. Écrire et maquetter avant de construire (Adrien valide, rien n'est posé ni lancé avant)
 0. **Cahier des charges** (`/builds-evo:cahier`) : scène, jeu, livraison, budget de travail ; validé en un message.
-1. **Fiche DA** d'une page (`modeles/fiche-da.md`), (`/builds-evo:da`). → `composition-scene`
+1. **Fiche DA** d'une page (`modeles/fiche-da.md`), (`/builds-evo:da`). → `composition-scene`. Lieu vaste ou plusieurs lieux : **objectif d'expérience + règles du lieu** (`composition-scene/references/level-design-lieu.md`) et **plan de contenu** (`modeles/plan-de-contenu.md`).
 2. **Points de vue** : arrivée des joueurs + 2 ou 3 vues de jugement. → `composition-scene`, `mise-en-scene`
 3. **Budget** : posés par élément sur 400 (props + particules + lumières du catalogue ; script hors quota). → `pieces-props`
 4. **Fiche de pièce** pour chaque élément héros (`modeles/fiche-piece.md`) : rôle, budget, 3 vues, critères « fini quand ».
 5. **Courbe de séquence** en secondes : calme → signe → montée → silence → sommet → retombée. → `mise-en-scene`
 6. **Journal et état** : `/builds-evo:nouvelle-piece` (fiche, ligne du journal, `piece.json` lu par la ligne d'état et OPTIMUS). État mis à jour à chaque version AVANT la planche.
-7. **Maquette three.js** : décor + timeline en gris (humain de 72 u, caméras réelles), validée par Adrien AVANT tout GMod (`maquette_validee` dans `piece.json`, sinon le hook refuse le banc).
+7. **Maquette three.js** : décor + timeline en gris (humain de 72 u, caméras réelles), validée par Adrien AVANT tout GMod (`maquette_validee` dans `piece.json`, sinon le hook refuse le banc). C'est le greybox : rien d'habillé avant ; étapes de production : `references/etapes-production.md`.
 
 ## 2. Construire une pièce (boucle détaillée : `references/boucle-piece.md`)
 8. **3 silhouettes en parallèle**, une planche côte à côte, **une décision par planche**. Puis formes moyennes (2 variantes), puis détail. On ne revient plus aux grandes formes. → `references/15-iterations.md`
