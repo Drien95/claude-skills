@@ -41,7 +41,7 @@ def main():
         with open(chemin, encoding="utf-8", errors="replace") as f:
             texte = f.read()
     except OSError as e:
-        print("[coupe-sorties] fichier de sortie illisible : %s" % e)
+        sys.stdout.buffer.write(("[coupe-sorties] fichier de sortie illisible : %s\n" % e).encode("utf-8"))
         return 0
     sortie = resumer(texte, chemin, entier("RESUME_SEUIL", 6000), entier("RESUME_TETE", 40), entier("RESUME_FIN", 40))
     sys.stdout.buffer.write(sortie.encode("utf-8", errors="replace"))

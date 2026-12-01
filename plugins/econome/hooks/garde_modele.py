@@ -22,7 +22,7 @@ def main():
     seuil = commun.entier_env("MODELE_SEUIL", 30000)
     if seuil <= 0 or taille < seuil:
         return 0
-    sys.stderr.write("Changement de modèle bloqué : %d jetons de contexte seraient réécrits sans cache. "
+    commun.dire(erreur=True, texte="Changement de modèle bloqué : %d jetons de contexte seraient réécrits sans cache. "
                      "Fais la passation (relais ou relève du projet), /clear, puis change de modèle en début "
                      "de session. MODELE_LIBRE=1 pour passer outre.\n" % taille)
     return 2

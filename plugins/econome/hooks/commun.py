@@ -40,6 +40,13 @@ def taille_contexte(chemin_journal):
     return dernier
 
 
+def dire(texte, erreur=False):
+    """Écrit en UTF-8 quel que soit l'encodage de la console Windows (cp1252 casse les accents)."""
+    flux = sys.stderr if erreur else sys.stdout
+    flux.buffer.write(texte.encode("utf-8"))
+    flux.flush()
+
+
 def _ecrire(obj):
     sys.stdout.write(json.dumps(obj, ensure_ascii=True))
     sys.stdout.flush()

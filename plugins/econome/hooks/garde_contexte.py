@@ -21,12 +21,12 @@ def main():
     blocage = commun.entier_env("GARDE_BLOCAGE", 150000)
     taille = commun.taille_contexte(ev.get("transcript_path") or "")
     if 0 < blocage <= taille:
-        sys.stderr.write("Contexte à %d jetons (limite %d) : chaque message relit tout. Écris '!force' suivi de la "
+        commun.dire(erreur=True, texte="Contexte à %d jetons (limite %d) : chaque message relit tout. Écris '!force' suivi de la "
                          "demande de passation (/builds-evo:relais, /releve...), puis /clear et repars de la "
                          "passation.\n" % (taille, blocage))
         return 2
     if 0 < alerte <= taille:
-        sys.stdout.write("[garde de contexte] Contexte à %d jetons. Finis l'étape en cours, puis propose la "
+        commun.dire(texte="[garde de contexte] Contexte à %d jetons. Finis l'étape en cours, puis propose la "
                          "passation. Ne relis aucun gros fichier en entier." % taille)
     return 0
 

@@ -8,6 +8,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
+def trouver_bash():
+    """Sous Windows, le bash de Git (celui de Claude Code), pas celui de WSL (System32)."""
+    if os.name == "nt":
+        git = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Git" / "bin" / "bash.exe"
+        return str(git) if git.is_file() else None
+    return shutil.which("bash")
+
+
+BASH = trouver_bash()
 HOOKS = Path(__file__).resolve().parents[1] / "plugins" / "econome" / "hooks"
 
 
@@ -53,11 +62,11 @@ class CoupeSorties(Base):
             rc, s, _ = lancer("coupe_sorties.py", {"tool_name": "Bash", "tool_input": entree}, **dict(self.env, **env))
             self.assertEqual((rc, s), (0, ""), entree)
 
-    @unittest.skipUnless(shutil.which("bash"), "bash absent")
+    @unittest.skipUnless(BASH, "bash de Git absent")
     def test_commande_emballee_resume_et_garde_le_code(self):
         cmd = "python -c \"import sys; print('ligne\\n' * 3000); print('Traceback boom'); sys.exit(3)\""
         _, s, _ = lancer("coupe_sorties.py", {"tool_name": "Bash", "tool_input": {"command": cmd}}, **self.env)
-        r = subprocess.run(["bash", "-c", s["updatedInput"]["command"]], capture_output=True, timeout=30)
+        r = subprocess.run([BASH, "-c", s["updatedInput"]["command"]], capture_output=True, timeout=30)
         self.assertEqual(r.returncode, 3)
         out = r.stdout.decode("utf-8")
         self.assertLess(len(out), 6000)
