@@ -31,7 +31,7 @@ Une page, dans l'ordre ; le détail est dans les autres skills et `references/`.
 
 ## 2. Construire une pièce (boucle détaillée : `references/boucle-piece.md`)
 8. **3 silhouettes en parallèle**, une planche côte à côte, **une décision par planche**. Puis formes moyennes (2 variantes), puis détail. On ne revient plus aux grandes formes. → `references/15-iterations.md`
-9. **Banque d'abord** : `python outils/banque.py chercher <mots>` dans `Drien95/banque-assets-evo` (clone `C:\Project\banque-assets-evo`) ; pièce trouvée = copiée, pas refaite. **Props** : puis la bibliothèque (`pieces-props`, `bibliotheque.md`), sinon générés par `build.py` depuis le gabarit, jamais à la main. → `pieces-props`
+9. **Banque d'abord** (`banque-assets-evo`, `banque.py chercher <mots>`) : pièce trouvée = copiée, pas refaite. **Props** : puis `bibliotheque.md` (`pieces-props`), sinon générés par `build.py` depuis le gabarit, jamais à la main. → `pieces-props`
 10. **Fermeture d'abord** (ciel noir, brume, lumière clé en script) dès la première pièce : sol, dunes, lointains se jugent DANS la scène fermée.
 10 bis. **Banc** de jour pour la forme, de nuit pour les effets : chaque passe = un ordre écrit (2 corrections au plus) pour l'agent `passe-banc`. → `banc-gmod` (AVANT toute commande GMod)
 11. **Effets et sous-effets en script** (niveau tornade J3), son sans musique. → `effets-scene-lua`, `mise-en-scene`
@@ -46,7 +46,7 @@ Une page, dans l'ordre ; le détail est dans les autres skills et `references/`.
 - **3 planches + 1 finition** par pièce, 2 corrections entre deux rapports, 5 passes sans point. Au-delà : revoir la fiche. 3 séries au même plafond (± 0,5) : Adrien juge en jeu ou en film.
 - **Pièce annoncée finie** : `critique-finale` (une fois), puis Adrien.
 - Quand Adrien dit « forme finale », on ne touche plus à la forme.
-- Clôture de pièce : ligne du journal complétée ; pièce validée → **déposée dans la banque** `banque-assets-evo` (générateur, sortie, textures, planche, fiche ; `import/LISEZMOI.md`).
+- Clôture de pièce : ligne du journal complétée ; pièce validée → **déposée dans la banque** (`import/LISEZMOI.md` du dépôt).
 - **Chaque erreur corrigée devient une ligne dans le bon skill**, tout de suite : `/builds-evo:lecon`.
 - Fin d'étape → `/builds-evo:relais`, session neuve qui enchaîne. Fin de build → **rétro** (`/builds-evo:retro`, jetons par `/builds-evo:conso`).
 
