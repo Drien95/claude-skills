@@ -1,5 +1,7 @@
 # Bibliothèque de pièces validées
 
+> **Depuis le 03/12/2026, la source est la banque `Drien95/banque-assets-evo`** (un dossier par pièce : générateur, sortie, textures, planche, fiche ; `python outils/banque.py chercher <mots>`). Toute nouvelle pièce y va, pas dans ce tableau. Les lignes ci-dessous sont les pièces d'avant la banque, à importer (lot 2) ; une ligne importée est remplacée par un renvoi vers la pièce de la banque.
+
 Chaque pièce validée par Adrien (note ≥ 7,5, ou « forme finale ») devient un module réutilisable : un nouveau build part de là au lieu de repartir de zéro. **Chercher ici avant de concevoir une pièce.**
 
 Règles :

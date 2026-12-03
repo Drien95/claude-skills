@@ -13,6 +13,6 @@ Scène : $ARGUMENTS. Durée visée : 5 minutes, réponse courte.
    - Qu'est-ce qui a coûté le plus de versions et de jetons, et pourquoi (passes, critiques, session trop longue, exigence ajoutée en route) ?
    - Qu'est-ce qui a marché et doit être refait ?
    - Qu'est-ce qui manquait aux skills (règle absente, fiche introuvable, outil qui a manqué) ?
-3. **Ranger** : chaque réponse utile devient une ligne via la méthode de `/builds-evo:lecon` (une seule branche `retro/<scène>` pour toute la rétro). Les pièces validées vont dans la bibliothèque (`pieces-props/references/bibliotheque.md`).
+3. **Ranger** : chaque réponse utile devient une ligne via la méthode de `/builds-evo:lecon` (une seule branche `retro/<scène>` pour toute la rétro). Les pièces validées vont dans la banque `Drien95/banque-assets-evo` (`import/LISEZMOI.md` du dépôt).
 4. **Ménage** : si c'est le 3e ou 4e build depuis le dernier ménage (voir `CHANGELOG.md`, entrées « Ménage »), propose à Adrien de relire les skills pour supprimer les règles mortes ou en double.
 5. PR vers `main`, Adrien merge. Réponds à Adrien : les chiffres clés en une ligne, les 3 leçons, le lien de la PR.

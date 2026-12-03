@@ -21,7 +21,7 @@ Ce skill fabrique la **forme** : tout ce qu'on touche ou voit de près. Tout le 
 Détail et causes : `references/regles-dupe-evo.md`.
 
 ## Méthode
-- **D'abord la bibliothèque** de pièces validées (`references/bibliotheque.md`) : copier et adapter une pièce existante plutôt que repartir de zéro.
+- **D'abord la banque** `Drien95/banque-assets-evo` (`python outils/banque.py chercher <mots>`), puis l'ancienne bibliothèque (`references/bibliotheque.md`) : copier et adapter une pièce existante plutôt que repartir de zéro.
 - On part du **gabarit** (`build.py` + `encode.py` + `rochers.py`, dossier `gmod-build/gabarit/` du projet) : le build est généré par Python, jamais posé à la main. Une version = un fichier numéroté, on garde les anciennes.
 - 3 silhouettes en parallèle avant le détail (skill `build-evo`).
 - **Masse générée, héros composé à la main** : `references/20-generation-procedurale.md`.
