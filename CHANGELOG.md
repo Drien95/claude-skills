@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- Leçons du build Iker (03/12/2026) : `effets-scene-lua/references/pieges-lua.md`, 7 lignes (limite IMesh, volumes fermés, morceaux détachés, fentes, modules traversés, arbres dans les murs, effet de bord de boîte).
+
 ## [builds-evo 0.3.8] - 2026-12-03
 
 - Banque d'assets (03/12/2026, demande d'Adrien) : nouveau dépôt privé `Drien95/banque-assets-evo` (un dossier par pièce, outil `banque.py`). `build-evo` étape 9 : chercher dans la banque avant de fabriquer ; clôture : déposer toute pièce finie dans la banque. `pieces-props`, `nouvelle-piece`, `retro`, `capitaliser.md` règle 5 et `bibliotheque.md` renvoient à la banque (l'ancienne table = lot 2 à importer). Texte seulement, pas de hook.
