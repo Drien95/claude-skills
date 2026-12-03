@@ -6,7 +6,7 @@ Il manquera toujours des choses : on ne les découvre qu'en construisant. Le sys
 2. **Rétro de 5 min en fin de build** : ce qui a coûté le plus de versions, ce qui a marché, ce qui manquait au skill. Le journal de mesure dit si on progresse (versions, heures, planches). Les conclusions partent en `/builds-evo:lecon`.
 3. **Promouvoir ce qui revient** : une même erreur vue **2 fois** devient un **hook** qui la bloque ; une méthode qui marche **3 fois** monte dans la checklist d'une page (`build-evo/SKILL.md`).
 4. **Ménage tous les 3 ou 4 builds** : relire les skills, supprimer les règles mortes ou en double, fusionner. Un skill court et à jour vaut mieux qu'un gros (chaque ligne recoûte des tokens).
-5. **Bibliothèque de pièces validées** : chaque pièce réussie devient un module réutilisable (`pieces-props/references/bibliotheque.md`) ; chaque build part de plus haut.
+5. **Banque de pièces** (03/12/2026) : chaque pièce réussie est déposée dans `Drien95/banque-assets-evo` avec son générateur, ses textures et sa fiche ; chaque build commence par `banque.py chercher`. L'ancienne table `pieces-props/references/bibliotheque.md` liste les pièces d'avant la banque, à y importer.
 
 Pour compter les répétitions (règle 3), chaque leçon porte sa date ; une leçon qui revient reçoit une 2e date sur la même ligne au lieu d'une nouvelle ligne.
 

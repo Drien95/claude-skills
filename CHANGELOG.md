@@ -4,6 +4,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+## [builds-evo 0.3.8] - 2026-12-03
+
+- Banque d'assets (03/12/2026, demande d'Adrien) : nouveau dépôt privé `Drien95/banque-assets-evo` (un dossier par pièce, outil `banque.py`). `build-evo` étape 9 : chercher dans la banque avant de fabriquer ; clôture : déposer toute pièce finie dans la banque. `pieces-props`, `nouvelle-piece`, `retro`, `capitaliser.md` règle 5 et `bibliotheque.md` renvoient à la banque (l'ancienne table = lot 2 à importer). Texte seulement, pas de hook.
+
 ## [builds-evo 0.3.7] - 2026-12-01
 
 - Cartes cognitives (01/12/2026, demande d'Adrien) : `composition-scene/references/level-design-lieu.md` section 5, audit « Lynch » (chemins, repères, quartiers, bords, nœuds) sur le plan de la maquette, puis en jeu, et test sans HUD ; renvoi à l'étape 7 de `build-evo`. Texte seulement, pas de hook.
