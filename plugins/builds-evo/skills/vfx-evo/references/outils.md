@@ -1,0 +1,22 @@
+# Outils VFX de Claude (0 jeton, sans GMod)
+
+Dossier `outils/vfx/` du plugin. Python 3 + `lupa` (LuaJIT dans Python, installé par pip s'il manque) ; Pillow ; Playwright pour la planche.
+
+| Commande | Fait |
+|---|---|
+| `python vfx.py controler [--lua DOSSIER] [--json]` | syntaxe LuaJIT de chaque fichier ; règles (noms versionnés, `$alphatestreference`, `halo.Add`, `DrawSprite`, touches, musique, arrêt d'urgence présent, hooks retirés) ; puis **6 scénarios joués dans le faux GMod** (3e personne, 1re personne, témoin, `vfx_fin`, `vfx_stop`, `vfx_stop_local`) : serveur → réseau → client, 60 images/s. Code 1 si erreur. |
+| `python vfx.py texture [--couleur rouge] [--sortie x.png]` | la texture du pilier, peinte par le noyau (la même qu'en jeu) |
+| `python vfx.py apercu [--couleur] [--tenue 3] [--graine] [--sortie apercu.html]` | page three.js autonome : les images viennent du noyau Lua du jeu (20 i/s) ; curseur de temps, 3 vues (3e personne, témoin, 1re personne) ; à publier en artifact pour Adrien |
+| `python vfx.py planche apercu.html [--sortie dossier]` | captures aux 4 instants clés (anticipation, explosion, tenue, fin) × 3 vues → `planche.jpg` (une seule lecture d'image, pour la critique) |
+
+## Faux GMod (`faux_gmod.lua`)
+Doublures des bibliothèques GMod qui comptent et vérifient : `mesh.Begin`/`End` équilibrés et nombre exact de sommets, couleurs entières 0-255, faisceaux complets, pochoir, cible de rendu, `cam.Start2D`, `CullMode`, `MaterialOverride`, `EnableMatrix` rendus en fin de hook, polygones horaires pour `surface.DrawPoly`, appels de dessin par image, hooks débranchés à la fin. Il ne voit pas l'image : le rendu réel se juge à l'aperçu puis au banc.
+
+## En jeu (banc)
+Copier le dossier `outils/vfx/lua/` dans le `lua/` d'un addon `vfx_evo` du GMod de test (procédure du skill `banc-gmod`). Commandes : `vfx_eveil moi rouge 5`, `vfx_fin moi`, `vfx_stop` ; client : `vfx_evo_mesure 5` (écrit `data/vfx_evo/mesure.json`), `vfx_evo_etat`, `vfx_stop_local`, `vfx_evo_actif 0`, `vfx_evo_sens 1`.
+
+## Hook
+`garde_lua.py post` signale les noms non versionnés, `$alphatestreference`, `halo.Add`, et lance `vfx.py controler` après chaque écriture dans un dossier `lua/vfx_evo/` (si lupa est installé).
+
+## Limites connues
+L'aperçu reconstruit en JS les maillages du rendu (cylindres, anneau, rubans, tons des rochers) : une modification de `cl_vfx_evo.lua` qui touche la géométrie se reporte dans `apercu_modele.html`. Le noyau, lui, n'existe qu'une fois.
