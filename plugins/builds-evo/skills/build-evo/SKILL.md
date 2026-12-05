@@ -34,7 +34,7 @@ Une page, dans l'ordre ; le détail est dans les autres skills et `references/`.
 9. **Banque d'abord** (`banque-assets-evo`, `banque.py chercher <mots>`) : pièce trouvée = copiée, pas refaite. **Props** : puis `bibliotheque.md` (`pieces-props`), sinon générés par `build.py` depuis le gabarit, jamais à la main. → `pieces-props`
 10. **Fermeture d'abord** (ciel noir, brume, lumière clé en script) dès la première pièce : sol, dunes, lointains se jugent DANS la scène fermée.
 10 bis. **Banc** de jour pour la forme, de nuit pour les effets : chaque passe = un ordre écrit (2 corrections au plus) pour l'agent `passe-banc`. → `banc-gmod` (AVANT toute commande GMod)
-11. **Effets et sous-effets en script** (niveau tornade J3), son sans musique. → `effets-scene-lua`, `mise-en-scene`
+11. **Effets et sous-effets en script** (niveau tornade J3), son sans musique. → `effets-scene-lua`, `vfx-evo` (sorts façon anime), `mise-en-scene`
 
 ## 3. Contrôler
 12. **Allègement** : même rendu, moins de posés ; agent `allegement` si la pièce dépasse son budget. → `pieces-props` (`16-allegement.md`)

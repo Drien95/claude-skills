@@ -19,6 +19,7 @@ Catalogue privé de plugins Claude Code d'Adrien (Drien95). Chaque plugin regrou
 | `composition-scene` | fiche DA, point focal, lumière clé, couleur, gigantisme, infini, goûts d'Adrien |
 | `pieces-props` | build.py, règles du collage EVO, 400 posés, matériaux, allègement, recettes |
 | `effets-scene-lua` | script Lua de scène : effets, pièges Lua, boîte relative, perf, livraison serveur |
+| `vfx-evo` | sorts et effets façon anime (aura, contour, cailloux manga, éclairs) : lib Lua vfx_evo, contrôle à blanc dans un faux GMod, aperçu three.js, planche |
 | `mise-en-scene` | courbe de séquence, révélation, caméra et films, son sans musique, fiche MJ |
 | `banc-gmod` | toute commande qui lance, pilote, filme ou ferme GMod |
 | `nouvelle-piece` | `/builds-evo:nouvelle-piece <scène> <pièce>` : fiche de pièce + ligne du journal |

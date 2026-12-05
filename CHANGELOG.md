@@ -6,6 +6,23 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Leçons du build Iker (03/12/2026) : `effets-scene-lua/references/pieges-lua.md`, 7 lignes (limite IMesh, volumes fermés, morceaux détachés, fentes, modules traversés, arbres dans les murs, effet de bord de boîte).
 
+## [builds-evo 0.3.12] - 2026-12-05
+
+- VFX Éveil v4 (05/12/2026, Adrien : sol « affreux », « il manque ce cratère avec des pierres qui sortent ») : sol refait en volume, calé sur les captures EVO V2 : plaques de Voronoï qui basculent en bourrelet, dalles sombres facettées qui jaillissent du bord, cailloux, fond lumineux vu par les fentes, cassures noires nettes, choc bref à bord net ; pose mise en cache. Éclairs et rochers volants inchangés.
+- Nouveau générateur de formes partagé `outils/vfx/lua/vfx_evo/sh_formes.lua` (roche, dalle, anneau à pics, lame, plaques Voronoï, bilan d'orientation) ; `vfx.py formes` (OBJ + bilan) ; MCP `vfx_controler`, `vfx_apercu`, `vfx_formes`. Tests ajoutés. Skill vfx-evo : règle « formes par le générateur », leçons, sources libres.
+
+## [builds-evo 0.3.11] - 2026-12-05
+
+- VFX Éveil v3 (05/12/2026, Adrien : éclairs v2 « pas propres », « fais avec les bibliothèques existantes ») : forme des éclairs portée de Lightning Beams (MIT, licence copiée dans `outils/vfx/sources/`), bruit de Perlin pur Lua (`N.bruit`) ; textures Kenney Particle Pack spark_07/trace_01 (CC0) embarquées en pixels (`sh_tex_eclair.lua`, généré par `sources/extraire_kenney.py`) et repeintes en cible de rendu ; éclairs verticaux calés sur les captures EVO V2. Faux GMod : `surface.DrawRect`. Leçons dans `pieges-vfx.md`.
+
+## [builds-evo 0.3.10] - 2026-12-05
+
+- VFX Éveil v2 (05/12/2026, retour d'Adrien : éclairs « cheap », rochers validés et inchangés) : éclairs refaits façon anime (zigzag net ramifié, cœur blanc opaque, bande couleur, liseré sombre, lueur ; coups brefs de 0,11 s et salve à l'explosion ; 2 dessins pour tous les éclairs au lieu de 2 par éclair ; masqués en 1re personne du lanceur). Aperçu : éclairs RGBA, 30 images/s, ligne « coup » sur la planche. Faux GMod : `EyePos`. Leçons dans `pieges-vfx.md`.
+
+## [builds-evo 0.3.9] - 2026-12-05
+
+- VFX façon anime (05/12/2026, demande d'Adrien : « construis skill, hooks, outils ») : nouveau skill `vfx-evo` ; lib Lua `outils/vfx/lua/vfx_evo` (noyau pur partagé jeu/aperçu, sort « Éveil » : pilier d'aura peint en cible de rendu, contour au pochoir, cailloux manga 3 tons à contour noir, débris, éclairs, onde et fissures ; `vfx_eveil`, `vfx_fin`, `vfx_stop`, `vfx_stop_local`, `vfx_evo_mesure`) ; `outils/vfx/vfx.py` (controler dans un faux GMod, texture, apercu three.js, planche) ; `garde_lua` post : noms de matériaux/cibles sans version, `$alphatestreference`, `halo.Add`, contrôle à blanc des fichiers `lua/vfx_evo/` ; tests `tests/test_vfx.py`. Pas encore passé au banc.
+
 ## [builds-evo 0.3.8] - 2026-12-03
 
 - Banque d'assets (03/12/2026, demande d'Adrien) : nouveau dépôt privé `Drien95/banque-assets-evo` (un dossier par pièce, outil `banque.py`). `build-evo` étape 9 : chercher dans la banque avant de fabriquer ; clôture : déposer toute pièce finie dans la banque. `pieces-props`, `nouvelle-piece`, `retro`, `capitaliser.md` règle 5 et `bibliotheque.md` renvoient à la banque (l'ancienne table = lot 2 à importer). Texte seulement, pas de hook.

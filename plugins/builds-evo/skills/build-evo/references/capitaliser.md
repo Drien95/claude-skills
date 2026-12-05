@@ -20,6 +20,7 @@ Règle du repo : si une erreur a coûté une version, une capture ratée ou une 
 | l'image, la DA, la lumière, les goûts d'Adrien | composition-scene | `references/gouts-adrien.md` ou la fiche du domaine |
 | un prop, le dupe, le collage, le budget, un matériau | pieces-props | `references/regles-dupe-evo.md` ou `recettes-pieces.md` |
 | le Lua, un effet, la perf, la livraison serveur | effets-scene-lua | `references/pieges-lua.md` ou `recettes-effets.md` |
+| un sort ou effet façon anime (vfx_evo, aperçu, faux GMod) | vfx-evo | `references/pieges-vfx.md` |
 | le rythme, les séquences, la caméra, le son, la fiche MJ | mise-en-scene | la fiche du domaine |
 | GMod, banc.py, l'Atelier, les captures, le focus | banc-gmod | `references/procedure-banc.md` |
 | la méthode, l'ordre des étapes, la note | build-evo | `SKILL.md` ou `boucle-piece.md` |
