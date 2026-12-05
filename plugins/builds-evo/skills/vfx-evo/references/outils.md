@@ -20,3 +20,12 @@ Copier le dossier `outils/vfx/lua/` dans le `lua/` d'un addon `vfx_evo` du GMod 
 
 ## Limites connues
 L'aperçu reconstruit en JS les maillages du rendu (cylindres, anneau, rubans, tons des rochers) : une modification de `cl_vfx_evo.lua` qui touche la géométrie se reporte dans `apercu_modele.html`. Le noyau, lui, n'existe qu'une fois.
+
+## Sources libres à étudier (05/12/2026, NON vérifiées : relire la licence au dépôt avant tout usage, garder la mention)
+Fichiers Roblox du commerce : non réutilisables (licence) ; on reprend les techniques, pas les fichiers.
+- Lightning Beams (Roblox, MIT annoncée ; npm `@rbxts/lightning-beams`, `src/LightningBolt.lua`) : éclair par segments + bruit de Perlin, à porter en GLua.
+- Kenney Particle Pack (CC0 annoncée) : sprites d'éclairs et d'étincelles (voie B, fichiers joueurs).
+- REEBOO Stylized VFX Free (github.com/REEBO0/reeboo-stylized-vfx-free, MIT annoncée) : textures et minutage.
+- RbxCameraShaker (Sleitnick, MIT annoncée) : tremblement de caméra (attention CalcView de l'addon 3e personne d'EVO).
+- vfez-godot (MIT annoncée) : formules de dissolve et de contour.
+Piste suivante si les éclairs v2 ne suffisent pas : flipbook d'éclair peint par script (planche d'images en cible de rendu), cœur blanc + bords couleur.
