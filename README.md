@@ -20,6 +20,7 @@ Catalogue privé de plugins Claude Code d'Adrien (Drien95). Chaque plugin regrou
 | `pieces-props` | build.py, règles du collage EVO, 400 posés, matériaux, allègement, recettes |
 | `effets-scene-lua` | script Lua de scène : effets, pièges Lua, boîte relative, perf, livraison serveur |
 | `vfx-evo` | sorts et effets façon anime (aura, contour, cailloux manga, éclairs) : lib Lua vfx_evo, contrôle à blanc dans un faux GMod, aperçu three.js, planche |
+| `modele-3d` | créature, personnage ou objet modelé hors GMod (Blender bpy) : cible validée avant la v1, silhouette d'abord, contrôle automatique à chaque version (`outils/modele3d/controle_modele.py`) |
 | `mise-en-scene` | courbe de séquence, révélation, caméra et films, son sans musique, fiche MJ |
 | `banc-gmod` | toute commande qui lance, pilote, filme ou ferme GMod |
 | `nouvelle-piece` | `/builds-evo:nouvelle-piece <scène> <pièce>` : fiche de pièce + ligne du journal |
@@ -81,6 +82,15 @@ Ligne d'état (les plugins ne peuvent pas la poser eux-mêmes), dans `%USERPROFI
 ```
 
 Vérifier que tout est chargé : `/plugin` (onglet Installed), `/hooks` et `/mcp` (serveur `banc`).
+
+### Mettre à jour après une PR mergée
+
+Double-clic sur `outils\maj-plugins.cmd` (Claude Code fermé de préférence), ou `python outils\maj_plugins.py [--depots] [--sans-git]` :
+1. ramène le clone `C:\Project\claude-skills` sur la dernière version de main (`git fetch` + `merge --ff-only` ; le clone doit être sur main, sinon il est laissé tel quel) ;
+2. avec `--depots` (mis par le `.cmd`) : fait de même pour `C:\Project\OPTIMUS` et `C:\Project\banque-assets-evo` (autre liste : variable `MAJ_DEPOTS`, chemins séparés par `;`) ; un dépôt absent, hors de main ou avec des modifications qui bloquent est signalé et laissé tel quel ;
+3. pour Claude Code par défaut, puis pour `%USERPROFILE%\.claude-gmod` si le dossier existe : `claude plugin marketplace update drien95`, puis `claude plugin update` de chaque plugin drien95 installé (le `marketplace update` seul ne change pas la version installée), et affiche les versions avant -> après.
+
+Redémarrer Claude Code ensuite. Si `claude plugin list` échoue, Claude Code est trop ancien : `claude update`.
 
 ## Amélioration continue (5 règles, validées le 26/11/2026)
 

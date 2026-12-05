@@ -11,7 +11,7 @@ Une page, dans l'ordre ; le détail est dans les autres skills et `references/`.
 - **Étapes 0 à 15 sur la checklist** au début de chaque build ou reprise ; une étape cochée seulement si son fichier existe.
 - **Rien ne démarre sans demande explicite d'Adrien** (une question n'est pas un feu vert). Build accordé et cahier validé = **on enchaîne les étapes sans redemander** ; arrêt seulement sur un point d'Adrien, une maquette à valider ou un accord GMod.
 - Un build = des sessions par étape, autonomes jusqu'au seuil. Une pièce à la fois, jamais la scène complète en image.
-- Répondre d’abord à Adrien.
+- Répondre d’abord à Adrien. **Relire sa demande mot à mot, la reformuler en une ligne avant de coder** ; message répété = tout relire.
 
 ## Économie → `references/economie.md`
 - **Cahier puis maquette validés d'abord** ; **une session par étape** (`/builds-evo:relais`).
@@ -34,13 +34,13 @@ Une page, dans l'ordre ; le détail est dans les autres skills et `references/`.
 9. **Banque d'abord** (`banque-assets-evo`, `banque.py chercher <mots>`) : pièce trouvée = copiée, pas refaite. **Props** : puis `bibliotheque.md` (`pieces-props`), sinon générés par `build.py` depuis le gabarit, jamais à la main. → `pieces-props`
 10. **Fermeture d'abord** (ciel noir, brume, lumière clé en script) dès la première pièce : sol, dunes, lointains se jugent DANS la scène fermée.
 10 bis. **Banc** de jour pour la forme, de nuit pour les effets : chaque passe = un ordre écrit (2 corrections au plus) pour l'agent `passe-banc`. → `banc-gmod` (AVANT toute commande GMod)
-11. **Effets et sous-effets en script** (niveau tornade J3), son sans musique. → `effets-scene-lua`, `vfx-evo` (sorts façon anime), `mise-en-scene`
+11. **Effets et sous-effets en script** (niveau tornade J3), son sans musique. → `effets-scene-lua`, `vfx-evo` (sorts façon anime), `mise-en-scene` ; modèle hors GMod → `modele-3d`
 
 ## 3. Contrôler
 12. **Allègement** : même rendu, moins de posés ; agent `allegement` si la pièce dépasse son budget. → `pieces-props` (`16-allegement.md`)
 13. **Mesures et test de fin** : contrôle auto (`outils/controle_auto.py`, aussi dans `banc_passe`), ms script, dessins/image, rien hors de la boîte ; **wipe et visibilité MJ/joueur à 2 places dès la 1re pièce jouable** (`modeles/test-de-fin.md`).
 14. **Grille** `references/grille-controle.md` (agent `critique-build` à chaque planche), dans la scène complète : **7,5/10 minimum, forme ET effets**, avant la pièce suivante. Jamais de note sur des images pas faites. Fonction de base d'abord (un siège a une assise, un dossier, deux accoudoirs).
-15. **Planches ouvertes sur l'écran d'Adrien** (visionneuse + explorateur), pas seulement un chemin.
+15. **Planches ouvertes sur l'écran d'Adrien** (visionneuse + explorateur).
 
 ## 4. Arrêt et clôture
 - **3 planches + 1 finition** par pièce, 2 corrections entre deux rapports, 5 passes sans point. Au-delà : revoir la fiche. 3 séries au même plafond (± 0,5) : Adrien juge en jeu ou en film.
@@ -55,5 +55,3 @@ Rien hors de la boîte de scène, aucune coordonnée serveur en dur (boîte rela
 
 ## Où sont les fiches de recherche
 **À la demande** : `references/index-lecture.md` dit quelle fiche lire à quelle étape (ne pas lire « au cas où » ; grosse lecture à résumer : agent `lecteur`). Les 21 fiches gardent leur numéro d'origine :
-
-Table des 21 fiches (numéro → skill) : `references/index-lecture.md`.

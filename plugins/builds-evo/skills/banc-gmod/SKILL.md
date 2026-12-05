@@ -47,6 +47,7 @@ Procédure complète, positions de collage et photos : `references/procedure-ban
 - `banc_passe` avec un script modifié : le rechargement à chaud peut tomber pendant la 1re vue (A2 v4 : ciel de jour sur « arrivée »). Vérifier la 1re vue ; si elle est fausse, relancer la passe sans `scripts` (18 s) avant la critique.
 - Critique : Sonnet suffit (essai du 26/11 sur la même planche : mêmes notes à 0,5 près et mêmes défauts que le modèle principal) ; l'agent `critique-build` est réglé sur Sonnet, une critique par planche (hook `budget`).
 - Économie (hook `budget`, `build-evo/references/economie.md`) : pas de passe sans cahier validé ; 12 vues au plus ; 5 passes au plus sans point avec Adrien ; lire la planche, pas les captures ; `banc_passe` refuse un dupe qui échoue au contrôle auto (rien n'est collé).
+- **Mesurer la perf sans plafond** (domaine et trou noir, 04/12/2026) : à 60 i/s plafonnés, 16,7 ms ne disent rien de la marge. `fps_max 0` et, GMod en arrière-plan, `engine_no_focus_sleep 0` (convar Source, à confirmer au premier banc) sans jamais voler le focus ; Lua ms ET temps GPU ; mesurer après chaque ajout, pas à la fin ; aucune capture quand Adrien est en jeu ; effet qui dépend d'un autre joueur = banc à 2 places.
 - Mesurer le temps de chaque passe et ce qui l'a pris ; le jeu lui-même compte peu (collage + 12 vues = 40 s), la mesure des bornes et l'écriture du build dominent : partir du catalogue des bornes et d'un générateur à paramètres.
 
 ## Ce qu'on livre à Adrien après une série

@@ -21,6 +21,9 @@ Tout ce qui n'est pas un prop se fait ici : flammes, gaz, fumée, brume, lumièr
 - Posés sur le **point fonctionnel mesuré** du modèle (lame, foyer), pas au jugé.
 - Une scène se mène **séquence par séquence** (suivante, précédente, aller à N), chaque séquence tient sa dernière image. Rythme : skill `mise-en-scene`.
 - Après chaque passe : `luajit -bl` et chercher les GGET (locale lue avant sa déclaration = globale nil).
+- **Net dès le départ** : jamais de flou, de mirage ni d'ondulation (Adrien, 04/12/2026) ; commencer subtil.
+- **Avant un effet global** (aspirer, plier, assombrir le monde) : recenser tout ce qui est dessiné dans la scène (registre : décor, brume, arbres, pièces, créatures, ciel, plus le soleil et le ciel de la map, à éteindre ou gérer) ; l'effet continue au-delà de la zone de build, sans bord visible (trou noir d'Iker, 04/12/2026 : arbres et loups pas aspirés, soleil de flatgrass resté, carré noir sous la spirale).
+- **Vitesse et son se jugent en mouvement** : démo jouée ou film, le son au casque par Adrien (Claude n'entend pas), jamais sur images fixes.
 
 ## Fiches
 | Besoin | Fiche |

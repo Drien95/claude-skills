@@ -8,6 +8,7 @@ console seulement sont arrivés après coup et ont coûté une série chacun). C
 1. Phrase-titre, rôle dans la campagne, fiche DA (chemin) :
 2. Pièces prévues (nom, budget de posés, héros ou non) et total sur 400 :
 3. Ce qui passe en script (lumière, brume, sable, lointains, ciel) :
+3 bis. **Budget de rendu**, fixé ici et pas en route (loup, 04/12/2026) : triangles par modèle et par LOD (repères : PNJ HL2 ≈ 5 000, playermodel 10 000 à 25 000, loup 4 354, meute 1 498) ; millisecondes par effet côté client, ~30 joueurs (mesurées sans plafond de 60 i/s, `banc-gmod`) ; total de la scène :
 4. Vues de jugement (2 ou 3) + arrivée des joueurs ; nombre de vues par passe (12 au plus) :
 5. Critères « fini quand » de la scène (3 à 5, vérifiables sur une planche) :
 6. Ce qu'Adrien ne veut pas voir (goûts, références refusées) :
