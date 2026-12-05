@@ -60,16 +60,17 @@ const texPilier = texture(D.texPilier), texLueur = texture(D.texLueur);
 const add = (map) => new THREE.MeshBasicMaterial({ map: map || null, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide });
 
 // maillage reconstruit à chaque image
-function maillage(mat) {
+function maillage(mat, nc) {
+  nc = nc || 3;
   const g = new THREE.BufferGeometry();
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m);
   m.vider = () => { m.p = []; m.uv = []; m.c = []; };
-  m.sommet = (v, u, w, r, gg, b) => { m.p.push(v.x, v.y, v.z); m.uv.push(u, w); m.c.push(r / 255, gg / 255, b / 255); };
+  m.sommet = (v, u, w, r, gg, b, a) => { m.p.push(v.x, v.y, v.z); m.uv.push(u, w); m.c.push(r / 255, gg / 255, b / 255); if (nc === 4) m.c.push((a === undefined ? 255 : a) / 255); };
   m.quad = (q) => { for (const k of [0, 1, 2, 0, 2, 3]) m.sommet(...q[k]); };
   m.finir = () => {
     g.setAttribute("position", new THREE.Float32BufferAttribute(m.p, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(m.uv, 2));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(m.c, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(m.c, nc));
     g.computeBoundingSphere();
   };
   m.vider();
@@ -79,9 +80,11 @@ const mSombre = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, trans
 const mPilier = maillage(add(texPilier));
 const mFissN = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }));
 const mFissA = maillage(add()), mOnde = maillage(add()), mEclairs = maillage(add());
+// éclairs v2 : bord, bande, cœur opaques et nets (couleur RGBA par sommet)
+const mEclairsS = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 4);
 const mRoches = maillage(new THREE.MeshBasicMaterial({ vertexColors: true }));
 const mCoque = maillage(new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide }));
-mSombre.renderOrder = 1; mFissN.renderOrder = 2; mFissA.renderOrder = 3; mOnde.renderOrder = 3; mPilier.renderOrder = 4; mEclairs.renderOrder = 6;
+mSombre.renderOrder = 1; mFissN.renderOrder = 2; mFissA.renderOrder = 3; mOnde.renderOrder = 3; mPilier.renderOrder = 4; mEclairs.renderOrder = 6; mEclairsS.renderOrder = 7;
 
 const lueurs = [];
 function lueur(i) {
@@ -149,7 +152,7 @@ function dessiner(t) {
   const i = Math.max(0, Math.min(D.images.length - 1, Math.round(t * D.ips)));
   const I = D.images[i];
   const V = VUES[vueCourante];
-  for (const m of [mSombre, mPilier, mFissN, mFissA, mOnde, mEclairs, mRoches, mCoque]) m.vider();
+  for (const m of [mSombre, mPilier, mFissN, mFissA, mOnde, mEclairs, mEclairsS, mRoches, mCoque]) m.vider();
   perso.visible = !V.dedans;
   // contour
   contours.forEach((g, k) => {
@@ -220,18 +223,24 @@ function dessiner(t) {
     s.material.color.setRGB((0.5 + C[0] / 510) * a, (0.5 + C[1] / 510) * a, (0.5 + C[2] / 510) * a); s.visible = true;
   }
   for (let k = n; k < lueurs.length; k++) lueurs[k].visible = false;
-  // éclairs : rubans face caméra (halo couleur large, cœur blanc fin)
-  const vueDir = new THREE.Vector3(); camera.getWorldDirection(vueDir);
-  for (const [alpha, pts] of I.e) {
-    for (const [w, col] of [[R.eclairs.halo * 0.5, [C[0] * alpha * 0.6, C[1] * alpha * 0.6, C[2] * alpha * 0.6]], [R.eclairs.coeur * 0.5, [255 * alpha, 255 * alpha, 255 * alpha]]]) {
-      for (let k = 0; k < pts.length - 1; k++) {
-        const a = S2T(...pts[k]), b = S2T(...pts[k + 1]);
-        const lat = new THREE.Vector3().subVectors(b, a).cross(vueDir).normalize().multiplyScalar(w);
-        mEclairs.quad([[a.clone().add(lat), 0, 0, ...col], [b.clone().add(lat), 0, 0, ...col], [b.clone().sub(lat), 0, 0, ...col], [a.clone().sub(lat), 0, 0, ...col]]);
-      }
+  // éclairs v2 : rubans face caméra à sommets partagés ; lueur additive, puis bord sombre, bande couleur, cœur blanc (opaques)
+  const E = R.eclairs, cam = camera.position;
+  const ruban = (m, pts, l, demi, r, g, b, a) => {
+    const P = pts.map(p => S2T(...p)); const n = P.length; let prec = null;
+    for (let k = 0; k < n; k++) {
+      const d = new THREE.Vector3().subVectors(P[Math.min(k + 1, n - 1)], P[Math.max(k - 1, 0)]);
+      const v = new THREE.Vector3().subVectors(cam, P[k]);
+      const lat = new THREE.Vector3().crossVectors(d, v).normalize().multiplyScalar(demi * l[k]);
+      if (prec) m.quad([[P[k - 1].clone().add(prec), 0, 0, r, g, b, a], [P[k].clone().add(lat), 0, 0, r, g, b, a], [P[k].clone().sub(lat), 0, 0, r, g, b, a], [P[k - 1].clone().sub(prec), 0, 0, r, g, b, a]]);
+      prec = lat;
     }
-  }
-  for (const m of [mSombre, mPilier, mFissN, mFissA, mOnde, mEclairs, mRoches, mCoque]) m.finir();
+  };
+  const IE = V.dedans ? [] : I.e;
+  for (const [al, pts, l] of IE) { const a = E.lueur.alpha * al; ruban(mEclairs, pts, l, E.lueur.largeur / 2, C[0] * a, C[1] * a, C[2] * a); }
+  for (const [al, pts, l] of IE) ruban(mEclairsS, pts, l, E.bord.largeur / 2, C[0] * E.bord.teinte, C[1] * E.bord.teinte, C[2] * E.bord.teinte, 255 * al);
+  for (const [al, pts, l] of IE) ruban(mEclairsS, pts, l, E.bande.largeur / 2, C[0], C[1], C[2], 255 * al);
+  for (const [al, pts, l] of IE) ruban(mEclairsS, pts, l, E.coeur.largeur / 2, 255, 255, 255, 255 * al);
+  for (const m of [mSombre, mPilier, mFissN, mFissA, mOnde, mEclairs, mEclairsS, mRoches, mCoque]) m.finir();
   document.getElementById("info").textContent = `Éveil v${R.version}  t = ${t.toFixed(2)} s  (${I.ph})  vue : ${vueCourante}`;
   rendu.render(scene, camera);
 }

@@ -15,8 +15,8 @@ local cvSens = CreateClientConVar("vfx_evo_sens", "0", true, false, "1 = inverse
 local MAT_ADD = CreateMaterial("vfx_evo_add_v1", "UnlitGeneric", { ["$basetexture"] = "vgui/white", ["$additive"] = "1", ["$vertexcolor"] = "1", ["$vertexalpha"] = "1", ["$nocull"] = "1" })
 local MAT_TRANS = CreateMaterial("vfx_evo_trans_v1", "UnlitGeneric", { ["$basetexture"] = "vgui/white", ["$translucent"] = "1", ["$vertexcolor"] = "1", ["$vertexalpha"] = "1" })
 local MAT_OPAQUE = CreateMaterial("vfx_evo_opaque_v1", "UnlitGeneric", { ["$basetexture"] = "vgui/white", ["$vertexcolor"] = "1" })
+local MAT_ECLAIR = CreateMaterial("vfx_evo_eclair_v2", "UnlitGeneric", { ["$basetexture"] = "vgui/white", ["$translucent"] = "1", ["$vertexcolor"] = "1", ["$vertexalpha"] = "1", ["$nocull"] = "1" })
 local MAT_CONTOUR = CreateMaterial("vfx_evo_contour_v1", "UnlitGeneric", { ["$basetexture"] = "vgui/white", ["$additive"] = "1", ["$model"] = "1" })
-local MAT_ECLAIR = Material("sprites/physbeam")
 
 local actifs = {}          -- id -> instance
 local branche = false
@@ -273,23 +273,49 @@ local function dessinerLueurs(I, S, ox, oy, oz, ea)
   emettre(I.matLueur, true)
 end
 
-local P0 = Vector(0, 0, 0)
-local function dessinerEclairs(I, S, ox, oy, oz)
-  local E, c = I.rec.eclairs, I.couleur
-  render.SetMaterial(MAT_ECLAIR)
-  for _, b in ipairs(S.eclairs) do
-    for passe = 1, 2 do
-      local w = passe == 1 and E.halo or E.coeur
-      local col = passe == 1 and Color(c[1], c[2], c[3], 255 * b.alpha) or Color(255, 255, 255, 255 * b.alpha)
-      render.StartBeam(#b.pts)
-      for k, p in ipairs(b.pts) do
-        P0:SetUnpacked(ox + p[1], oy + p[2], oz + p[3])
-        render.AddBeam(P0, w, k / #b.pts, col)
-      end
-      render.EndBeam()
-      stats.dessins = stats.dessins + 1
+-- éclairs v2 : rubans face caméra à sommets partagés (pas de recouvrement aux coudes), en 2 dessins pour TOUS les éclairs :
+-- 1) lueur additive large ; 2) bord sombre, bande couleur puis cœur blanc, opaques et nets, dans un seul maillage (ordre = ordre d'envoi).
+local function ruban(b, ox, oy, oz, ex, ey, ez, demi, r, g, bl, a)
+  local pts, l, n = b.pts, b.l, #b.pts
+  local lx, ly, lz
+  for k = 1, n do
+    local p = pts[k]
+    local pa, pb = pts[k > 1 and k - 1 or 1], pts[k < n and k + 1 or n]
+    local dx, dy, dz = pb[1] - pa[1], pb[2] - pa[2], pb[3] - pa[3]
+    local vx, vy, vz = ex - (ox + p[1]), ey - (oy + p[2]), ez - (oz + p[3])
+    local cx, cy, cz = N.normer(dy * vz - dz * vy, dz * vx - dx * vz, dx * vy - dy * vx)
+    local w = demi * l[k]
+    cx, cy, cz = cx * w, cy * w, cz * w
+    local x, y, z = ox + p[1], oy + p[2], oz + p[3]
+    if k > 1 then
+      local q = pts[k - 1]
+      local qx, qy, qz = ox + q[1], oy + q[2], oz + q[3]
+      sommet(qx + lx, qy + ly, qz + lz, 0, 0, r, g, bl, a)
+      sommet(x + cx, y + cy, z + cz, 0, 0, r, g, bl, a)
+      sommet(x - cx, y - cy, z - cz, 0, 0, r, g, bl, a)
+      sommet(qx - lx, qy - ly, qz - lz, 0, 0, r, g, bl, a)
     end
+    lx, ly, lz = cx, cy, cz
   end
+end
+
+local function dessinerEclairs(I, S, ox, oy, oz)
+  if #S.eclairs == 0 then return end
+  local E, c = I.rec.eclairs, I.couleur
+  local ep = EyePos()
+  local ex, ey, ez = ep.x, ep.y, ep.z
+  vider()
+  for _, b in ipairs(S.eclairs) do
+    local a = E.lueur.alpha * b.alpha
+    ruban(b, ox, oy, oz, ex, ey, ez, E.lueur.largeur / 2, c[1] * a, c[2] * a, c[3] * a, 255)
+  end
+  emettre(MAT_ADD, true)
+  vider()
+  local t = E.bord.teinte
+  for _, b in ipairs(S.eclairs) do ruban(b, ox, oy, oz, ex, ey, ez, E.bord.largeur / 2, c[1] * t, c[2] * t, c[3] * t, 255 * b.alpha) end
+  for _, b in ipairs(S.eclairs) do ruban(b, ox, oy, oz, ex, ey, ez, E.bande.largeur / 2, c[1], c[2], c[3], 255 * b.alpha) end
+  for _, b in ipairs(S.eclairs) do ruban(b, ox, oy, oz, ex, ey, ez, E.coeur.largeur / 2, 255, 255, 255, 255 * b.alpha) end
+  emettre(MAT_ECLAIR, true)
 end
 
 -- contour rouge du lanceur : silhouette au pochoir, puis coque gonflée additive seulement hors silhouette
@@ -405,7 +431,7 @@ local function translucide(profondeur, ciel)
     dessinerSol(I, S)
     dessinerPilier(I, S, p.x, p.y, p.z, dedans)
     dessinerContour(I, S)
-    dessinerEclairs(I, S, p.x, p.y, p.z)
+    if not dedans then dessinerEclairs(I, S, p.x, p.y, p.z) end   -- 1re personne du lanceur : éclairs collés à l'œil, illisibles
     dessinerLueurs(I, S, p.x, p.y, p.z, ea)
   end
   compter(debut)

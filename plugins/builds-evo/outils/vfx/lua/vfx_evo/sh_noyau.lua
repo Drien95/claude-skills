@@ -268,29 +268,91 @@ function N.eveil(rec, t, tFin, graine)
     S.debris[i] = { x = x, y = y, z = z, taille = taille, alpha = al, eclat = eclat, forme = 100 + i, angle = t * 4 + i }
   end
 
-  -- éclairs : régénérés toutes les « periode » s ; plus nombreux à l'explosion
-  local E = rec.eclairs
-  S.eclairs = {}
-  if t >= tE and f < 0.7 then
-    local k = math.floor(t / E.periode)
-    local re = N.alea(graine * 31 + k)
-    local nb = (e < 1) and E.nombre + 2 or E.nombre
-    for b = 1, nb do
-      local ang = re(0, 6.283)
-      local x0, y0, z0 = math.cos(ang) * 8, math.sin(ang) * 8, re(15, 60)
-      local d = re(0.5, 1.0) * E.rayon
-      local x1, y1, z1 = math.cos(ang + re(-0.6, 0.6)) * d, math.sin(ang + re(-0.6, 0.6)) * d, z0 + re(0.2, 1.0) * E.hauteur
-      local pts = {}
-      local lg = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2 + (z1 - z0) ^ 2)
-      for s = 0, E.segments do
-        local u2 = s / E.segments
-        local amp = (s == 0 or s == E.segments) and 0 or lg * 0.14
-        pts[#pts + 1] = { x0 + (x1 - x0) * u2 + re(-amp, amp), y0 + (y1 - y0) * u2 + re(-amp, amp), z0 + (z1 - z0) * u2 + re(-amp, amp) }
-      end
-      S.eclairs[b] = { pts = pts, alpha = (re() < 0.25) and 0.5 or 1 }
+  -- éclairs v2 (05/12/2026, retour d'Adrien « cheap ») : façon anime = formes nettes en zigzag (déplacement du milieu),
+  -- ramifiés, épais (bord sombre, bande couleur, cœur blanc), BREFS et SECS : un coup dure « vie » s puis rien,
+  -- forme figée pendant sa vie, grosse salve à l'explosion. Chaque trait : pts, l (largeur relative par point), alpha.
+  S.eclairs = N.eclairs(rec, t, tE, e, f, graine)
+  return S
+end
+
+-- zigzag net : déplacement du milieu, perpendiculaire au trait, amplitude divisée par 2 à chaque niveau
+local function zigzag(re, a, b, prof, amp)
+  local pts = { a, b }
+  for _ = 1, prof do
+    local nv = { pts[1] }
+    for k = 1, #pts - 1 do
+      local p, q = pts[k], pts[k + 1]
+      local dx, dy, dz = q[1] - p[1], q[2] - p[2], q[3] - p[3]
+      local lg = math.sqrt(dx * dx + dy * dy + dz * dz)
+      -- perpendiculaire au hasard : produit vectoriel avec un axe tiré
+      local ax, ay, az = normer(re(-1, 1), re(-1, 1), re(-1, 1))
+      local px, py, pz = normer(dy * az - dz * ay, dz * ax - dx * az, dx * ay - dy * ax)
+      local d = re(-1, 1) * lg * amp
+      nv[#nv + 1] = { (p[1] + q[1]) / 2 + px * d, (p[2] + q[2]) / 2 + py * d, (p[3] + q[3]) / 2 + pz * d }
+      nv[#nv + 1] = q
+    end
+    pts = nv
+  end
+  return pts
+end
+
+-- un coup : trait principal + branches ; affine vers la pointe ; « flash » = plus large au premier instant
+local function coup(E, re, a, b, age, vie, liste)
+  local al = age < vie * 0.7 and 1 or 1 - (age - vie * 0.7) / (vie * 0.3)
+  local flash = age < 0.035 and E.eclat or 1
+  local pts = zigzag(re, a, b, E.profondeur, E.zigzag)
+  local n = #pts
+  local l = {}
+  for k = 1, n do l[k] = flash * (1 - (1 - E.pointe) * (k - 1) / (n - 1)) end
+  liste[#liste + 1] = { pts = pts, l = l, alpha = al }
+  for _ = 1, E.branches do
+    local i0 = math.floor(n * re(0.2, 0.6)) + 1
+    local p = pts[i0]
+    local dx, dy, dz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
+    local lg = math.sqrt(dx * dx + dy * dy + dz * dz) * re(E.longueurBranche[1], E.longueurBranche[2])
+    local ux, uy, uz = normer(dx + re(-1, 1) * lg, dy + re(-1, 1) * lg, dz + re(-0.6, 0.6) * lg)
+    local q = { p[1] + ux * lg, p[2] + uy * lg, p[3] + uz * lg }
+    local bp = zigzag(re, p, q, E.profondeur - 1, E.zigzag)
+    local bl, m = {}, #bp
+    local l0 = l[i0] * E.largeurBranche
+    for k = 1, m do bl[k] = l0 * (1 - (1 - E.pointe) * (k - 1) / (m - 1)) end
+    liste[#liste + 1] = { pts = bp, l = bl, alpha = al }
+  end
+end
+
+function N.eclairs(rec, t, tE, e, f, graine)
+  local E, liste = rec.eclairs, {}
+  if t < tE or f >= 0.7 then return liste end
+  -- salve de l'explosion : tous en même temps, vers le sol autour
+  local Sv = E.salve
+  if t - tE < Sv.vie then
+    local re = N.alea(graine * 53 + 7)
+    for i = 1, Sv.nombre do
+      local ang = (i / Sv.nombre + re(-0.08, 0.08)) * 6.283
+      local d = re(0.7, 1.0) * Sv.rayon
+      coup(E, re, { math.cos(ang) * 12, math.sin(ang) * 12, re(40, 110) },
+        { math.cos(ang) * d, math.sin(ang) * d, re(0, 20) }, t - tE, Sv.vie, liste)
     end
   end
-  return S
+  -- coups isolés : chaque canal frappe une fois par cycle, à un instant tiré, puis se tait
+  for c = 1, E.canaux do
+    local dec = (c - 1) / E.canaux * E.cycle
+    local tt = t - tE - Sv.vie - dec
+    if tt >= 0 then
+      local k = math.floor(tt / E.cycle)
+      local re = N.alea(graine * 31 + c * 1009 + k * 7)
+      local age = tt - k * E.cycle - re(0, E.cycle - E.vie)
+      if age >= 0 and age < E.vie then
+        local ang = re(0, 6.283)
+        local z0 = re(25, 170)
+        local d = re(0.6, 1.1) * E.rayon
+        local ang1 = ang + re(-0.8, 0.8)
+        coup(E, re, { math.cos(ang) * 16, math.sin(ang) * 16, z0 },
+          { math.cos(ang1) * d, math.sin(ang1) * d, math.max(0, z0 + re(-0.7, 0.8) * E.hauteur) }, age, E.vie, liste)
+      end
+    end
+  end
+  return liste
 end
 
 return N

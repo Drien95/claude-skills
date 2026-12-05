@@ -29,6 +29,7 @@ function Matrix()
 end
 local ANGLE = { Right = function() return Vector(0, -1, 0) end, Up = function() return Vector(0, 0, 1) end }
 function EyeAngles() return ANGLE end
+function EyePos() return Vector(-160, 40, 70) end
 
 -- ---------- constantes ----------
 RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE, IMAGE_FORMAT_RGBA8888 = 5, 2, 12

@@ -118,7 +118,7 @@ def arrondir(x, n=2):
     return x
 
 
-def donnees_apercu(coul_nom="rouge", tenue=3.0, graine=1234, ips=20):
+def donnees_apercu(coul_nom="rouge", tenue=3.0, graine=1234, ips=30):
     L = runtime()
     N, rec = charger_noyau(L)
     coul = couleur(rec, coul_nom)
@@ -140,7 +140,7 @@ def donnees_apercu(coul_nom="rouge", tenue=3.0, graine=1234, ips=20):
             "o": [S["onde"]["rayon"], S["onde"]["alpha"]], "f": [S["fissures"]["alpha"], S["fissures"]["echelle"]],
             "r": [[q[k] for k in ("x", "y", "z", "ax", "ay", "az", "angle", "echelle", "forme")] for q in S["roches"]],
             "d": [[q["x"], q["y"], q["z"], q["taille"], q["alpha"], 1 if q["eclat"] else 0, q["angle"], q["forme"]] for q in S["debris"]],
-            "e": [[b["alpha"], b["pts"]] for b in (S["eclairs"] or [])],
+            "e": [[b["alpha"], b["pts"], b["l"]] for b in (S["eclairs"] or [])],
         })
         i += 1
     formes = {}
@@ -154,7 +154,10 @@ def donnees_apercu(coul_nom="rouge", tenue=3.0, graine=1234, ips=20):
         "images": arrondir(images), "formes": arrondir(formes, 4), "fissures": arrondir(en_python(N.fissures(rec, graine))),
         "texPilier": png_b64(pilier), "texLueur": png_b64(lueur),
         "instants": {"anticipation": round(T["anticipation"] * 0.7, 2), "explosion": round(T["anticipation"] + T["explosion"] * 0.6, 2),
-                     "tenue": round(T["anticipation"] + T["explosion"] + min(1.5, tenue / 2), 2), "fin": round(tFin + T["fin"] * 0.45, 2)},
+                     "tenue": round(T["anticipation"] + T["explosion"] + min(1.5, tenue / 2), 2),
+                     # premier instant de la tenue où un coup d'éclair isolé est visible (éclairs brefs : sinon la planche les rate)
+                     "coup": next((im["t"] for im in images if im["ph"] == "tenue" and im["e"]), 0.0),
+                     "fin": round(tFin + T["fin"] * 0.45, 2)},
     }
 
 

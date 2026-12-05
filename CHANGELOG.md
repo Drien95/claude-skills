@@ -4,6 +4,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+## [builds-evo 0.3.10] - 2026-12-05
+
+- VFX Éveil v2 (05/12/2026, retour d'Adrien : éclairs « cheap », rochers validés et inchangés) : éclairs refaits façon anime (zigzag net ramifié, cœur blanc opaque, bande couleur, liseré sombre, lueur ; coups brefs de 0,11 s et salve à l'explosion ; 2 dessins pour tous les éclairs au lieu de 2 par éclair ; masqués en 1re personne du lanceur). Aperçu : éclairs RGBA, 30 images/s, ligne « coup » sur la planche. Faux GMod : `EyePos`. Leçons dans `pieges-vfx.md`.
+
 ## [builds-evo 0.3.9] - 2026-12-05
 
 - VFX façon anime (05/12/2026, demande d'Adrien : « construis skill, hooks, outils ») : nouveau skill `vfx-evo` ; lib Lua `outils/vfx/lua/vfx_evo` (noyau pur partagé jeu/aperçu, sort « Éveil » : pilier d'aura peint en cible de rendu, contour au pochoir, cailloux manga 3 tons à contour noir, débris, éclairs, onde et fissures ; `vfx_eveil`, `vfx_fin`, `vfx_stop`, `vfx_stop_local`, `vfx_evo_mesure`) ; `outils/vfx/vfx.py` (controler dans un faux GMod, texture, apercu three.js, planche) ; `garde_lua` post : noms de matériaux/cibles sans version, `$alphatestreference`, `halo.Add`, contrôle à blanc des fichiers `lua/vfx_evo/` ; tests `tests/test_vfx.py`. Pas encore passé au banc.

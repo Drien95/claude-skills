@@ -10,7 +10,7 @@ Cible validée par Adrien le 05/12/2026 (« on tente », d'après ses captures E
 | Contour du perso | pochoir de la silhouette, puis 2 coques gonflées (×1,045 et ×1,08) additives hors silhouette | 3 |
 | Cailloux manga | 12 icosaèdres bousculés aplatis (20 faces), 3 tons par face selon la lumière, ombre teintée du sort, reflet couleur côté pilier, coque noire inversée (1,6 u) | 2 (avec les éclats) |
 | Débris | 30 : 40 % éclats (octaèdres, dans le lot des rochers), 60 % étincelles (lueur peinte) en spirale montante | 0 (lots partagés) |
-| Éclairs | 3 (5 à l'explosion), 7 segments brisés, régénérés toutes les 0,06 s ; halo couleur 12 u + cœur blanc 2,5 u (`sprites/physbeam`) | 2 par éclair |
+| Éclairs (v2) | 3 canaux qui frappent 0,11 s une fois par cycle de 0,42 s (forme figée), salve de 5 vers le sol à l'explosion ; zigzag net 17 points + 2 branches, affinés vers la pointe, flash 1,35× au premier instant ; lueur additive 34 u, puis liseré sombre 10 u, couleur 8 u, cœur blanc 5 u opaques (`vfx_evo_eclair_v2`) ; masqués pour le lanceur en 1re personne | 2 pour tous |
 | Sol | 9 fissures radiales (ruban sombre + lueur), anneau d'onde additif jusqu'à 260 u en 0,6 s | 3 |
 | Halo | 3 grandes lueurs le long du pilier (lot des lueurs) | 1 |
 
