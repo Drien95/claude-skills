@@ -14,6 +14,7 @@ import argparse
 import base64
 import io
 import json
+import math
 import re
 import subprocess
 import sys
@@ -59,6 +60,8 @@ def chemin_lua(p):
 
 
 def charger_noyau(L, racine=LUA):
+    # include() de GMod -> dofile depuis la racine lua/ (le noyau inclut sh_formes.lua)
+    L.execute('include = include or function(p) return dofile("%s/" .. p) end' % chemin_lua(racine))
     N = L.execute('return dofile("%s")' % chemin_lua(racine / "vfx_evo" / "sh_noyau.lua"))
     rec = L.execute('return dofile("%s")' % chemin_lua(racine / "vfx_evo" / "sh_recette_eveil.lua"))
     return N, rec
@@ -133,6 +136,13 @@ def arrondir(x, n=2):
     return x
 
 
+def cratere_apercu(N, rec, graine):
+    """Géométrie fixe du cratère v4 (plaques, dalles, cailloux, fond, cassures), comme dans le jeu."""
+    G = en_python(N.cratere(rec, graine))
+    sol = [{k: s[k] for k in ("sorte", "v", "f", "c", "taille", "pivot", "axe")} for s in G["solides"]]
+    return arrondir({"solides": sol, "fond": G["fond"], "fissures": G["fissures"]}, 3)
+
+
 def donnees_apercu(coul_nom="rouge", tenue=3.0, graine=1234, ips=30):
     L = runtime()
     N, rec = charger_noyau(L)
@@ -141,6 +151,7 @@ def donnees_apercu(coul_nom="rouge", tenue=3.0, graine=1234, ips=30):
     tFin = T["anticipation"] + T["explosion"] + tenue
     total = N.dureeTotale(rec, tFin)
     images = []
+    G = N.cratere(rec, graine)
     i = 0
     while True:
         t = i / ips
@@ -153,6 +164,7 @@ def donnees_apercu(coul_nom="rouge", tenue=3.0, graine=1234, ips=30):
             "p": [S["pilier"][k] for k in ("hauteur", "bas", "rayon", "alpha", "defil")],
             "c": [S["contour"]["alpha"], S["contour"]["gonfle"]],
             "o": [S["onde"]["rayon"], S["onde"]["alpha"]], "f": [S["fissures"]["alpha"], S["fissures"]["echelle"]],
+            "k": arrondir(en_python(N.cratereEtat(rec, G, t, T["anticipation"], S.get("debFin"))), 3),
             "r": [[q[k] for k in ("x", "y", "z", "ax", "ay", "az", "angle", "echelle", "forme")] for q in S["roches"]],
             "d": [[q["x"], q["y"], q["z"], q["taille"], q["alpha"], 1 if q["eclat"] else 0, q["angle"], q["forme"]] for q in S["debris"]],
             "e": [[b["alpha"], b["pts"], b["l"], b.get("u0", 0)] for b in (S["eclairs"] or [])],
@@ -167,7 +179,7 @@ def donnees_apercu(coul_nom="rouge", tenue=3.0, graine=1234, ips=30):
     eb, el = textures_eclair(L)
     return {
         "recette": en_python(rec), "couleur": coul, "graine": graine, "ips": ips, "tFin": tFin, "duree": total,
-        "images": arrondir(images), "formes": arrondir(formes, 4), "fissures": arrondir(en_python(N.fissures(rec, graine))),
+        "images": arrondir(images), "formes": arrondir(formes, 4), "cratere": cratere_apercu(N, rec, graine),
         "texPilier": png_b64(pilier), "texLueur": png_b64(lueur),
         "texEclairBande": png_b64(eb), "texEclairLueur": png_b64(el),
         "instants": {"anticipation": round(T["anticipation"] * 0.7, 2), "explosion": round(T["anticipation"] + T["explosion"] * 0.6, 2),
@@ -228,6 +240,59 @@ def cmd_planche(a):
     pl.save(sortie / "planche.jpg", quality=85)
     print("planche : %s (%d lignes = %s ; %d colonnes = %s)" % (sortie / "planche.jpg", len(instants), ", ".join(instants), cols, ", ".join(vues)))
     return 0
+
+
+# ---------- formes ----------
+def forme_lua(L, F, sorte, graine, a):
+    """Construit une forme par le générateur partagé sh_formes.lua (le même que le jeu)."""
+    r = F.alea(graine)
+    if sorte == "roche":
+        return F.roche(graine, False)
+    if sorte == "eclat":
+        return F.roche(graine, True)
+    if sorte == "dalle":
+        return F.dalle(r, a.largeur, a.hauteur, L.table(*a.pointe))
+    if sorte == "anneau":
+        return F.anneauPics(a.nombre, a.rayon, a.longueur, a.epaisseur)
+    if sorte == "lame":
+        return F.lame(a.hauteur, a.largeur, a.epaisseur, a.courbe)
+    if sorte == "plaques":
+        contour = F.contour(r, 11, a.rayon * 0.9, a.rayon * 1.1)
+        germes = [[0, 0]] + [[math.cos(k / 6 * math.tau) * a.rayon * 0.45, math.sin(k / 6 * math.tau) * a.rayon * 0.45] for k in range(6)] \
+            + [[math.cos((k + 0.5) / 10 * math.tau) * a.rayon * 0.85, math.sin((k + 0.5) / 10 * math.tau) * a.rayon * 0.85] for k in range(10)]
+        cellules = F.plaques(L.table_from({"contour": contour, "germes": L.table(*[L.table(*g) for g in germes]), "jeu": 2.4}))
+        v, f = [], []
+        for c in en_python(cellules):
+            pl = en_python(F.plaque(L.table(*[L.table(*q) for q in c["poly"]]), a.epaisseur, 1.0, 0, 0))
+            b = len(v)
+            v += pl["v"]
+            f += [[b + i for i in t] for t in pl["f"]]
+        return {"v": v, "f": f, "plaques": True}
+    raise SystemExit("forme inconnue : %s" % sorte)
+
+
+def cmd_formes(a):
+    """Fabrique une forme du générateur et l'écrit en OBJ (Blender, banque d'assets) + bilan JSON (sommets, triangles, faces à l'envers)."""
+    L = runtime()
+    charger_noyau(L)
+    F = L.execute('return include("vfx_evo/sh_formes.lua")')
+    forme = forme_lua(L, F, a.sorte, a.graine, a)
+    if isinstance(forme, dict) and forme.get("plaques"):
+        d = forme
+        lt = L.table_from({"v": L.table(*[L.table(*p) for p in d["v"]]), "f": L.table(*[L.table(*t) for t in d["f"]])})
+        bilan = en_python(F.bilan(lt))
+    else:
+        d = en_python(forme)
+        bilan = en_python(F.bilan(forme))
+    sortie = Path(a.sortie)
+    sortie.parent.mkdir(parents=True, exist_ok=True)
+    lignes = ["# vfx_evo sh_formes.lua : %s graine %d (z en haut, unités Source)" % (a.sorte, a.graine)]
+    lignes += ["v %.3f %.3f %.3f" % (x, z, -y) for x, y, z in d["v"]]            # OBJ : y en haut
+    lignes += ["f %d %d %d" % tuple(t) for t in d["f"]]
+    sortie.write_text("\n".join(lignes) + "\n", encoding="utf-8")
+    bilan.update({"sorte": a.sorte, "graine": a.graine, "obj": str(sortie)})
+    print(json.dumps(bilan, ensure_ascii=False))
+    return 1 if bilan.get("mal_orientees") else 0
 
 
 # ---------- contrôle ----------
@@ -408,8 +473,20 @@ def main(argv=None):
     pl = sub.add_parser("planche")
     pl.add_argument("apercu")
     pl.add_argument("--sortie", default="planche_vfx")
+    fo = sub.add_parser("formes", help="générateur de formes (sh_formes.lua) -> OBJ + bilan")
+    fo.add_argument("sorte", choices=["roche", "eclat", "dalle", "anneau", "lame", "plaques"])
+    fo.add_argument("--graine", type=int, default=1)
+    fo.add_argument("--largeur", type=float, default=18)
+    fo.add_argument("--hauteur", type=float, default=60)
+    fo.add_argument("--pointe", type=float, nargs=2, default=[0.5, 0.8])
+    fo.add_argument("--nombre", type=int, default=12)
+    fo.add_argument("--rayon", type=float, default=60)
+    fo.add_argument("--longueur", type=float, default=30)
+    fo.add_argument("--epaisseur", type=float, default=6)
+    fo.add_argument("--courbe", type=float, default=20)
+    fo.add_argument("--sortie", default="forme.obj")
     a = ap.parse_args(argv)
-    return {"controler": cmd_controler, "texture": cmd_texture, "apercu": cmd_apercu, "planche": cmd_planche}[a.cmd](a)
+    return {"controler": cmd_controler, "texture": cmd_texture, "apercu": cmd_apercu, "planche": cmd_planche, "formes": cmd_formes}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -29,3 +29,15 @@ Fichiers Roblox du commerce : non réutilisables (licence) ; on reprend les tech
 - RbxCameraShaker (Sleitnick, MIT annoncée) : tremblement de caméra (attention CalcView de l'addon 3e personne d'EVO).
 - vfez-godot (MIT annoncée) : formules de dissolve et de contour.
 Piste suivante si les éclairs v2 ne suffisent pas : flipbook d'éclair peint par script (planche d'images en cible de rendu), cœur blanc + bords couleur.
+
+## Générateur de formes (`lua/vfx_evo/sh_formes.lua`, 05/12/2026)
+Pur Lua, partagé par le jeu, l'aperçu et la CLI. `Fo.roche` (rocher manga validé), `Fo.dalle`, `Fo.anneauPics`, `Fo.lame`, `Fo.plaques` (Voronoï par coupe de demi-plans, Sutherland-Hodgman, dans un contour convexe), `Fo.contour`, `Fo.plaque`, `Fo.prisme`, `Fo.orienter`, `Fo.bilan`. CLI : `python vfx.py formes <roche|eclat|dalle|anneau|lame|plaques> --sortie x.obj [--graine --largeur --hauteur --pointe a b --nombre --rayon --longueur --epaisseur --courbe]` : OBJ (y en haut, pour Blender ou la banque) + bilan JSON ; code 1 si `mal_orientees`. Toute nouvelle forme d'un sort passe par ce fichier.
+
+## MCP (serveur `banc` du plugin)
+`vfx_controler` (= `vfx.py controler`), `vfx_apercu` (aperçu + planche dans un dossier), `vfx_formes` (générateur ci-dessus). Aucun ne lance GMod.
+
+## Autres pistes libres (05/12/2026, liste du fil coordinateur, licences à LIRE avant usage ; Workshop exclu : pas de licence)
+- Zéro fichier client : matériaux du jeu (`sprites/light_glow02_add`, `effects/strider_bulge_dudv` pour la distorsion d'une onde de choc, `particle/*`) ; code des effets de Facepunch/garrysmod comme modèle.
+- CC0 : ambientCG et Poly Haven (textures de roche et de fissures), Quaternius (rochers low-poly), OpenGameArt filtré CC0, Kenney Smoke/Splat.
+- Outils : Cell Fracture et Geometry Nodes de Blender (Voronoï : même principe que `Fo.plaques`), VTFEdit, doc Valve (SpriteCard, `$frame`, Refract), EmberGen (licence à vérifier).
+- Méthode : Gabriel Aguiar, GDC Guilty Gear Xrd (ombrage cel), Keijiro, Mirza Beig, godotshaders.com (licence par shader).

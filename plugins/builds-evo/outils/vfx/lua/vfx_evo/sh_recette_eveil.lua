@@ -2,7 +2,7 @@
 -- Données pures : le jeu (cl_vfx_evo.lua) et l'aperçu (vfx.py apercu) lisent ce même fichier. Une version = un numéro.
 return {
   nom = "eveil",
-  version = 3,
+  version = 4,
   temps = { anticipation = 0.5, explosion = 0.2, fin = 1.0, tenueDefaut = 8 },
   couleurs = {                                   -- couleur du sort (défaut rouge) ; aussi « r g b » en commande
     rouge = { 255, 40, 36 }, violet = { 170, 70, 255 }, bleu = { 60, 140, 255 },
@@ -41,6 +41,23 @@ return {
     coeur = { largeur = 3.2 },                   -- blanc pur opaque, fin
     bande = { largeur = 24, repet = 110, blanc = 130, teinte = 0.5 },   -- additif, éclair fin Kenney spark_07 rosé (couleur × teinte + blanc)
   },
-  onde = { rayonMax = 260, duree = 0.6, epaisseur = 26, fissures = 9, longueurFissure = 120 },
+  -- v4 (05/12/2026, sol v1-v3 « affreux ») : choc bref à bord net, au lieu de l'anneau flou
+  onde = { rayonMax = 300, duree = 0.28, epaisseur = 13 },
+  -- v4 : cratère calé sur les captures EVO V2 (sol fendu net, grosses dalles sombres qui sortent de biais).
+  -- Sol découpé en plaques (Voronoï) ; les plaques du bord basculent (bourrelet) ; des dalles jaillissent du bord.
+  cratere = {
+    bord = { rayon = { 138, 165 }, cotes = 11 },            -- contour convexe irrégulier du cratère
+    anneaux = { { 0, 1 }, { 30, 6 }, { 62, 9 }, { 98, 12 }, { 136, 15 } },   -- germes de Voronoï (rayon, nombre)
+    jeu = 2.4, epaisseur = 7,                               -- fente entre plaques (u), épaisseur d'une plaque
+    rInterieur = 48, bascule = { 10, 30 }, soulevement = { 1, 8 },   -- plaques du bord : bascule (°) et soulèvement (u)
+    montee = 0.24, propagation = 0.12,                      -- durée du soulèvement, retard du centre vers le bord (s)
+    dalles = { nombre = 9, rayon = { 96, 140 }, largeur = { 13, 24 }, hauteur = { 30, 72 }, pointe = { 0.5, 0.8 }, bascule = { 14, 34 },
+      montee = 0.2, retard = { 0.02, 0.14 } },              -- pierres qui jaillissent du bord, penchées vers l'extérieur
+    cailloux = { nombre = 16, taille = { 2.5, 6 } },        -- éboulis au pied des dalles
+    fond = { centre = 0.6, bord = 0.05 },                   -- fond vu par les fentes : couleur du sort × centre -> presque noir au bord
+    fissures = { nombre = 8, longueur = { 60, 150 }, largeur = 5.5, croissance = 0.14 },   -- cassures nettes hors du cratère
+    tons = { { 128, 112, 100 }, { 78, 68, 64 }, { 34, 26, 28 } }, reflet = 0.22,   -- terre : clair, moyen, ombre (plus sombre que les rochers volants)
+    epaisseurContour = 1.4,
+  },
   budget = { ms = 1.0, dessins = 40, distance = 4000 },
 }

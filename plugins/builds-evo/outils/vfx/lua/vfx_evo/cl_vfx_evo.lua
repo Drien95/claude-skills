@@ -189,49 +189,126 @@ local function dessinerPilier(I, S, ox, oy, oz, dedans)
   emettre(I.matPilier, true)
 end
 
+-- sol v4 (translucide) : fond du cratère vu par les fentes, cassures nettes, choc bref à bord net
 local function dessinerSol(I, S)
-  local o, c, z = I.origine, I.couleur, I.sol + 1.5
-  local O = I.rec.onde
-  -- fissures : ruban sombre puis lueur couleur
-  if S.fissures.alpha > 0.01 then
-    for passe = 1, 2 do
-      for _, F in ipairs(I.fissures) do
-        local pts = F.pts
-        local w = F.largeur * (passe == 1 and 1 or 0.45)
-        for k = 1, #pts - 1 do
-          local ax, ay = pts[k][1] * S.fissures.echelle, pts[k][2] * S.fissures.echelle
-          local bx, by = pts[k + 1][1] * S.fissures.echelle, pts[k + 1][2] * S.fissures.echelle
-          local dx, dy = by - ay, -(bx - ax)
+  local o, c, z = I.origine, I.couleur, I.sol
+  local G, C = I.cratere, I.rec.cratere
+  local fa = S.fissures.alpha
+  if fa > 0.01 then
+    vider()
+    -- fond : éventail, lueur couleur au centre -> presque noir au bord
+    local kc, kb = C.fond.centre, C.fond.bord
+    local fond = G.fond
+    for i = 1, #fond do
+      local p, q = fond[i], fond[i % #fond + 1]
+      local e = S.fissures.echelle
+      sommet(o.x, o.y, z + 0.4, 0, 0, c[1] * kc, c[2] * kc, c[3] * kc, 255 * fa)
+      sommet(o.x + q[1] * e, o.y + q[2] * e, z + 0.4, 0, 0, c[1] * kb + 8, c[2] * kb + 6, c[3] * kb + 6, 255 * fa)
+      sommet(o.x + p[1] * e, o.y + p[2] * e, z + 0.4, 0, 0, c[1] * kb + 8, c[2] * kb + 6, c[3] * kb + 6, 255 * fa)
+    end
+    -- cassures : triangles effilés, presque noirs, bord net (aucun dégradé en travers)
+    local e = S.fissures.echelle
+    for _, F in ipairs(G.fissures) do
+      local pts, n = F.pts, #F.pts
+      local nVis = 1 + (n - 1) * e
+      for k = 1, n - 1 do
+        if k < nVis then
+          local fin = math.min(1, nVis - k)
+          local A, Bp = pts[k], pts[k + 1]
+          local bx, by = A[1] + (Bp[1] - A[1]) * fin, A[2] + (Bp[2] - A[2]) * fin
+          local dx, dy = by - A[2], -(bx - A[1])
           local l = math.sqrt(dx * dx + dy * dy) + 1e-6
-          local w2 = w * (1 - (k - 1) / (#pts - 1) * 0.7)
-          dx, dy = dx / l * w2, dy / l * w2
-          local r, g, b, a = 10, 6, 6, 210 * S.fissures.alpha
-          if passe == 2 then r, g, b, a = c[1], c[2], c[3], 255 * S.fissures.alpha end
-          sommet(o.x + ax + dx, o.y + ay + dy, z, 0, 0, r, g, b, a)
-          sommet(o.x + bx + dx, o.y + by + dy, z, 0, 0, r, g, b, a)
-          sommet(o.x + bx - dx, o.y + by - dy, z, 0, 0, r, g, b, a)
-          sommet(o.x + ax - dx, o.y + ay - dy, z, 0, 0, r, g, b, a)
+          local w1 = F.largeur * (1 - (k - 1) / (n - 1)) * 0.5
+          local w2 = F.largeur * (1 - math.min(k, nVis - 1) / (n - 1)) * 0.5
+          if k + 1 >= n or fin < 1 then w2 = 0 end
+          local ux, uy = dx / l, dy / l
+          sommet(o.x + A[1] + ux * w1, o.y + A[2] + uy * w1, z + 0.6, 0, 0, 14, 9, 9, 255 * fa)
+          sommet(o.x + bx + ux * w2, o.y + by + uy * w2, z + 0.6, 0, 0, 14, 9, 9, 255 * fa)
+          sommet(o.x + bx - ux * w2, o.y + by - uy * w2, z + 0.6, 0, 0, 14, 9, 9, 255 * fa)
+          sommet(o.x + A[1] - ux * w1, o.y + A[2] - uy * w1, z + 0.6, 0, 0, 14, 9, 9, 255 * fa)
+          sommet(o.x + A[1] + ux * w1, o.y + A[2] + uy * w1, z + 0.6, 0, 0, 14, 9, 9, 255 * fa)
+          sommet(o.x + bx - ux * w2, o.y + by - uy * w2, z + 0.6, 0, 0, 14, 9, 9, 255 * fa)
         end
       end
-      emettre(passe == 1 and MAT_TRANS or MAT_ADD, true)
     end
+    emettre(MAT_TRANS, false)
   end
-  -- onde : anneau additif qui s'élargit
+  -- choc : anneau fin additif, bord intérieur net blanc, bord extérieur couleur
   if S.onde.alpha > 0.01 then
-    local R, ep, n = S.onde.rayon, O.epaisseur, 32
-    local bords = { { R - ep, 0 }, { R - ep * 0.2, 1 }, { R + ep * 0.3, 0 } }
+    local O = I.rec.onde
+    local R, ep, n = S.onde.rayon, O.epaisseur, 40
+    local bords = { { R - ep, 0.15, false }, { R - ep * 0.35, 1, true }, { R, 1, false }, { R + 1.5, 0, false } }
+    vider()
     for s = 0, n - 1 do
       local a1, a2 = s / n * math.pi * 2, (s + 1) / n * math.pi * 2
-      for j = 1, 2 do
+      for j = 1, 3 do
         local ra, rb = math.max(0, bords[j][1]), math.max(0, bords[j + 1][1])
         local ia, ib = bords[j][2] * S.onde.alpha, bords[j + 1][2] * S.onde.alpha
-        sommet(o.x + math.cos(a1) * ra, o.y + math.sin(a1) * ra, z, 0, 0, c[1] * ia, c[2] * ia, c[3] * ia, 255)
-        sommet(o.x + math.cos(a2) * ra, o.y + math.sin(a2) * ra, z, 0, 0, c[1] * ia, c[2] * ia, c[3] * ia, 255)
-        sommet(o.x + math.cos(a2) * rb, o.y + math.sin(a2) * rb, z, 0, 0, 255 * ib, 255 * ib, 255 * ib, 255)
-        sommet(o.x + math.cos(a1) * rb, o.y + math.sin(a1) * rb, z, 0, 0, 255 * ib, 255 * ib, 255 * ib, 255)
+        local wa, wb = bords[j][3] and 255 or 0, bords[j + 1][3] and 255 or 0
+        local ra_, ga, ba = (wa > 0 and 255 or c[1]) * ia, (wa > 0 and 255 or c[2]) * ia, (wa > 0 and 255 or c[3]) * ia
+        local rb_, gb, bb = (wb > 0 and 255 or c[1]) * ib, (wb > 0 and 255 or c[2]) * ib, (wb > 0 and 255 or c[3]) * ib
+        sommet(o.x + math.cos(a1) * ra, o.y + math.sin(a1) * ra, z + 1, 0, 0, ra_, ga, ba, 255)
+        sommet(o.x + math.cos(a2) * ra, o.y + math.sin(a2) * ra, z + 1, 0, 0, ra_, ga, ba, 255)
+        sommet(o.x + math.cos(a2) * rb, o.y + math.sin(a2) * rb, z + 1, 0, 0, rb_, gb, bb, 255)
+        sommet(o.x + math.cos(a1) * rb, o.y + math.sin(a1) * rb, z + 1, 0, 0, rb_, gb, bb, 255)
       end
     end
     emettre(MAT_ADD, true)
+  end
+end
+
+-- cratère v4 (opaque) : plaques, dalles, cailloux ; coque noire puis remplissage 3 tons (même style que les rochers)
+local function dessinerCratere(I, S)
+  local o, G = I.origine, I.cratere
+  local etat = N.cratereEtat(I.rec, G, S.t, I.rec.temps.anticipation, S.debFin)
+  local Rs, c = I.Rsol, I.couleur
+  local inverse = cvSens:GetBool()
+  local ep = I.rec.cratere.epaisseurContour
+  for passe = 1, 2 do
+    local contour = passe == 1
+    vider()
+    for i, s in ipairs(G.solides) do
+      local ang, dz = etat[i][1], etat[i][2]
+      if dz > -s.profond + 0.5 then
+        -- pose mise en cache : une fois posés, plaques et dalles ne bougent plus (aucun calcul par image)
+        local cache = I.poses[i]
+        if not cache or cache.ang ~= ang or cache.dz ~= dz then
+          cache = { ang = ang, dz = dz }
+          I.poses[i] = cache
+        end
+        local cle = contour and "coque" or "plein"
+        local P = cache[cle]
+        if not P then
+          P = N.poser(s, ang, dz, contour and (1 + ep / s.taille) or nil)
+          cache[cle] = P
+        end
+        local cols = (not contour) and cache.cols
+        if not contour and not cols then
+          cols = {}
+          for k, f in ipairs(s.f) do
+            local a, b, d = P[f[1]], P[f[2]], P[f[3]]
+            local ux, uy, uz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
+            local wx, wy, wz = d[1] - a[1], d[2] - a[2], d[3] - a[3]
+            local nx, ny, nz = N.normer(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx)
+            local cx, cy = N.normer(-(a[1] + b[1] + d[1]), -(a[2] + b[2] + d[2]), 0)
+            cols[k] = { N.couleurFace(Rs, nx, ny, nz, cx, cy, c) }
+          end
+          cache.cols = cols
+        end
+        for k, f in ipairs(s.f) do
+          local a, b, d = P[f[1]], P[f[2]], P[f[3]]
+          local r, g, bl = 0, 0, 0
+          if cols then r, g, bl = cols[k][1], cols[k][2], cols[k][3] end
+          if inverse then a, b, d = a, d, b end
+          sommet(o.x + a[1], o.y + a[2], I.sol + a[3], 0, 0, r, g, bl, 255)
+          sommet(o.x + d[1], o.y + d[2], I.sol + d[3], 0, 0, r, g, bl, 255)
+          sommet(o.x + b[1], o.y + b[2], I.sol + b[3], 0, 0, r, g, bl, 255)
+        end
+      end
+    end
+    if contour then render.CullMode(MATERIAL_CULLMODE_CW) end
+    emettre(MAT_OPAQUE, false)
+    if contour then render.CullMode(MATERIAL_CULLMODE_CCW) end
   end
 end
 
@@ -451,7 +528,7 @@ end
 local function opaque(profondeur, ciel)
   if profondeur or ciel then return end
   local debut = SysTime()
-  for _, e in ipairs(etatsImage()) do dessinerRoches(e.I, e.S) end
+  for _, e in ipairs(etatsImage()) do dessinerCratere(e.I, e.S) dessinerRoches(e.I, e.S) end
   compter(debut)
 end
 
@@ -503,7 +580,9 @@ local function demarrer(id, nomRec, ent, origine, t0, couleur, graine, tenue)
   if tenue > 0 then I.tFin = rec.temps.anticipation + rec.temps.explosion + tenue end
   for i = 1, rec.roches.nombre do I.formes[i] = N.roche(graine * 101 + i, false) end
   for i = 1, rec.debris.nombre do I.formes[100 + i] = N.roche(graine * 101 + 100 + i, true) end
-  I.fissures = N.fissures(rec, graine)
+  I.cratere = N.cratere(rec, graine)
+  I.poses = {}
+  I.Rsol = { tons = rec.cratere.tons, lumiere = rec.roches.lumiere, reflet = rec.cratere.reflet }
   preparerTextures(I)
   actifs[id] = I
   brancher()

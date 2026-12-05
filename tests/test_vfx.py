@@ -51,6 +51,34 @@ class Noyau(unittest.TestCase):
                 centre = [A[i] + B[i] + C[i] for i in range(3)]
                 self.assertGreater(sum(n[i] * centre[i] for i in range(3)), 0)
 
+    def test_cratere_solides_sains(self):
+        """Cratère v4 : chaque plaque, dalle et caillou est fermé, cohérent, normales sortantes ; enterré avant l'explosion."""
+        G = self.N.cratere(self.rec, 5)
+        Fo = self.N.formes
+        Gp = self.vfx.en_python(G)
+        self.assertGreater(len([s for s in Gp["solides"] if s["sorte"] == "plaque"]), 20)
+        self.assertEqual(len([s for s in Gp["solides"] if s["sorte"] == "dalle"]), self.rec["cratere"]["dalles"]["nombre"])
+        for i in range(1, len(Gp["solides"]) + 1):
+            b = self.vfx.en_python(Fo.bilan(G["solides"][i]))
+            self.assertEqual(b["aretes_incoherentes"], 0, Gp["solides"][i - 1]["sorte"])
+            self.assertGreater(b["volume"], 0)
+        tE = self.rec["temps"]["anticipation"]
+        avant = self.vfx.en_python(self.N.cratereEtat(self.rec, G, 0.1, tE, None))
+        for s, (ang, dz) in zip(Gp["solides"], avant):
+            self.assertLessEqual(dz, -s["profond"] + 0.5)          # rien ne dépasse du sol avant l'explosion
+        pose = self.vfx.en_python(self.N.cratereEtat(self.rec, G, tE + 1.5, tE, None))
+        dalles = [e for s, e in zip(Gp["solides"], pose) if s["sorte"] == "dalle"]
+        self.assertTrue(all(abs(dz) < 0.01 and ang > 0 for ang, dz in dalles))   # sorties et penchées vers l'extérieur
+
+    def test_formes_du_generateur(self):
+        import argparse
+        with tempfile.TemporaryDirectory() as d:
+            for sorte in ("roche", "eclat", "dalle", "anneau", "lame", "plaques"):
+                a = argparse.Namespace(sorte=sorte, graine=3, largeur=18, hauteur=60, pointe=[0.5, 0.8], nombre=10, rayon=60,
+                                       longueur=30, epaisseur=6, courbe=20, sortie=str(Path(d) / (sorte + ".obj")))
+                self.assertEqual(self.vfx.cmd_formes(a), 0, sorte)
+                self.assertTrue((Path(d) / (sorte + ".obj")).read_text().startswith("# vfx_evo"))
+
     def test_phases_et_fin(self):
         T = self.vfx.en_python(self.rec["temps"])
         tFin = T["anticipation"] + T["explosion"] + 2

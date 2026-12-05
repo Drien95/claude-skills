@@ -4,6 +4,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+## [builds-evo 0.3.12] - 2026-12-05
+
+- VFX Éveil v4 (05/12/2026, Adrien : sol « affreux », « il manque ce cratère avec des pierres qui sortent ») : sol refait en volume, calé sur les captures EVO V2 : plaques de Voronoï qui basculent en bourrelet, dalles sombres facettées qui jaillissent du bord, cailloux, fond lumineux vu par les fentes, cassures noires nettes, choc bref à bord net ; pose mise en cache. Éclairs et rochers volants inchangés.
+- Nouveau générateur de formes partagé `outils/vfx/lua/vfx_evo/sh_formes.lua` (roche, dalle, anneau à pics, lame, plaques Voronoï, bilan d'orientation) ; `vfx.py formes` (OBJ + bilan) ; MCP `vfx_controler`, `vfx_apercu`, `vfx_formes`. Tests ajoutés. Skill vfx-evo : règle « formes par le générateur », leçons, sources libres.
+
 ## [builds-evo 0.3.11] - 2026-12-05
 
 - VFX Éveil v3 (05/12/2026, Adrien : éclairs v2 « pas propres », « fais avec les bibliothèques existantes ») : forme des éclairs portée de Lightning Beams (MIT, licence copiée dans `outils/vfx/sources/`), bruit de Perlin pur Lua (`N.bruit`) ; textures Kenney Particle Pack spark_07/trace_01 (CC0) embarquées en pixels (`sh_tex_eclair.lua`, généré par `sources/extraire_kenney.py`) et repeintes en cible de rendu ; éclairs verticaux calés sur les captures EVO V2. Faux GMod : `surface.DrawRect`. Leçons dans `pieges-vfx.md`.

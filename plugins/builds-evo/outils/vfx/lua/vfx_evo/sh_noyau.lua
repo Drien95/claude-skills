@@ -37,43 +37,10 @@ function N.tourner(px, py, pz, ax, ay, az, a)
          pz * c + (ax * py - ay * px) * s + az * d
 end
 
--- ---------- formes ----------
-local PHI = (1 + math.sqrt(5)) / 2
-local ICO_V = { {-1, PHI, 0}, {1, PHI, 0}, {-1, -PHI, 0}, {1, -PHI, 0}, {0, -1, PHI}, {0, 1, PHI},
-  {0, -1, -PHI}, {0, 1, -PHI}, {PHI, 0, -1}, {PHI, 0, 1}, {-PHI, 0, -1}, {-PHI, 0, 1} }
-local ICO_F = { {1, 12, 6}, {1, 6, 2}, {1, 2, 8}, {1, 8, 11}, {1, 11, 12}, {2, 6, 10}, {6, 12, 5}, {12, 11, 3}, {11, 8, 7},
-  {8, 2, 9}, {4, 10, 5}, {4, 5, 3}, {4, 3, 7}, {4, 7, 9}, {4, 9, 10}, {5, 10, 6}, {3, 5, 12}, {7, 3, 11}, {9, 7, 8}, {10, 9, 2} }
-local OCT_V = { {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1} }
-local OCT_F = { {1, 3, 5}, {3, 2, 5}, {2, 4, 5}, {4, 1, 5}, {3, 1, 6}, {2, 3, 6}, {4, 2, 6}, {1, 4, 6} }
-
--- Rocher manga facetté : icosaèdre (20 faces) ou octaèdre (8, éclat) aux sommets bousculés, aplati.
--- Rend { v = {{x,y,z}...} rayon ~1, f = {{i,j,k}...} (sens direct, normale sortante) }.
-function N.roche(graine, eclat)
-  local r = N.alea(graine)
-  local V, F = ICO_V, ICO_F
-  if eclat then V, F = OCT_V, OCT_F end
-  local sx, sy, sz = 1, r(0.7, 1.0), r(0.55, 0.85)
-  local v = {}
-  for i, p in ipairs(V) do
-    local x, y, z = normer(p[1], p[2], p[3])
-    local k = r(0.72, 1.12)
-    v[i] = { x * k * sx, y * k * sy, z * k * sz }
-  end
-  local f = {}
-  for i, t in ipairs(F) do
-    -- normale sortante : si elle pointe vers le centre, on inverse l'ordre
-    local a, b, c = v[t[1]], v[t[2]], v[t[3]]
-    local ux, uy, uz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
-    local wx, wy, wz = c[1] - a[1], c[2] - a[2], c[3] - a[3]
-    local nx, ny, nz = uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx
-    if nx * (a[1] + b[1] + c[1]) + ny * (a[2] + b[2] + c[2]) + nz * (a[3] + b[3] + c[3]) < 0 then
-      f[i] = { t[1], t[3], t[2] }
-    else
-      f[i] = { t[1], t[2], t[3] }
-    end
-  end
-  return { v = v, f = f }
-end
+-- ---------- formes : générateur partagé sh_formes.lua ----------
+local Fo = include("vfx_evo/sh_formes.lua")
+N.formes = Fo
+N.roche = Fo.roche          -- rocher manga facetté (validé 05/12/2026)
 
 -- Ton manga (1 clair, 2 moyen, 3 ombre teintée) d'une face selon sa normale monde.
 function N.ton(nx, ny, nz, lum)
@@ -150,7 +117,8 @@ function N.couleurFace(R, nx, ny, nz, cx, cy, couleur)
   local r, g, b = t[1], t[2], t[3]
   if k == 3 then r, g, b = r * 0.65 + couleur[1] * 0.35 * 0.5, g * 0.65 + couleur[2] * 0.35 * 0.5, b * 0.65 + couleur[3] * 0.35 * 0.5 end
   if nx * cx + ny * cy > 0.55 then
-    r, g, b = r * 0.4 + couleur[1] * 0.6, g * 0.4 + couleur[2] * 0.6, b * 0.4 + couleur[3] * 0.6
+    local k = R.reflet or 0.6                  -- part de la couleur du sort sur les faces tournées vers le pilier
+    r, g, b = r * (1 - k) + couleur[1] * k, g * (1 - k) + couleur[2] * k, b * (1 - k) + couleur[3] * k
   end
   return math.floor(r), math.floor(g), math.floor(b)
 end
@@ -171,24 +139,138 @@ function N.dureeTotale(rec, tFin)
   return math.max(tFin, T.anticipation + T.explosion) + T.fin
 end
 
--- Fissures du sol : lignes brisées radiales, fixes pour un lancer (graine).
-function N.fissures(rec, graine)
-  local o = rec.onde
+-- ---------- cratère v4 : sol fracturé (Voronoï), dalles qui jaillissent, cassures nettes ----------
+-- Solide = { v = sommets locaux (autour du pivot), f = faces (sens direct, normale sortante), pivot = {x,y,z},
+-- axe = axe de bascule unitaire, c = centre local, taille = rayon moyen, sorte = "plaque"|"dalle"|"caillou" }.
+-- À l'instant t, chaque solide n'a que deux nombres : angle (rad, autour de axe) et dz (u) -> N.poser.
+
+function N.cratere(rec, graine)
+  local C = rec.cratere
   local r = N.alea(graine * 7 + 3)
-  local liste = {}
-  for i = 1, o.fissures do
-    local ang = (i - 1) / o.fissures * math.pi * 2 + r(-0.25, 0.25)
-    local long = r(0.45, 1.0) * o.longueurFissure
-    local pts = { { math.cos(ang) * 14, math.sin(ang) * 14 } }
-    local n = 5
-    for k = 1, n do
-      local d = 14 + long * k / n
-      local a2 = ang + r(-0.22, 0.22)
-      pts[#pts + 1] = { math.cos(a2) * d, math.sin(a2) * d }
+  local G = { solides = {}, fissures = {} }
+  local B = C.bord
+  G.fond = Fo.contour(r, B.cotes, B.rayon[1], B.rayon[2])
+  -- germes de Voronoï en anneaux
+  local germes = {}
+  for _, an in ipairs(C.anneaux) do
+    local dec = r(0, 6.283)
+    for k = 1, an[2] do
+      local ang = dec + (k - 1) / an[2] * math.pi * 2 + r(-0.25, 0.25) / an[2] * 6
+      local rr = an[1] > 0 and an[1] * r(0.85, 1.12) or 0
+      germes[#germes + 1] = { math.cos(ang) * rr, math.sin(ang) * rr }
     end
-    liste[i] = { pts = pts, largeur = r(2.5, 6) }
   end
-  return liste
+  -- plaques : le bord intérieur se lève (bourrelet), pivot sur le bord extérieur
+  for _, pl in ipairs(Fo.plaques({ contour = G.fond, germes = germes, jeu = C.jeu })) do
+    local cx, cy, ray = pl.cx, pl.cy, pl.rayon
+    local d = math.sqrt(cx * cx + cy * cy)
+    local ux, uy = 1, 0
+    if d > 1e-3 then ux, uy = cx / d, cy / d end
+    local pvx, pvy = cx + ux * ray * 0.9, cy + uy * ray * 0.9
+    local forme = Fo.plaque(pl.poly, C.epaisseur, r(0.4, 1.6), pvx, pvy)
+    local c, taille = Fo.orienter(forme.v, forme.f)
+    local bord = borne((d - C.rInterieur) / (B.rayon[1] - C.rInterieur))
+    local dedans = d < C.rInterieur
+    G.solides[#G.solides + 1] = { sorte = "plaque", v = forme.v, f = forme.f, c = c, taille = taille,
+      pivot = { pvx, pvy, 0 }, axe = { -uy, ux, 0 },             -- tangente : angle > 0 lève le bord intérieur
+      bascule = dedans and math.rad(r(-3, 3)) or math.rad(r(C.bascule[1], C.bascule[2])) * (0.5 + 0.5 * bord),
+      leve = dedans and r(-1, 0) or r(C.soulevement[1], C.soulevement[2]) * bord,
+      retard = d / B.rayon[2] * C.propagation, profond = C.epaisseur + 3 }
+  end
+  -- dalles : pierres qui jaillissent du bord, penchées vers l'extérieur (angle > 0)
+  local D = C.dalles
+  local dec = r(0, 6.283)
+  for i = 1, D.nombre do
+    local ang = dec + (i - 1 + r(-0.3, 0.3)) / D.nombre * math.pi * 2
+    local rr = r(D.rayon[1], D.rayon[2])
+    local h = r(D.hauteur[1], D.hauteur[2])
+    local forme = Fo.dalle(r, r(D.largeur[1], D.largeur[2]), h, D.pointe)
+    local c, taille = Fo.orienter(forme.v, forme.f)
+    local ux, uy = math.cos(ang), math.sin(ang)
+    G.solides[#G.solides + 1] = { sorte = "dalle", v = forme.v, f = forme.f, c = c, taille = taille,
+      pivot = { ux * rr, uy * rr, 0 }, axe = { -uy, ux, 0 },
+      bascule = math.rad(r(D.bascule[1], D.bascule[2])), retard = r(D.retard[1], D.retard[2]), profond = h * 1.05 }
+  end
+  -- cailloux posés au pied des dalles
+  local K = C.cailloux
+  for i = 1, K.nombre do
+    local ang = r(0, 6.283)
+    local rr = r(D.rayon[1] - 10, B.rayon[2] + 10)
+    local t = r(K.taille[1], K.taille[2])
+    local F = Fo.roche(graine * 977 + i, r() < 0.5)
+    local v = {}
+    for q, p in ipairs(F.v) do v[q] = { p[1] * t, p[2] * t, p[3] * t * 0.7 } end
+    local ux, uy = math.cos(ang), math.sin(ang)
+    G.solides[#G.solides + 1] = { sorte = "caillou", v = v, f = F.f, c = { 0, 0, 0 }, taille = t,
+      pivot = { ux * rr, uy * rr, t * 0.2 }, axe = { -uy, ux, 0 }, bascule = r(-0.6, 0.6),
+      retard = r(0.05, 0.2), profond = t * 2 }
+  end
+  -- cassures hors du cratère : lignes brisées qui partent des sommets du bord, une branche chacune
+  local Fi = C.fissures
+  for i = 1, Fi.nombre do
+    local s = G.fond[math.floor((i - 1) * #G.fond / Fi.nombre) + 1]
+    local ang = math.atan2(s[2], s[1])
+    local long = r(Fi.longueur[1], Fi.longueur[2])
+    local pts, n = { { s[1] * 0.92, s[2] * 0.92 } }, 6
+    local x, y = pts[1][1], pts[1][2]
+    for _ = 1, n do
+      local a2 = ang + r(-0.45, 0.45)
+      x, y = x + math.cos(a2) * long / n, y + math.sin(a2) * long / n
+      pts[#pts + 1] = { x, y }
+    end
+    G.fissures[#G.fissures + 1] = { pts = pts, largeur = Fi.largeur * r(0.7, 1.2) }
+    local m = pts[math.floor(n / 2) + 1]
+    local ab = ang + (r() < 0.5 and -1 or 1) * r(0.5, 0.9)
+    local bp, bx, by = { { m[1], m[2] } }, m[1], m[2]
+    for _ = 1, 3 do
+      local a2 = ab + r(-0.4, 0.4)
+      bx, by = bx + math.cos(a2) * long * 0.12, by + math.sin(a2) * long * 0.12
+      bp[#bp + 1] = { bx, by }
+    end
+    G.fissures[#G.fissures + 1] = { pts = bp, largeur = Fi.largeur * 0.5 }
+  end
+  return G
+end
+
+-- easeOutBack : dépasse puis revient (jaillissement)
+local function ressort(x) x = borne(x); local y = x - 1; return 1 + 2.70158 * y * y * y + 1.70158 * y * y end
+
+-- (angle, dz) de chaque solide du cratère à l'instant t
+function N.cratereEtat(rec, G, t, tE, debFin)
+  local C, out = rec.cratere, {}
+  local fin = debFin and entree(borne((t - debFin) / (rec.temps.fin * 0.8))) or 0
+  for i, s in ipairs(G.solides) do
+    local ang, dz = 0, 0
+    if s.sorte == "dalle" then
+      local m = (t - tE - s.retard) / C.dalles.montee
+      local k = m <= 0 and 0 or ressort(m)
+      ang = s.bascule * (0.6 + 0.4 * borne(m * 1.5))
+      dz = -s.profond * (1 - k)
+    elseif s.sorte == "plaque" then
+      local m = (t - tE - s.retard) / C.montee
+      local k = m <= 0 and 0 or ressort(m)
+      ang, dz = s.bascule * k, s.leve * k
+      if m <= 0 then dz = -s.profond end
+    else
+      local m = (t - tE - s.retard) / 0.15
+      ang, dz = s.bascule, m <= 0 and -s.profond or 0
+    end
+    dz = dz - s.profond * fin
+    out[i] = { ang, dz }
+  end
+  return out
+end
+
+-- sommets monde (relatifs à l'origine) d'un solide posé ; gonfle > 1 pour la coque de contour
+function N.poser(s, ang, dz, gonfle)
+  local P, a, c, pv = {}, s.axe, s.c, s.pivot
+  for i, p in ipairs(s.v) do
+    local x, y, z = p[1], p[2], p[3]
+    if gonfle then x, y, z = c[1] + (x - c[1]) * gonfle, c[2] + (y - c[2]) * gonfle, c[3] + (z - c[3]) * gonfle end
+    x, y, z = N.tourner(x, y, z, a[1], a[2], a[3], ang)
+    P[i] = { x + pv[1], y + pv[2], z + pv[3] + dz }
+  end
+  return P
 end
 
 -- État complet à l'instant t. Rend nil quand le sort est fini.
@@ -198,7 +280,7 @@ function N.eveil(rec, t, tFin, graine)
   local T = rec.temps
   local tE = T.anticipation                          -- instant de l'explosion
   local vie = (1 - entree(f))
-  local S = { a = a, e = e, f = f, phase = (t < tE and "anticipation") or (e < 1 and "explosion") or (f > 0 and "fin") or "tenue" }
+  local S = { t = t, a = a, e = e, f = f, phase = (t < tE and "anticipation") or (e < 1 and "explosion") or (f > 0 and "fin") or "tenue" }
 
   -- pilier : jaillit (ease-out + dépassement), pulse, s'érode par le haut à la fin
   local P = rec.pilier
@@ -215,11 +297,12 @@ function N.eveil(rec, t, tFin, graine)
   -- secousse : petite pendant l'anticipation, coup à l'explosion
   S.secousse = (t < tE and 1.5 * a or 0) + ((e > 0 and e < 1) and 6 or 0)
 
-  -- onde au sol : anneau qui part à l'explosion ; fissures qui restent
+  -- onde au sol v4 : choc bref à bord net ; cassures et fond du cratère qui restent
   local O = rec.onde
   local u = borne((t - tE) / O.duree)
-  S.onde = { rayon = O.rayonMax * sortie(u), alpha = (t >= tE and u < 1) and (1 - u) or 0 }
-  S.fissures = { alpha = (t >= tE and 1 or 0) * vie, echelle = sortie(borne((t - tE) / 0.25)) }
+  S.onde = { rayon = O.rayonMax * sortie(u), alpha = (t >= tE and u < 1) and (1 - u * u) or 0 }
+  S.fissures = { alpha = (t >= tE and 1 or 0) * vie, echelle = sortie(borne((t - tE) / rec.cratere.fissures.croissance)) }
+  S.debFin = debFin
 
   -- rochers : enterrés, éjectés à l'explosion, flottent en tournant, retombent à la fin
   local R = rec.roches

@@ -81,7 +81,7 @@ function maillage(mat, nc) {
 }
 const mSombre = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.BackSide }));
 const mPilier = maillage(add(texPilier));
-const mFissN = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }));
+const mFissN = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
 const mFissA = maillage(add()), mOnde = maillage(add()), mEclairs = maillage(add(texEL));
 const mEclairsB = maillage(add(texEB));
 // éclairs v2 : bord, bande, cœur opaques et nets (couleur RGBA par sommet)
@@ -118,12 +118,13 @@ function tourner(px, py, pz, ax, ay, az, a) {
   const c = Math.cos(a), s = Math.sin(a), d = (ax * px + ay * py + az * pz) * (1 - c);
   return [px * c + (ay * pz - az * py) * s + ax * d, py * c + (az * px - ax * pz) * s + ay * d, pz * c + (ax * py - ay * px) * s + az * d];
 }
-function couleurFace(nx, ny, nz, cx, cy) {
-  const RO = R.roches, L = RO.lumiere, d = nx * L[0] + ny * L[1] + nz * L[2];
+function couleurFace(nx, ny, nz, cx, cy, RO) {
+  RO = RO || R.roches;
+  const L = RO.lumiere, d = nx * L[0] + ny * L[1] + nz * L[2];
   const k = d > 0.45 ? 0 : (d > -0.15 ? 1 : 2);
   let [r, g, b] = RO.tons[k];
   if (k === 2) { r = r * 0.65 + C[0] * 0.175; g = g * 0.65 + C[1] * 0.175; b = b * 0.65 + C[2] * 0.175; }
-  if (nx * cx + ny * cy > 0.55) { r = r * 0.4 + C[0] * 0.6; g = g * 0.4 + C[1] * 0.6; b = b * 0.4 + C[2] * 0.6; }
+  if (nx * cx + ny * cy > 0.55) { const q = RO.reflet === undefined ? 0.6 : RO.reflet; r = r * (1 - q) + C[0] * q; g = g * (1 - q) + C[1] * q; b = b * (1 - q) + C[2] * q; }
   return [Math.floor(r), Math.floor(g), Math.floor(b)];
 }
 function roche(F, fx, fy, fz, ech, ax, ay, az, ang, contour) {
@@ -176,35 +177,71 @@ function dessiner(t) {
       cylindre(mPilier, L.rayon * ray, L.evase, H, bas, P.segments, L.repet, P.hauteur / hTex, defil * L.defil, (k) => [inten * k, inten * k, inten * k]);
     }
   }
-  // fissures et onde
-  const [fa, fe] = I.f;
+  // sol v4 (comme cl_vfx_evo.lua) : fond du cratère (lueur au centre -> noir au bord), cassures nettes, choc bref
+  const [fa, fe] = I.f, K = D.cratere, CR = R.cratere;
   if (fa > 0.01) {
-    for (const [m, pass] of [[mFissN, 1], [mFissA, 2]]) {
-      for (const F of D.fissures) {
-        const pts = F.pts;
-        for (let k = 0; k < pts.length - 1; k++) {
-          const ax = pts[k][0] * fe, ay = pts[k][1] * fe, bx = pts[k + 1][0] * fe, by = pts[k + 1][1] * fe;
-          let dx = by - ay, dy = -(bx - ax); const l = Math.hypot(dx, dy) + 1e-6;
-          const w = F.largeur * (pass === 1 ? 1 : 0.45) * (1 - k / (pts.length - 1) * 0.7); dx = dx / l * w; dy = dy / l * w;
-          const col = pass === 1 ? [10, 6, 6] : [C[0] * fa, C[1] * fa, C[2] * fa];
-          m.quad([[S2T(ax + dx, ay + dy, 1.5), 0, 0, ...col], [S2T(bx + dx, by + dy, 1.5), 0, 0, ...col], [S2T(bx - dx, by - dy, 1.5), 0, 0, ...col], [S2T(ax - dx, ay - dy, 1.5), 0, 0, ...col]]);
-        }
+    const fond = K.fond, kc = CR.fond.centre, kb = CR.fond.bord;
+    const cc = [C[0] * kc, C[1] * kc, C[2] * kc], cbd = [C[0] * kb + 8, C[1] * kb + 6, C[2] * kb + 6];
+    for (let i = 0; i < fond.length; i++) {
+      const p = fond[i], q = fond[(i + 1) % fond.length];
+      mFissN.sommet(S2T(0, 0, 0.4), 0, 0, ...cc); mFissN.sommet(S2T(q[0] * fe, q[1] * fe, 0.4), 0, 0, ...cbd); mFissN.sommet(S2T(p[0] * fe, p[1] * fe, 0.4), 0, 0, ...cbd);
+    }
+    for (const F of K.fissures) {
+      const pts = F.pts, n = pts.length, nVis = 1 + (n - 1) * fe;
+      for (let k = 1; k < n; k++) {
+        if (k >= nVis) break;
+        const fin = Math.min(1, nVis - k), A = pts[k - 1], Bp = pts[k];
+        const bx = A[0] + (Bp[0] - A[0]) * fin, by = A[1] + (Bp[1] - A[1]) * fin;
+        let dx = by - A[1], dy = -(bx - A[0]); const l = Math.hypot(dx, dy) + 1e-6; dx /= l; dy /= l;
+        const w1 = F.largeur * (1 - (k - 1) / (n - 1)) * 0.5;
+        let w2 = F.largeur * (1 - Math.min(k, nVis - 1) / (n - 1)) * 0.5; if (k + 1 >= n || fin < 1) w2 = 0;
+        const col = [14, 9, 9];
+        mFissN.quad([[S2T(A[0] + dx * w1, A[1] + dy * w1, 0.6), 0, 0, ...col], [S2T(bx + dx * w2, by + dy * w2, 0.6), 0, 0, ...col],
+                     [S2T(bx - dx * w2, by - dy * w2, 0.6), 0, 0, ...col], [S2T(A[0] - dx * w1, A[1] - dy * w1, 0.6), 0, 0, ...col]]);
       }
     }
-    mFissN.material.opacity = 0.82 * fa;
+    mFissN.material.opacity = fa;
   }
   const [oR, oA] = I.o;
   if (oA > 0.01) {
-    const ep = R.onde.epaisseur, n = 32, bords = [[oR - ep, 0], [oR - ep * 0.2, 1], [oR + ep * 0.3, 0]];
+    const ep = R.onde.epaisseur, n = 40, bords = [[oR - ep, 0.15, 0], [oR - ep * 0.35, 1, 1], [oR, 1, 0], [oR + 1.5, 0, 0]];
     for (let s = 0; s < n; s++) {
       const a1 = s / n * Math.PI * 2, a2 = (s + 1) / n * Math.PI * 2;
-      for (let j = 0; j < 2; j++) {
+      for (let j = 0; j < 3; j++) {
         const ra = Math.max(0, bords[j][0]), rb = Math.max(0, bords[j + 1][0]), ia = bords[j][1] * oA, ib = bords[j + 1][1] * oA;
-        const ca = [C[0] * ia, C[1] * ia, C[2] * ia], cb = [255 * ib, 255 * ib, 255 * ib];
-        mOnde.quad([[S2T(Math.cos(a1) * ra, Math.sin(a1) * ra, 1.5), 0, 0, ...ca], [S2T(Math.cos(a2) * ra, Math.sin(a2) * ra, 1.5), 0, 0, ...ca],
-                    [S2T(Math.cos(a2) * rb, Math.sin(a2) * rb, 1.5), 0, 0, ...cb], [S2T(Math.cos(a1) * rb, Math.sin(a1) * rb, 1.5), 0, 0, ...cb]]);
+        const ca = bords[j][2] ? [255 * ia, 255 * ia, 255 * ia] : [C[0] * ia, C[1] * ia, C[2] * ia];
+        const cb = bords[j + 1][2] ? [255 * ib, 255 * ib, 255 * ib] : [C[0] * ib, C[1] * ib, C[2] * ib];
+        mOnde.quad([[S2T(Math.cos(a1) * ra, Math.sin(a1) * ra, 1), 0, 0, ...ca], [S2T(Math.cos(a2) * ra, Math.sin(a2) * ra, 1), 0, 0, ...ca],
+                    [S2T(Math.cos(a2) * rb, Math.sin(a2) * rb, 1), 0, 0, ...cb], [S2T(Math.cos(a1) * rb, Math.sin(a1) * rb, 1), 0, 0, ...cb]]);
       }
     }
+  }
+  // cratère v4 : plaques, dalles, cailloux (sh_formes.lua), coque noire + 3 tons terre
+  const RS = { tons: CR.tons, lumiere: R.roches.lumiere, reflet: CR.reflet };
+  for (const contour of [true, false]) {
+    K.solides.forEach((so, i) => {
+      const [ang, dz] = I.k[i];
+      const g = contour ? 1 + CR.epaisseurContour / so.taille : 0;
+      const P = so.v.map((p) => {
+        let x = p[0], y = p[1], z = p[2];
+        if (g) { x = so.c[0] + (x - so.c[0]) * g; y = so.c[1] + (y - so.c[1]) * g; z = so.c[2] + (z - so.c[2]) * g; }
+        const q = tourner(x, y, z, so.axe[0], so.axe[1], so.axe[2], ang);
+        return [q[0] + so.pivot[0], q[1] + so.pivot[1], q[2] + so.pivot[2] + dz];
+      });
+      const m = contour ? mCoque : mRoches;
+      for (const f of so.f) {
+        const a = P[f[0] - 1], b = P[f[1] - 1], d = P[f[2] - 1];
+        let col = [0, 0, 0];
+        if (!contour) {
+          const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+          let nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+          const ln = Math.hypot(...nn) || 1; nn = nn.map((x) => x / ln);
+          let cx = -(a[0] + b[0] + d[0]), cy = -(a[1] + b[1] + d[1]); const lc = Math.hypot(cx, cy) || 1;
+          col = couleurFace(nn[0], nn[1], nn[2], cx / lc, cy / lc, RS);
+        }
+        for (const p of [a, b, d]) m.sommet(S2T(...p), 0, 0, ...col);
+      }
+    });
   }
   // rochers et éclats
   for (const contour of [true, false]) {
