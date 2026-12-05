@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aperçu VFX : Éveil</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111318; color: #e8e8ea; font: 14px system-ui, sans-serif; overflow: hidden; }
+  #barre { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 10px; background: rgba(10,10,14,.82); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #barre button { background: #2a2d36; color: #eee; border: 1px solid #444; border-radius: 6px; padding: 6px 10px; font-size: 14px; }
+  #barre button.on { background: #7a1e22; border-color: #c33; }
+  #temps { flex: 1; min-width: 140px; }
+  #info { position: fixed; top: 8px; left: 10px; font-size: 13px; opacity: .85; }
+</style>
+</head>
+<body>
+<div id="info"></div>
+<div id="barre">
+  <button id="jouer">⏸</button>
+  <input id="temps" type="range" min="0" max="1000" value="0">
+  <span id="vues"></span>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Aperçu jetable généré par vfx.py apercu : les images viennent du noyau Lua du jeu (mêmes positions, mêmes phases).
+// Seuls les maillages (cylindres, anneau, rubans) sont reconstruits ici, comme dans cl_vfx_evo.lua.
+const D = /*DONNEES*/null;
+const R = D.recette, C = D.couleur;
+const S2T = (x, y, z) => new THREE.Vector3(x, z, -y);       // Source (z haut) -> three (y haut)
+
+const rendu = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+rendu.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+document.body.appendChild(rendu.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14161c);
+const camera = new THREE.PerspectiveCamera(62, 1, 1, 8000);
+scene.add(new THREE.HemisphereLight(0xbfc6d6, 0x5a4a35, 0.9));
+const soleil = new THREE.DirectionalLight(0xffffff, 0.6); soleil.position.set(300, 600, 200); scene.add(soleil);
+
+// sol de sable clair (le cas difficile : l'aura doit rester lisible dessus)
+const sol = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshLambertMaterial({ color: 0xd9c49a }));
+sol.rotation.x = -Math.PI / 2; scene.add(sol);
+
+// lanceur (gabarit d'un joueur : 72 u)
+const perso = new THREE.Group();
+const grisM = new THREE.MeshLambertMaterial({ color: 0x80868f });
+const corps = new THREE.Mesh(new THREE.CylinderGeometry(8, 9, 52, 12), grisM); corps.position.y = 30; perso.add(corps);
+const tete = new THREE.Mesh(new THREE.SphereGeometry(7.5, 12, 10), grisM); tete.position.y = 64; perso.add(tete);
+scene.add(perso);
+const contourM = new THREE.MeshBasicMaterial({ color: new THREE.Color(C[0] / 255, C[1] / 255, C[2] / 255), side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+const contours = [1, 2].map(() => { const g = perso.clone(); g.traverse((o) => { if (o.isMesh) o.material = contourM; }); scene.add(g); return g; });
+
+let aCharger = 2;
+function texture(url) {
+  const t = new THREE.TextureLoader().load(url, () => { aCharger--; if (!aCharger && window.vfx) { window.vfx.pret = true; dessiner(tCourant); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false;       // convention Source : v = 0 en haut de l'image
+  return t;
+}
+const texPilier = texture(D.texPilier), texLueur = texture(D.texLueur);
+const add = (map) => new THREE.MeshBasicMaterial({ map: map || null, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+
+// maillage reconstruit à chaque image
+function maillage(mat) {
+  const g = new THREE.BufferGeometry();
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m);
+  m.vider = () => { m.p = []; m.uv = []; m.c = []; };
+  m.sommet = (v, u, w, r, gg, b) => { m.p.push(v.x, v.y, v.z); m.uv.push(u, w); m.c.push(r / 255, gg / 255, b / 255); };
+  m.quad = (q) => { for (const k of [0, 1, 2, 0, 2, 3]) m.sommet(...q[k]); };
+  m.finir = () => {
+    g.setAttribute("position", new THREE.Float32BufferAttribute(m.p, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(m.uv, 2));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(m.c, 3));
+    g.computeBoundingSphere();
+  };
+  m.vider();
+  return m;
+}
+const mSombre = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.BackSide }));
+const mPilier = maillage(add(texPilier));
+const mFissN = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }));
+const mFissA = maillage(add()), mOnde = maillage(add()), mEclairs = maillage(add());
+const mRoches = maillage(new THREE.MeshBasicMaterial({ vertexColors: true }));
+const mCoque = maillage(new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide }));
+mSombre.renderOrder = 1; mFissN.renderOrder = 2; mFissA.renderOrder = 3; mOnde.renderOrder = 3; mPilier.renderOrder = 4; mEclairs.renderOrder = 6;
+
+const lueurs = [];
+function lueur(i) {
+  while (lueurs.length <= i) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texLueur, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); s.renderOrder = 5; scene.add(s); lueurs.push(s); }
+  return lueurs[i];
+}
+
+const ANNEAUX = [[0, 0.55], [0.12, 1], [0.72, 0.85], [1, 0]];
+function cylindre(m, rayon, evase, H, bas, segs, repet, k, defil, coul) {
+  for (let s = 0; s < segs; s++) {
+    const a1 = s / segs * Math.PI * 2, a2 = (s + 1) / segs * Math.PI * 2;
+    const u1 = s / segs * repet, u2 = (s + 1) / segs * repet;
+    for (let j = 0; j < ANNEAUX.length - 1; j++) {
+      const [f1, i1] = ANNEAUX[j], [f2, i2] = ANNEAUX[j + 1];
+      const z1 = bas + (H - bas) * f1, z2 = bas + (H - bas) * f2;
+      const r1 = rayon * (1 + (evase - 1) * f1), r2 = rayon * (1 + (evase - 1) * f2);
+      const v1 = (1 - f1) * k + defil, v2 = (1 - f2) * k + defil;
+      const c1 = coul(i1), c2 = coul(i2);
+      m.quad([[S2T(Math.cos(a1) * r1, Math.sin(a1) * r1, z1), u1, v1, ...c1], [S2T(Math.cos(a2) * r1, Math.sin(a2) * r1, z1), u2, v1, ...c1],
+              [S2T(Math.cos(a2) * r2, Math.sin(a2) * r2, z2), u2, v2, ...c2], [S2T(Math.cos(a1) * r2, Math.sin(a1) * r2, z2), u1, v2, ...c2]]);
+    }
+  }
+}
+
+// noyau : rotation de Rodrigues et tons manga (copie de sh_noyau.lua)
+function tourner(px, py, pz, ax, ay, az, a) {
+  const c = Math.cos(a), s = Math.sin(a), d = (ax * px + ay * py + az * pz) * (1 - c);
+  return [px * c + (ay * pz - az * py) * s + ax * d, py * c + (az * px - ax * pz) * s + ay * d, pz * c + (ax * py - ay * px) * s + az * d];
+}
+function couleurFace(nx, ny, nz, cx, cy) {
+  const RO = R.roches, L = RO.lumiere, d = nx * L[0] + ny * L[1] + nz * L[2];
+  const k = d > 0.45 ? 0 : (d > -0.15 ? 1 : 2);
+  let [r, g, b] = RO.tons[k];
+  if (k === 2) { r = r * 0.65 + C[0] * 0.175; g = g * 0.65 + C[1] * 0.175; b = b * 0.65 + C[2] * 0.175; }
+  if (nx * cx + ny * cy > 0.55) { r = r * 0.4 + C[0] * 0.6; g = g * 0.4 + C[1] * 0.6; b = b * 0.4 + C[2] * 0.6; }
+  return [Math.floor(r), Math.floor(g), Math.floor(b)];
+}
+function roche(F, fx, fy, fz, ech, ax, ay, az, ang, contour) {
+  if (ech < 0.3) return;
+  const gonfle = contour ? 1 + R.roches.epaisseurContour / ech : 1;
+  let cx = -fx, cy = -fy; const l = Math.hypot(cx, cy) + 1e-6; cx /= l; cy /= l;
+  const P = F.v.map((p) => { const q = tourner(p[0], p[1], p[2], ax, ay, az, ang); return [fx + q[0] * ech * gonfle, fy + q[1] * ech * gonfle, fz + q[2] * ech * gonfle]; });
+  const m = contour ? mCoque : mRoches;
+  for (const f of F.f) {
+    const a = P[f[0] - 1], b = P[f[1] - 1], d = P[f[2] - 1];
+    let col = [0, 0, 0];
+    if (!contour) {
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+      let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const ln = Math.hypot(...n) || 1; n = n.map((x) => x / ln);
+      col = couleurFace(n[0], n[1], n[2], cx, cy);
+    }
+    for (const p of [a, b, d]) m.sommet(S2T(...p), 0, 0, ...col);
+  }
+}
+
+let vueCourante = "3e_personne", tCourant = 0, enLecture = true;
+const VUES = {
+  "3e_personne": { cam: [-170, 0, 95], vise: [0, 0, 60], dedans: false },
+  "temoin": { cam: [-560, -300, 150], vise: [0, 0, 190], dedans: false },
+  "1re_personne": { cam: [0, 0, 64], vise: [220, 0, 70], dedans: true },
+};
+
+function dessiner(t) {
+  const i = Math.max(0, Math.min(D.images.length - 1, Math.round(t * D.ips)));
+  const I = D.images[i];
+  const V = VUES[vueCourante];
+  for (const m of [mSombre, mPilier, mFissN, mFissA, mOnde, mEclairs, mRoches, mCoque]) m.vider();
+  perso.visible = !V.dedans;
+  // contour
+  contours.forEach((g, k) => {
+    const s = I.c[1] + k * 0.035; g.visible = !V.dedans && I.c[0] > 0.01;
+    g.scale.set(s, s, s); g.position.set(0, 36 * (1 - s), 0);
+  });
+  contourM.opacity = I.c[0] * R.contour.alpha / 255;
+  // pilier
+  const [H, bas, ray, al0, defil] = I.p, P = R.pilier, T = R.texture;
+  const al = al0 * (V.dedans ? P.alphaInterieur : 1);
+  if (al > 0.01 && H > 2) {
+    const sb = P.sombre;
+    if (!V.dedans) cylindre(mSombre, sb.rayon * ray, sb.evase, H, bas, P.segments, 1, 1, 0, (k) => [C[0] * sb.teinte, C[1] * sb.teinte, C[2] * sb.teinte]);
+    mSombre.material.opacity = sb.alpha / 255 * al;
+    for (const L of P.couches) {
+      const inten = L.intensite * al * 255, hTex = (2 * Math.PI * L.rayon / L.repet) * T.hauteur / T.largeur;
+      cylindre(mPilier, L.rayon * ray, L.evase, H, bas, P.segments, L.repet, P.hauteur / hTex, defil * L.defil, (k) => [inten * k, inten * k, inten * k]);
+    }
+  }
+  // fissures et onde
+  const [fa, fe] = I.f;
+  if (fa > 0.01) {
+    for (const [m, pass] of [[mFissN, 1], [mFissA, 2]]) {
+      for (const F of D.fissures) {
+        const pts = F.pts;
+        for (let k = 0; k < pts.length - 1; k++) {
+          const ax = pts[k][0] * fe, ay = pts[k][1] * fe, bx = pts[k + 1][0] * fe, by = pts[k + 1][1] * fe;
+          let dx = by - ay, dy = -(bx - ax); const l = Math.hypot(dx, dy) + 1e-6;
+          const w = F.largeur * (pass === 1 ? 1 : 0.45) * (1 - k / (pts.length - 1) * 0.7); dx = dx / l * w; dy = dy / l * w;
+          const col = pass === 1 ? [10, 6, 6] : [C[0] * fa, C[1] * fa, C[2] * fa];
+          m.quad([[S2T(ax + dx, ay + dy, 1.5), 0, 0, ...col], [S2T(bx + dx, by + dy, 1.5), 0, 0, ...col], [S2T(bx - dx, by - dy, 1.5), 0, 0, ...col], [S2T(ax - dx, ay - dy, 1.5), 0, 0, ...col]]);
+        }
+      }
+    }
+    mFissN.material.opacity = 0.82 * fa;
+  }
+  const [oR, oA] = I.o;
+  if (oA > 0.01) {
+    const ep = R.onde.epaisseur, n = 32, bords = [[oR - ep, 0], [oR - ep * 0.2, 1], [oR + ep * 0.3, 0]];
+    for (let s = 0; s < n; s++) {
+      const a1 = s / n * Math.PI * 2, a2 = (s + 1) / n * Math.PI * 2;
+      for (let j = 0; j < 2; j++) {
+        const ra = Math.max(0, bords[j][0]), rb = Math.max(0, bords[j + 1][0]), ia = bords[j][1] * oA, ib = bords[j + 1][1] * oA;
+        const ca = [C[0] * ia, C[1] * ia, C[2] * ia], cb = [255 * ib, 255 * ib, 255 * ib];
+        mOnde.quad([[S2T(Math.cos(a1) * ra, Math.sin(a1) * ra, 1.5), 0, 0, ...ca], [S2T(Math.cos(a2) * ra, Math.sin(a2) * ra, 1.5), 0, 0, ...ca],
+                    [S2T(Math.cos(a2) * rb, Math.sin(a2) * rb, 1.5), 0, 0, ...cb], [S2T(Math.cos(a1) * rb, Math.sin(a1) * rb, 1.5), 0, 0, ...cb]]);
+      }
+    }
+  }
+  // rochers et éclats
+  for (const contour of [true, false]) {
+    for (const q of I.r) roche(D.formes[q[8]], q[0], q[1], q[2], q[7], q[3], q[4], q[5], q[6], contour);
+    for (const d of I.d) if (d[5] && d[4] > 0.05) roche(D.formes[d[7]], d[0], d[1], d[2], d[3] * Math.min(1, d[4] * 2), 0, 0.6, 0.8, d[6], contour);
+  }
+  // lueurs : halo du pilier + étincelles
+  let n = 0;
+  if (al > 0.01) {
+    for (let k = 1; k <= P.halo.nombre; k++) {
+      const s = lueur(n++), h = bas + (H - bas) * (k - 0.5) / P.halo.nombre, a = P.halo.alpha * al / 255;
+      s.position.copy(S2T(0, 0, h)); s.scale.set(P.halo.taille * ray * 2, P.halo.taille * ray * 2, 1);
+      s.material.color.setRGB(C[0] / 255 * a, C[1] / 255 * a, C[2] / 255 * a); s.visible = true;
+    }
+  }
+  for (const d of I.d) {
+    if (d[5] || d[4] <= 0.02) continue;
+    const s = lueur(n++), a = d[4];
+    s.position.copy(S2T(d[0], d[1], d[2])); s.scale.set(d[3] * 4.4, d[3] * 4.4, 1);
+    s.material.color.setRGB((0.5 + C[0] / 510) * a, (0.5 + C[1] / 510) * a, (0.5 + C[2] / 510) * a); s.visible = true;
+  }
+  for (let k = n; k < lueurs.length; k++) lueurs[k].visible = false;
+  // éclairs : rubans face caméra (halo couleur large, cœur blanc fin)
+  const vueDir = new THREE.Vector3(); camera.getWorldDirection(vueDir);
+  for (const [alpha, pts] of I.e) {
+    for (const [w, col] of [[R.eclairs.halo * 0.5, [C[0] * alpha * 0.6, C[1] * alpha * 0.6, C[2] * alpha * 0.6]], [R.eclairs.coeur * 0.5, [255 * alpha, 255 * alpha, 255 * alpha]]]) {
+      for (let k = 0; k < pts.length - 1; k++) {
+        const a = S2T(...pts[k]), b = S2T(...pts[k + 1]);
+        const lat = new THREE.Vector3().subVectors(b, a).cross(vueDir).normalize().multiplyScalar(w);
+        mEclairs.quad([[a.clone().add(lat), 0, 0, ...col], [b.clone().add(lat), 0, 0, ...col], [b.clone().sub(lat), 0, 0, ...col], [a.clone().sub(lat), 0, 0, ...col]]);
+      }
+    }
+  }
+  for (const m of [mSombre, mPilier, mFissN, mFissA, mOnde, mEclairs, mRoches, mCoque]) m.finir();
+  document.getElementById("info").textContent = `Éveil v${R.version}  t = ${t.toFixed(2)} s  (${I.ph})  vue : ${vueCourante}`;
+  rendu.render(scene, camera);
+}
+
+function poserVue() {
+  const V = VUES[vueCourante];
+  camera.position.copy(S2T(...V.cam)); camera.lookAt(S2T(...V.vise));
+  document.querySelectorAll("#vues button").forEach((b) => b.classList.toggle("on", b.dataset.v === vueCourante));
+}
+function taille() { const w = window.innerWidth, h = window.innerHeight; rendu.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+window.addEventListener("resize", () => { taille(); dessiner(tCourant); });
+for (const nom of Object.keys(VUES)) {
+  const b = document.createElement("button"); b.textContent = nom.replace("_", " "); b.dataset.v = nom;
+  b.onclick = () => { vueCourante = nom; poserVue(); dessiner(tCourant); }; document.getElementById("vues").appendChild(b);
+}
+const curseur = document.getElementById("temps");
+curseur.oninput = () => { enLecture = false; document.getElementById("jouer").textContent = "▶"; tCourant = curseur.value / 1000 * D.duree; dessiner(tCourant); };
+document.getElementById("jouer").onclick = (e) => { enLecture = !enLecture; e.target.textContent = enLecture ? "⏸" : "▶"; };
+let avant = performance.now();
+function boucle(m) {
+  const dt = (m - avant) / 1000; avant = m;
+  if (enLecture) { tCourant = (tCourant + dt) % (D.duree + 0.8); curseur.value = Math.min(1000, tCourant / D.duree * 1000); dessiner(tCourant); }
+  requestAnimationFrame(boucle);
+}
+taille(); poserVue();
+window.vfx = { D, vues: Object.keys(VUES), pret: aCharger === 0,
+  aller: (t) => { enLecture = false; tCourant = t; dessiner(t); },
+  vue: (v) => { vueCourante = v; poserVue(); dessiner(tCourant); },
+  capture: () => { dessiner(tCourant); return rendu.domElement.toDataURL("image/png"); } };
+requestAnimationFrame(boucle);
+</script>
+</body>
+</html>

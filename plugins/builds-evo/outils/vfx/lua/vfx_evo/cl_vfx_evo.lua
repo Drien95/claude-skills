@@ -1,0 +1,493 @@
+-- vfx_evo : rendu client des sorts façon anime (tout en Lua, aucun fichier pour les joueurs).
+-- Le calcul (positions, phases, peinture) est dans sh_noyau.lua ; ici on ne fait que dessiner, par lots :
+-- un lot = un mesh.Begin = un appel de dessin. Hooks branchés seulement quand un sort est actif.
+-- Commandes client : vfx_stop_local (arrêt d'urgence chez soi), vfx_evo_mesure [s] (ms et dessins par image),
+-- vfx_evo_etat. ConVar client : vfx_evo_actif 0 (ne rien dessiner), vfx_evo_sens 1 (inverse l'ordre des faces si les
+-- rochers sortent noirs ou à l'envers au banc).
+local N = include("vfx_evo/sh_noyau.lua")
+local RECETTES = { eveil = include("vfx_evo/sh_recette_eveil.lua") }
+local NOM = "vfx_evo"
+
+local cvActif = CreateClientConVar("vfx_evo_actif", "1", true, false, "0 = ne dessine aucun effet vfx_evo")
+local cvSens = CreateClientConVar("vfx_evo_sens", "0", true, false, "1 = inverse l'ordre des faces des rochers")
+
+-- Matériaux : un nom par version (GMod garde un matériau par nom jusqu'au redémarrage).
+local MAT_ADD = CreateMaterial("vfx_evo_add_v1", "UnlitGeneric", { ["$basetexture"] = "vgui/white", ["$additive"] = "1", ["$vertexcolor"] = "1", ["$vertexalpha"] = "1", ["$nocull"] = "1" })
+local MAT_TRANS = CreateMaterial("vfx_evo_trans_v1", "UnlitGeneric", { ["$basetexture"] = "vgui/white", ["$translucent"] = "1", ["$vertexcolor"] = "1", ["$vertexalpha"] = "1" })
+local MAT_OPAQUE = CreateMaterial("vfx_evo_opaque_v1", "UnlitGeneric", { ["$basetexture"] = "vgui/white", ["$vertexcolor"] = "1" })
+local MAT_CONTOUR = CreateMaterial("vfx_evo_contour_v1", "UnlitGeneric", { ["$basetexture"] = "vgui/white", ["$additive"] = "1", ["$model"] = "1" })
+local MAT_ECLAIR = Material("sprites/physbeam")
+
+local actifs = {}          -- id -> instance
+local branche = false
+local textures = {}        -- nom -> matériau (pilier par couleur, lueur)
+local stats = { dessins = 0, image = -1, ms = 0 }
+local mesure = nil
+
+-- ---------- textures peintes en cible de rendu (noms fixes) ----------
+local function peindre(rt, tris)
+  render.PushRenderTarget(rt)
+  render.OverrideAlphaWriteEnable(true, true)
+  render.Clear(0, 0, 0, 255, true, true)
+  cam.Start2D()
+  draw.NoTexture()
+  local poly = { { x = 0, y = 0 }, { x = 0, y = 0 }, { x = 0, y = 0 } }
+  for _, t in ipairs(tris) do
+    local x1, y1, x2, y2, x3, y3 = t[1], t[2], t[3], t[4], t[5], t[6]
+    -- surface.DrawPoly ne dessine que le sens horaire (écran, y vers le bas)
+    if (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1) < 0 then x2, y2, x3, y3 = x3, y3, x2, y2 end
+    poly[1].x, poly[1].y, poly[2].x, poly[2].y, poly[3].x, poly[3].y = x1, y1, x2, y2, x3, y3
+    surface.SetDrawColor(t[7], t[8], t[9], t[10])
+    surface.DrawPoly(poly)
+  end
+  cam.End2D()
+  render.OverrideAlphaWriteEnable(false, false)
+  render.PopRenderTarget()
+end
+
+local function materiauPeint(nom, L, H, tris)
+  local rt = GetRenderTargetEx(nom, L, H, RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE, 0, 0, IMAGE_FORMAT_RGBA8888)
+  peindre(rt, tris)
+  local m = textures[nom]
+  if not m then
+    m = CreateMaterial(nom .. "_mat", "UnlitGeneric", { ["$basetexture"] = rt:GetName(), ["$additive"] = "1", ["$vertexcolor"] = "1", ["$vertexalpha"] = "1", ["$nocull"] = "1" })
+    textures[nom] = m
+  end
+  m:SetTexture("$basetexture", rt)
+  return m
+end
+
+-- peint à chaque nouveau sort (une cible de rendu peut se vider : alt-tab, changement de résolution)
+local function preparerTextures(I)
+  local tex, c = I.rec.texture, I.couleur
+  local nom = string.format("vfx_evo_pilier_%02x%02x%02x_v%d", c[1], c[2], c[3], I.rec.version)
+  I.matPilier = materiauPeint(nom, tex.largeur, tex.hauteur, N.peindrePilier(tex, c))
+  I.matLueur = materiauPeint("vfx_evo_lueur_v1", 64, 64, N.peindreLueur(64))
+end
+
+-- ---------- lots de sommets (un lot = un dessin) ----------
+local buf, nb = {}, 0
+local V = Vector(0, 0, 0)
+local function vider() nb = 0 end
+local function sommet(x, y, z, u, v, r, g, b, a)
+  local k = nb * 9
+  nb = nb + 1
+  buf[k + 1], buf[k + 2], buf[k + 3], buf[k + 4], buf[k + 5] = x, y, z, u, v
+  buf[k + 6] = math.Clamp(math.floor(r), 0, 255)
+  buf[k + 7] = math.Clamp(math.floor(g), 0, 255)
+  buf[k + 8] = math.Clamp(math.floor(b), 0, 255)
+  buf[k + 9] = math.Clamp(math.floor(a), 0, 255)
+end
+local function emettre(mat, quads)
+  local par = quads and 4 or 3
+  local n = math.floor(nb / par)
+  if n < 1 then nb = 0 return end
+  render.SetMaterial(mat)
+  mesh.Begin(quads and MATERIAL_QUADS or MATERIAL_TRIANGLES, n)
+  for i = 0, n * par - 1 do
+    local k = i * 9
+    V:SetUnpacked(buf[k + 1], buf[k + 2], buf[k + 3])
+    mesh.Position(V)
+    mesh.TexCoord(0, buf[k + 4], buf[k + 5])
+    mesh.Color(buf[k + 6], buf[k + 7], buf[k + 8], buf[k + 9])
+    mesh.AdvanceVertex()
+  end
+  mesh.End()
+  nb = 0
+  stats.dessins = stats.dessins + 1
+end
+
+-- quad face caméra
+local function panneau(x, y, z, t, dr, du, r, g, b, a)
+  local rx, ry, rz = dr.x * t, dr.y * t, dr.z * t
+  local ux, uy, uz = du.x * t, du.y * t, du.z * t
+  sommet(x - rx + ux, y - ry + uy, z - rz + uz, 0, 0, r, g, b, a)
+  sommet(x + rx + ux, y + ry + uy, z + rz + uz, 1, 0, r, g, b, a)
+  sommet(x + rx - ux, y + ry - uy, z + rz - uz, 1, 1, r, g, b, a)
+  sommet(x - rx - ux, y - ry - uy, z - rz - uz, 0, 1, r, g, b, a)
+end
+
+-- ---------- pièces du sort ----------
+local ANNEAUX = { { 0, 0.55 }, { 0.12, 1 }, { 0.72, 0.85 }, { 1, 0 } }   -- (fraction de hauteur, intensité) : fondu en haut
+
+local function cylindre(ox, oy, oz, rayon, evase, H, bas, segs, repet, k, defil, coul)
+  for s = 0, segs - 1 do
+    local a1, a2 = s / segs * math.pi * 2, (s + 1) / segs * math.pi * 2
+    local c1, s1, c2, s2 = math.cos(a1), math.sin(a1), math.cos(a2), math.sin(a2)
+    local u1, u2 = s / segs * repet, (s + 1) / segs * repet
+    for j = 1, #ANNEAUX - 1 do
+      local f1, f2 = ANNEAUX[j][1], ANNEAUX[j + 1][1]
+      local i1, i2 = ANNEAUX[j][2], ANNEAUX[j + 1][2]
+      local z1, z2 = oz + bas + (H - bas) * f1, oz + bas + (H - bas) * f2
+      local r1, r2 = rayon * (1 + (evase - 1) * f1), rayon * (1 + (evase - 1) * f2)
+      local v1, v2 = (1 - f1) * k + defil, (1 - f2) * k + defil
+      coul(i1) sommet(ox + c1 * r1, oy + s1 * r1, z1, u1, v1, coul.r, coul.g, coul.b, coul.a)
+      sommet(ox + c2 * r1, oy + s2 * r1, z1, u2, v1, coul.r, coul.g, coul.b, coul.a)
+      coul(i2) sommet(ox + c2 * r2, oy + s2 * r2, z2, u2, v2, coul.r, coul.g, coul.b, coul.a)
+      sommet(ox + c1 * r2, oy + s1 * r2, z2, u1, v2, coul.r, coul.g, coul.b, coul.a)
+    end
+  end
+end
+
+local function dessinerPilier(I, S, ox, oy, oz, dedans)
+  local P, p, c = I.rec.pilier, S.pilier, I.couleur
+  if p.alpha <= 0.01 or p.hauteur < 2 then return end
+  local al = p.alpha * (dedans and (P.alphaInterieur or 0.15) or 1)
+  local tex = I.rec.texture
+  -- couche sombre : faces arrière seules (le mur du fond), pour lire l'aura sur le sable clair sans voiler le lanceur
+  local sb = P.sombre
+  local coul = setmetatable({}, { __call = function(self, i)
+    self.r, self.g, self.b, self.a = c[1] * sb.teinte, c[2] * sb.teinte, c[3] * sb.teinte, sb.alpha * i * al
+  end })
+  vider()
+  if not dedans then                              -- vu de dedans, la couche sombre aveuglerait le lanceur
+    cylindre(ox, oy, oz, sb.rayon * p.rayon, sb.evase, p.hauteur, p.bas, P.segments, 1, 1, 0, coul)
+    render.CullMode(MATERIAL_CULLMODE_CW)
+    emettre(MAT_TRANS, true)
+    render.CullMode(MATERIAL_CULLMODE_CCW)
+  end
+  -- couches additives peintes qui défilent vers le haut
+  for _, L in ipairs(P.couches) do
+    local inten = L.intensite * al * 255
+    local coulA = setmetatable({}, { __call = function(self, i) self.r, self.g, self.b, self.a = inten * i, inten * i, inten * i, 255 end })
+    local hauteurTex = (2 * math.pi * L.rayon / L.repet) * tex.hauteur / tex.largeur
+    cylindre(ox, oy, oz, L.rayon * p.rayon, L.evase, p.hauteur, p.bas, P.segments, L.repet, P.hauteur / hauteurTex, p.defil * L.defil, coulA)
+  end
+  emettre(I.matPilier, true)
+end
+
+local function dessinerSol(I, S)
+  local o, c, z = I.origine, I.couleur, I.sol + 1.5
+  local O = I.rec.onde
+  -- fissures : ruban sombre puis lueur couleur
+  if S.fissures.alpha > 0.01 then
+    for passe = 1, 2 do
+      for _, F in ipairs(I.fissures) do
+        local pts = F.pts
+        local w = F.largeur * (passe == 1 and 1 or 0.45)
+        for k = 1, #pts - 1 do
+          local ax, ay = pts[k][1] * S.fissures.echelle, pts[k][2] * S.fissures.echelle
+          local bx, by = pts[k + 1][1] * S.fissures.echelle, pts[k + 1][2] * S.fissures.echelle
+          local dx, dy = by - ay, -(bx - ax)
+          local l = math.sqrt(dx * dx + dy * dy) + 1e-6
+          local w2 = w * (1 - (k - 1) / (#pts - 1) * 0.7)
+          dx, dy = dx / l * w2, dy / l * w2
+          local r, g, b, a = 10, 6, 6, 210 * S.fissures.alpha
+          if passe == 2 then r, g, b, a = c[1], c[2], c[3], 255 * S.fissures.alpha end
+          sommet(o.x + ax + dx, o.y + ay + dy, z, 0, 0, r, g, b, a)
+          sommet(o.x + bx + dx, o.y + by + dy, z, 0, 0, r, g, b, a)
+          sommet(o.x + bx - dx, o.y + by - dy, z, 0, 0, r, g, b, a)
+          sommet(o.x + ax - dx, o.y + ay - dy, z, 0, 0, r, g, b, a)
+        end
+      end
+      emettre(passe == 1 and MAT_TRANS or MAT_ADD, true)
+    end
+  end
+  -- onde : anneau additif qui s'élargit
+  if S.onde.alpha > 0.01 then
+    local R, ep, n = S.onde.rayon, O.epaisseur, 32
+    local bords = { { R - ep, 0 }, { R - ep * 0.2, 1 }, { R + ep * 0.3, 0 } }
+    for s = 0, n - 1 do
+      local a1, a2 = s / n * math.pi * 2, (s + 1) / n * math.pi * 2
+      for j = 1, 2 do
+        local ra, rb = math.max(0, bords[j][1]), math.max(0, bords[j + 1][1])
+        local ia, ib = bords[j][2] * S.onde.alpha, bords[j + 1][2] * S.onde.alpha
+        sommet(o.x + math.cos(a1) * ra, o.y + math.sin(a1) * ra, z, 0, 0, c[1] * ia, c[2] * ia, c[3] * ia, 255)
+        sommet(o.x + math.cos(a2) * ra, o.y + math.sin(a2) * ra, z, 0, 0, c[1] * ia, c[2] * ia, c[3] * ia, 255)
+        sommet(o.x + math.cos(a2) * rb, o.y + math.sin(a2) * rb, z, 0, 0, 255 * ib, 255 * ib, 255 * ib, 255)
+        sommet(o.x + math.cos(a1) * rb, o.y + math.sin(a1) * rb, z, 0, 0, 255 * ib, 255 * ib, 255 * ib, 255)
+      end
+    end
+    emettre(MAT_ADD, true)
+  end
+end
+
+-- un rocher : coque noire (contour) ou remplissage 3 tons ; fx,fy,fz = position monde
+local function roche(I, F, fx, fy, fz, ech, ax, ay, az, ang, contour)
+  if ech < 0.3 then return end
+  local R, c = I.rec.roches, I.couleur
+  local gonfle = contour and (1 + R.epaisseurContour / ech) or 1
+  local cx, cy = I.origine.x - fx, I.origine.y - fy
+  local l = math.sqrt(cx * cx + cy * cy) + 1e-6
+  cx, cy = cx / l, cy / l
+  local inverse = cvSens:GetBool()
+  local P = {}
+  for i, p in ipairs(F.v) do
+    local x, y, z = N.tourner(p[1], p[2], p[3], ax, ay, az, ang)
+    P[i] = { fx + x * ech * gonfle, fy + y * ech * gonfle, fz + z * ech * gonfle }
+  end
+  for _, f in ipairs(F.f) do
+    local a, b, d = P[f[1]], P[f[2]], P[f[3]]
+    local r, g, bl = 0, 0, 0
+    if not contour then
+      local ux, uy, uz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
+      local wx, wy, wz = d[1] - a[1], d[2] - a[2], d[3] - a[3]
+      local nx, ny, nz = N.normer(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx)
+      r, g, bl = N.couleurFace(R, nx, ny, nz, cx, cy, c)
+    end
+    -- faces sortantes en sens direct dans le noyau ; Source voit de face le sens horaire : on émet a, d, b
+    if inverse then a, b, d = a, d, b end
+    sommet(a[1], a[2], a[3], 0, 0, r, g, bl, 255)
+    sommet(d[1], d[2], d[3], 0, 0, r, g, bl, 255)
+    sommet(b[1], b[2], b[3], 0, 0, r, g, bl, 255)
+  end
+end
+
+local function dessinerRoches(I, S)
+  local o = I.origine
+  for passe = 1, 2 do
+    local contour = passe == 1
+    for _, q in ipairs(S.roches) do
+      roche(I, I.formes[q.forme], o.x + q.x, o.y + q.y, I.sol + q.z, q.echelle, q.ax, q.ay, q.az, q.angle, contour)
+    end
+    for _, d in ipairs(S.debris) do
+      if d.eclat and d.alpha > 0.05 then
+        roche(I, I.formes[d.forme], o.x + d.x, o.y + d.y, I.sol + d.z, d.taille * math.min(1, d.alpha * 2), 0, 0.6, 0.8, d.angle, contour)
+      end
+    end
+    -- coque : on ne montre que ses faces arrière (contour noir autour du rocher)
+    if contour then render.CullMode(MATERIAL_CULLMODE_CW) end
+    emettre(MAT_OPAQUE, false)
+    if contour then render.CullMode(MATERIAL_CULLMODE_CCW) end
+  end
+end
+
+local function dessinerLueurs(I, S, ox, oy, oz, ea)
+  local c, P = I.couleur, I.rec.pilier
+  local dr, du = ea:Right(), ea:Up()
+  local p = S.pilier
+  if p.alpha > 0.01 then
+    for k = 1, P.halo.nombre do
+      local h = p.bas + (p.hauteur - p.bas) * (k - 0.5) / P.halo.nombre
+      local a = P.halo.alpha * p.alpha / 255
+      panneau(ox, oy, oz + h, P.halo.taille * p.rayon, dr, du, c[1] * a, c[2] * a, c[3] * a, 255)
+    end
+  end
+  for _, d in ipairs(S.debris) do
+    if not d.eclat and d.alpha > 0.02 then
+      local a = d.alpha
+      panneau(I.origine.x + d.x, I.origine.y + d.y, I.sol + d.z, d.taille * 2.2, dr, du,
+        (255 * 0.5 + c[1] * 0.5) * a, (255 * 0.5 + c[2] * 0.5) * a, (255 * 0.5 + c[3] * 0.5) * a, 255)
+    end
+  end
+  emettre(I.matLueur, true)
+end
+
+local P0 = Vector(0, 0, 0)
+local function dessinerEclairs(I, S, ox, oy, oz)
+  local E, c = I.rec.eclairs, I.couleur
+  render.SetMaterial(MAT_ECLAIR)
+  for _, b in ipairs(S.eclairs) do
+    for passe = 1, 2 do
+      local w = passe == 1 and E.halo or E.coeur
+      local col = passe == 1 and Color(c[1], c[2], c[3], 255 * b.alpha) or Color(255, 255, 255, 255 * b.alpha)
+      render.StartBeam(#b.pts)
+      for k, p in ipairs(b.pts) do
+        P0:SetUnpacked(ox + p[1], oy + p[2], oz + p[3])
+        render.AddBeam(P0, w, k / #b.pts, col)
+      end
+      render.EndBeam()
+      stats.dessins = stats.dessins + 1
+    end
+  end
+end
+
+-- contour rouge du lanceur : silhouette au pochoir, puis coque gonflée additive seulement hors silhouette
+local function dessinerContour(I, S)
+  local ent = I.ent
+  if not IsValid(ent) or S.contour.alpha <= 0.01 then return end
+  if ent == LocalPlayer() and not ent:ShouldDrawLocalPlayer() then return end
+  if ent:IsDormant() or ent:GetNoDraw() then return end
+  local c = I.couleur
+  render.SetStencilWriteMask(255)
+  render.SetStencilTestMask(255)
+  render.SetStencilReferenceValue(1)
+  render.SetStencilFailOperation(STENCIL_KEEP)
+  render.SetStencilZFailOperation(STENCIL_KEEP)
+  render.ClearStencil()
+  render.SetStencilEnable(true)
+  render.SetStencilCompareFunction(STENCIL_ALWAYS)
+  render.SetStencilPassOperation(STENCIL_REPLACE)
+  render.OverrideColorWriteEnable(true, false)
+  ent:DrawModel()
+  render.OverrideColorWriteEnable(false, false)
+  stats.dessins = stats.dessins + 1
+  render.SetStencilCompareFunction(STENCIL_NOTEQUAL)
+  render.SetStencilPassOperation(STENCIL_KEEP)
+  local centre = ent:OBBCenter()
+  render.MaterialOverride(MAT_CONTOUR)
+  render.SuppressEngineLighting(true)
+  for passe = 1, 2 do
+    local g = S.contour.gonfle + (passe - 1) * 0.035
+    local m = Matrix()
+    m:Translate(centre)
+    m:Scale(Vector(g, g, g))
+    m:Translate(-centre)
+    ent:EnableMatrix("RenderMultiply", m)
+    local a = S.contour.alpha * I.rec.contour.alpha / 255 * (passe == 1 and 1 or 0.45)
+    render.SetColorModulation(c[1] / 255 * a, c[2] / 255 * a, c[3] / 255 * a)
+    ent:DrawModel()
+    stats.dessins = stats.dessins + 1
+  end
+  ent:DisableMatrix("RenderMultiply")
+  render.SetColorModulation(1, 1, 1)
+  render.SuppressEngineLighting(false)
+  render.MaterialOverride(nil)
+  render.SetStencilEnable(false)
+end
+
+-- ---------- boucle ----------
+local debrancher
+
+local function etats()
+  local lp = LocalPlayer()
+  local liste = {}
+  if not IsValid(lp) or not cvActif:GetBool() then return liste end
+  local pos = lp:GetPos()
+  for id, I in pairs(actifs) do
+    local t = CurTime() - I.t0
+    if not IsValid(I.ent) and not I.tFin then I.tFin = t end
+    local S = N.eveil(I.rec, math.max(0, t), I.tFin, I.graine)
+    if not S then
+      actifs[id] = nil
+    elseif pos:DistToSqr(I.origine) < I.rec.budget.distance ^ 2 then
+      liste[#liste + 1] = { I = I, S = S }
+      if S.secousse > 5 and not I.secoue then
+        I.secoue = true
+        util.ScreenShake(I.origine, 5, 30, 0.4, 600)   -- 1re personne seulement (une vue 3e personne l'écrase)
+      end
+    end
+  end
+  return liste
+end
+
+local function compter(debut)
+  local img = FrameNumber()
+  if img ~= stats.image then
+    if mesure and stats.image >= 0 then
+      mesure.images = mesure.images + 1
+      mesure.ms = mesure.ms + stats.ms
+      mesure.maxMs = math.max(mesure.maxMs, stats.ms)
+      mesure.dessins = mesure.dessins + stats.dessinsImage
+      mesure.maxDessins = math.max(mesure.maxDessins, stats.dessinsImage)
+    end
+    stats.image, stats.ms, stats.dessinsImage = img, 0, 0
+  end
+  stats.ms = stats.ms + (SysTime() - debut) * 1000
+  stats.dessinsImage = stats.dessinsImage + stats.dessins
+  stats.dessins = 0
+end
+
+local cacheEtats, cacheImage = {}, -1
+local function etatsImage()
+  local img = FrameNumber()
+  if img ~= cacheImage then cacheEtats, cacheImage = etats(), img end
+  return cacheEtats
+end
+
+local function opaque(profondeur, ciel)
+  if profondeur or ciel then return end
+  local debut = SysTime()
+  for _, e in ipairs(etatsImage()) do dessinerRoches(e.I, e.S) end
+  compter(debut)
+end
+
+local function translucide(profondeur, ciel)
+  if profondeur or ciel then return end
+  local debut = SysTime()
+  local liste = etatsImage()
+  local ea = EyeAngles()
+  local lp = LocalPlayer()
+  for _, e in ipairs(liste) do
+    local I, S = e.I, e.S
+    local p = IsValid(I.ent) and I.ent:GetPos() or I.origine
+    local dedans = I.ent == lp and not lp:ShouldDrawLocalPlayer()
+    dessinerSol(I, S)
+    dessinerPilier(I, S, p.x, p.y, p.z, dedans)
+    dessinerContour(I, S)
+    dessinerEclairs(I, S, p.x, p.y, p.z)
+    dessinerLueurs(I, S, p.x, p.y, p.z, ea)
+  end
+  compter(debut)
+  if next(actifs) == nil then debrancher() end
+end
+
+local function brancher()
+  if branche then return end
+  branche = true
+  hook.Add("PostDrawOpaqueRenderables", NOM, opaque)
+  hook.Add("PostDrawTranslucentRenderables", NOM, translucide)
+end
+debrancher = function()
+  if not branche then return end
+  branche = false
+  hook.Remove("PostDrawOpaqueRenderables", NOM)
+  hook.Remove("PostDrawTranslucentRenderables", NOM)
+end
+
+local function arreterTout()
+  actifs = {}
+  cacheEtats, cacheImage = {}, -1
+  debrancher()
+end
+
+local function demarrer(id, nomRec, ent, origine, t0, couleur, graine, tenue)
+  local rec = RECETTES[nomRec]
+  if not rec then return end
+  local tr = util.TraceLine({ start = origine + Vector(0, 0, 40), endpos = origine - Vector(0, 0, 300), mask = MASK_SOLID_BRUSHONLY })
+  local I = { id = id, rec = rec, ent = ent, origine = origine, sol = tr.Hit and tr.HitPos.z or origine.z,
+    t0 = t0, couleur = couleur, graine = graine, formes = {} }
+  if tenue > 0 then I.tFin = rec.temps.anticipation + rec.temps.explosion + tenue end
+  for i = 1, rec.roches.nombre do I.formes[i] = N.roche(graine * 101 + i, false) end
+  for i = 1, rec.debris.nombre do I.formes[100 + i] = N.roche(graine * 101 + 100 + i, true) end
+  I.fissures = N.fissures(rec, graine)
+  preparerTextures(I)
+  actifs[id] = I
+  brancher()
+end
+
+-- ---------- réseau et commandes ----------
+net.Receive(NOM, function()
+  local op = net.ReadUInt(2)
+  if op == 3 then arreterTout() return end
+  local id = net.ReadUInt(16)
+  if op == 2 then
+    local I = actifs[id]
+    if I and not I.tFin then I.tFin = CurTime() - I.t0 end
+    return
+  end
+  local nomRec = net.ReadString()
+  local ent = net.ReadEntity()
+  local origine = net.ReadVector()
+  local t0 = net.ReadDouble()
+  local couleur = { net.ReadUInt(8), net.ReadUInt(8), net.ReadUInt(8) }
+  local graine = net.ReadUInt(16)
+  local tenue = net.ReadFloat()
+  demarrer(id, nomRec, ent, origine, t0, couleur, graine, tenue)
+end)
+
+concommand.Add("vfx_stop_local", function() arreterTout() print("[vfx_evo] tout est éteint chez toi") end)
+
+concommand.Add("vfx_evo_etat", function()
+  local n = 0
+  for _ in pairs(actifs) do n = n + 1 end
+  print(string.format("[vfx_evo] %d sort(s) actif(s), hooks %s", n, branche and "branchés" or "débranchés"))
+end)
+
+-- mesure sur N secondes : ms Lua par image (moyenne, max), dessins par image ; écrit data/vfx_evo/mesure.json
+concommand.Add("vfx_evo_mesure", function(_, _, args)
+  local duree = tonumber(args[1]) or 5
+  mesure = { images = 0, ms = 0, maxMs = 0, dessins = 0, maxDessins = 0, debut = SysTime() }
+  timer.Create("vfx_evo_mesure", duree, 1, function()
+    local m = mesure
+    mesure = nil
+    if not m or m.images == 0 then print("[vfx_evo] mesure vide : aucun sort dessiné pendant la mesure") return end
+    local r = { images = m.images, ms_moyen = m.ms / m.images, ms_max = m.maxMs, dessins_moyen = m.dessins / m.images,
+      dessins_max = m.maxDessins, fps = m.images / (SysTime() - m.debut), budget_ms = RECETTES.eveil.budget.ms,
+      budget_dessins = RECETTES.eveil.budget.dessins }
+    file.CreateDir("vfx_evo")
+    file.Write("vfx_evo/mesure.json", util.TableToJSON(r, true))
+    print(string.format("[vfx_evo] %d images : %.3f ms moyen, %.3f ms max, %.1f dessins moyen, %d max, %.0f i/s",
+      r.images, r.ms_moyen, r.ms_max, r.dessins_moyen, r.dessins_max, r.fps))
+  end)
+end)

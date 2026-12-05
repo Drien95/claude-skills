@@ -1,0 +1,27 @@
+# Sort « Éveil » : cible et paramètres (v1, 05/12/2026)
+
+Cible validée par Adrien le 05/12/2026 (« on tente », d'après ses captures EVO V2). Sert de **modèle** pour écrire la cible d'un nouveau sort : mêmes rubriques, valeurs chiffrées.
+
+## Pièces (dessinées par `cl_vfx_evo.lua`, calculées par `sh_noyau.lua`)
+| Pièce | Rendu | Dessins |
+|---|---|---|
+| Pilier d'aura | 3 cylindres emboîtés (16 segments, 4 anneaux de fondu), texture peinte en cible de rendu (traînées en dents de scie : bord sombre, couleur, cœur blanc), additif, défile vers le haut à 3 vitesses, évasé vers le haut | 1 |
+| Couche sombre | cylindre plus large, faces arrière seules, translucide teinte 0,22 : l'aura reste lisible sur sable clair sans voiler le lanceur ; retirée vu de dedans | 1 |
+| Contour du perso | pochoir de la silhouette, puis 2 coques gonflées (×1,045 et ×1,08) additives hors silhouette | 3 |
+| Cailloux manga | 12 icosaèdres bousculés aplatis (20 faces), 3 tons par face selon la lumière, ombre teintée du sort, reflet couleur côté pilier, coque noire inversée (1,6 u) | 2 (avec les éclats) |
+| Débris | 30 : 40 % éclats (octaèdres, dans le lot des rochers), 60 % étincelles (lueur peinte) en spirale montante | 0 (lots partagés) |
+| Éclairs | 3 (5 à l'explosion), 7 segments brisés, régénérés toutes les 0,06 s ; halo couleur 12 u + cœur blanc 2,5 u (`sprites/physbeam`) | 2 par éclair |
+| Sol | 9 fissures radiales (ruban sombre + lueur), anneau d'onde additif jusqu'à 260 u en 0,6 s | 3 |
+| Halo | 3 grandes lueurs le long du pilier (lot des lueurs) | 1 |
+
+## Timing
+Anticipation 0,5 s (contour qui monte, débris qui convergent, petite secousse) → explosion 0,2 s (pilier qui jaillit avec dépassement, rochers éjectés avec retard 0 à 0,25 s, onde, éclairs) → tenue (pulsation, rochers qui flottent et tournent, spirale de débris) → fin 1 s (pilier qui s'érode par le haut, rochers qui retombent par gravité puis rétrécissent).
+
+## Commandes
+`vfx_eveil <joueur|moi> [couleur|r g b] [tenue s]` (admin ; tenue 0 = jusqu'à `vfx_fin`), `vfx_fin <joueur|tout>`, `vfx_stop`. Couleurs : rouge (défaut), violet, bleu, blanc, vert, dore.
+
+## Budget mesuré à blanc (faux GMod, 05/12/2026)
+21 dessins max par image (budget 40), ~1 400 triangles, 0,3 ms Lua médian dans LuaJIT hors jeu (indicatif : la vraie mesure est `vfx_evo_mesure` au banc).
+
+## À vérifier au banc (non prouvé hors jeu)
+Sens des faces des rochers (`vfx_evo_sens 1` s'ils sortent noirs), contour au pochoir sur un joueur (EnableMatrix RenderMultiply), sol non plat (fissures posées à plat à 1,5 u), répétition en v de la cible de rendu, `sprites/physbeam` teinté.

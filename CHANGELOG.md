@@ -4,6 +4,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+## [builds-evo 0.3.9] - 2026-12-05
+
+- VFX façon anime (05/12/2026, demande d'Adrien : « construis skill, hooks, outils ») : nouveau skill `vfx-evo` ; lib Lua `outils/vfx/lua/vfx_evo` (noyau pur partagé jeu/aperçu, sort « Éveil » : pilier d'aura peint en cible de rendu, contour au pochoir, cailloux manga 3 tons à contour noir, débris, éclairs, onde et fissures ; `vfx_eveil`, `vfx_fin`, `vfx_stop`, `vfx_stop_local`, `vfx_evo_mesure`) ; `outils/vfx/vfx.py` (controler dans un faux GMod, texture, apercu three.js, planche) ; `garde_lua` post : noms de matériaux/cibles sans version, `$alphatestreference`, `halo.Add`, contrôle à blanc des fichiers `lua/vfx_evo/` ; tests `tests/test_vfx.py`. Pas encore passé au banc.
+
 ## [builds-evo 0.3.8] - 2026-12-03
 
 - Banque d'assets (03/12/2026, demande d'Adrien) : nouveau dépôt privé `Drien95/banque-assets-evo` (un dossier par pièce, outil `banque.py`). `build-evo` étape 9 : chercher dans la banque avant de fabriquer ; clôture : déposer toute pièce finie dans la banque. `pieces-props`, `nouvelle-piece`, `retro`, `capitaliser.md` règle 5 et `bibliotheque.md` renvoient à la banque (l'ancienne table = lot 2 à importer). Texte seulement, pas de hook.
