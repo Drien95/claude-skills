@@ -6,6 +6,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [builds-evo 0.3.15] - 2026-12-06
+
+- Règle « collision = visible dès la greybox, aucun écart » (Adrien, 05/12 puis 06/12/2026, Liberación de Lazlo après Iker) dans `build-evo` (étape 7) et `decor-solide-script.md` ; nouvel outil `outils/controle_collision.py` (deux sens : visible vers collision, collision vers visible) et ses tests `tests/test_controle_collision.py`.
+
 ## [builds-evo 0.3.14] - 2026-12-05
 
 - Les 6 règles du loup, du domaine et des effets (nuit du 03-04/12/2026, validées par Adrien le 05/12/2026) :
