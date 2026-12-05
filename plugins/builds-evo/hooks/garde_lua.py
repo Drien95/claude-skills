@@ -12,7 +12,9 @@ Mode « post » (PostToolUse), signale sans bloquer :
     vérifier qu'il est bien relatif au repère ;
   - avec LuaJIT (dans le PATH ou variable LUAJIT) sur le fichier écrit : erreur de syntaxe, et nom déclaré
     `local` dans le fichier mais lu comme globale (GGET) quelque part : fonction locale appelée avant sa
-    déclaration, globale nil à l'exécution (construireRides, 26/11/2026).
+    déclaration, globale nil à l'exécution (construireRides, 26/11/2026) ;
+  - effets (skill vfx-evo) : CreateMaterial / cible de rendu au nom sans version (_v1, _v2…), $alphatestreference,
+    halo.Add ; et, pour un fichier d'un dossier vfx_evo, le contrôle à blanc `vfx.py controler` (faux GMod, si lupa est là).
 """
 import os
 import re
@@ -92,6 +94,43 @@ def avertissements(code):
     return None
 
 
+VFX = [
+    (re.compile(r"CreateMaterial\s*\(\s*[\"']([^\"']*?)(?<!_v\d)(?<!_v\d\d)[\"']"), "CreateMaterial « {0} » sans version : GMod garde le matériau sous ce nom jusqu'au redémarrage ; suffixe _v1, _v2… à chaque changement de paramètres"),
+    (re.compile(r"GetRenderTarget(?:Ex)?\s*\(\s*[\"']([^\"']*?)(?<!_v\d)(?<!_v\d\d)[\"']"), "cible de rendu « {0} » sans version (_vN) : même cache par nom que CreateMaterial"),
+    (re.compile(r"\$alphatestreference", re.I), "$alphatestreference animé ne marche que pour les ombres (wiki Valve) : éroder par géométrie ou cible de rendu"),
+    (re.compile(r"\bhalo\.Add\b"), "halo.Add coûte cher avec ~30 joueurs : contour au pochoir (skill vfx-evo)"),
+]
+
+
+def avertissements_vfx(code):
+    code = sans_commentaires(code)
+    textes = []
+    for motif, texte in VFX:
+        m = motif.search(code)
+        if m:
+            textes.append(texte.format(m.group(1) if m.groups() else ""))
+    return textes
+
+
+def controle_vfx(chemin):
+    """Pour un fichier de lua/vfx_evo/ : lance vfx.py controler sur l'addon (si lupa est installé), rend les erreurs."""
+    import importlib.util
+    p = Path(chemin).resolve()
+    if p.parent.name != "vfx_evo" or not (p.parent.parent / "autorun" / "vfx_evo_init.lua").exists():
+        return None
+    if importlib.util.find_spec("lupa") is None:
+        return None
+    outil = Path(__file__).resolve().parent.parent / "outils" / "vfx" / "vfx.py"
+    try:
+        r = subprocess.run([sys.executable, str(outil), "controler", "--lua", str(p.parent.parent)], capture_output=True, timeout=8)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode == 0:
+        return None
+    lignes = [l for l in r.stdout.decode("utf-8", "replace").splitlines() if l.startswith("ERREUR")]
+    return "Contrôle à blanc vfx_evo (faux GMod) :\n" + "\n".join(lignes[:8])
+
+
 LOCALE = re.compile(r"\blocal\s+(?:function\s+)?([A-Za-z_][\w ,\t]*)")
 GGET = re.compile(r"\bGGET\b.*;\s*\"([A-Za-z_]\w*)\"")
 
@@ -153,7 +192,7 @@ def main():
         if liste:
             commun.decision("PreToolUse", "deny", "Script de scène refusé (" + Path(chemin).name + ") :\n- " + "\n- ".join(liste))
     else:
-        textes = [t for t in (avertissements(code), controle_luajit(chemin)) if t]
+        textes = [t for t in [avertissements(code), *avertissements_vfx(code), controle_luajit(chemin), controle_vfx(chemin)] if t]
         if textes:
             commun.contexte("PostToolUse", "\n".join(textes))
 
