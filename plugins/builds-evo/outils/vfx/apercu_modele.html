@@ -57,6 +57,9 @@ function texture(url) {
   return t;
 }
 const texPilier = texture(D.texPilier), texLueur = texture(D.texLueur);
+// textures d'éclair : Kenney Particle Pack (CC0), décodées depuis sh_tex_eclair.lua comme dans le jeu
+const texEB = texture(D.texEclairBande), texEL = texture(D.texEclairLueur);
+texEB.wrapS = THREE.RepeatWrapping; texEL.wrapS = THREE.RepeatWrapping;
 const add = (map) => new THREE.MeshBasicMaterial({ map: map || null, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide });
 
 // maillage reconstruit à chaque image
@@ -79,12 +82,13 @@ function maillage(mat, nc) {
 const mSombre = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.BackSide }));
 const mPilier = maillage(add(texPilier));
 const mFissN = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }));
-const mFissA = maillage(add()), mOnde = maillage(add()), mEclairs = maillage(add());
+const mFissA = maillage(add()), mOnde = maillage(add()), mEclairs = maillage(add(texEL));
+const mEclairsB = maillage(add(texEB));
 // éclairs v2 : bord, bande, cœur opaques et nets (couleur RGBA par sommet)
 const mEclairsS = maillage(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 4);
 const mRoches = maillage(new THREE.MeshBasicMaterial({ vertexColors: true }));
 const mCoque = maillage(new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide }));
-mSombre.renderOrder = 1; mFissN.renderOrder = 2; mFissA.renderOrder = 3; mOnde.renderOrder = 3; mPilier.renderOrder = 4; mEclairs.renderOrder = 6; mEclairsS.renderOrder = 7;
+mSombre.renderOrder = 1; mFissN.renderOrder = 2; mFissA.renderOrder = 3; mOnde.renderOrder = 3; mPilier.renderOrder = 4; mEclairs.renderOrder = 6; mEclairsS.renderOrder = 7; mEclairsB.renderOrder = 8;
 
 const lueurs = [];
 function lueur(i) {
@@ -152,7 +156,7 @@ function dessiner(t) {
   const i = Math.max(0, Math.min(D.images.length - 1, Math.round(t * D.ips)));
   const I = D.images[i];
   const V = VUES[vueCourante];
-  for (const m of [mSombre, mPilier, mFissN, mFissA, mOnde, mEclairs, mEclairsS, mRoches, mCoque]) m.vider();
+  for (const m of [mSombre, mPilier, mFissN, mFissA, mOnde, mEclairs, mEclairsS, mEclairsB, mRoches, mCoque]) m.vider();
   perso.visible = !V.dedans;
   // contour
   contours.forEach((g, k) => {
@@ -223,24 +227,27 @@ function dessiner(t) {
     s.material.color.setRGB((0.5 + C[0] / 510) * a, (0.5 + C[1] / 510) * a, (0.5 + C[2] / 510) * a); s.visible = true;
   }
   for (let k = n; k < lueurs.length; k++) lueurs[k].visible = false;
-  // éclairs v2 : rubans face caméra à sommets partagés ; lueur additive, puis bord sombre, bande couleur, cœur blanc (opaques)
+  // éclairs v3 (comme cl_vfx_evo.lua) : lueur additive (profil Kenney), cœur blanc fin opaque, bande additive Kenney teintée
   const E = R.eclairs, cam = camera.position;
-  const ruban = (m, pts, l, demi, r, g, b, a) => {
-    const P = pts.map(p => S2T(...p)); const n = P.length; let prec = null;
+  const ruban = (m, tr, demi, r, g, b, a, repet) => {
+    const [, pts, l, u0] = tr;
+    const P = pts.map(p => S2T(...p)); const n = P.length; let prec = null, u = u0 || 0, up = u;
     for (let k = 0; k < n; k++) {
       const d = new THREE.Vector3().subVectors(P[Math.min(k + 1, n - 1)], P[Math.max(k - 1, 0)]);
       const v = new THREE.Vector3().subVectors(cam, P[k]);
       const lat = new THREE.Vector3().crossVectors(d, v).normalize().multiplyScalar(demi * l[k]);
-      if (prec) m.quad([[P[k - 1].clone().add(prec), 0, 0, r, g, b, a], [P[k].clone().add(lat), 0, 0, r, g, b, a], [P[k].clone().sub(lat), 0, 0, r, g, b, a], [P[k - 1].clone().sub(prec), 0, 0, r, g, b, a]]);
-      prec = lat;
+      if (prec) {
+        if (repet) u += P[k].distanceTo(P[k - 1]) / repet;
+        m.quad([[P[k - 1].clone().add(prec), up, 1, r, g, b, a], [P[k].clone().add(lat), u, 1, r, g, b, a], [P[k].clone().sub(lat), u, 0, r, g, b, a], [P[k - 1].clone().sub(prec), up, 0, r, g, b, a]]);
+      }
+      prec = lat; up = u;
     }
   };
   const IE = V.dedans ? [] : I.e;
-  for (const [al, pts, l] of IE) { const a = E.lueur.alpha * al; ruban(mEclairs, pts, l, E.lueur.largeur / 2, C[0] * a, C[1] * a, C[2] * a); }
-  for (const [al, pts, l] of IE) ruban(mEclairsS, pts, l, E.bord.largeur / 2, C[0] * E.bord.teinte, C[1] * E.bord.teinte, C[2] * E.bord.teinte, 255 * al);
-  for (const [al, pts, l] of IE) ruban(mEclairsS, pts, l, E.bande.largeur / 2, C[0], C[1], C[2], 255 * al);
-  for (const [al, pts, l] of IE) ruban(mEclairsS, pts, l, E.coeur.largeur / 2, 255, 255, 255, 255 * al);
-  for (const m of [mSombre, mPilier, mFissN, mFissA, mOnde, mEclairs, mEclairsS, mRoches, mCoque]) m.finir();
+  for (const tr of IE) { const a = E.lueur.alpha * tr[0]; ruban(mEclairs, tr, E.lueur.largeur / 2, C[0] * a, C[1] * a, C[2] * a); }
+  for (const tr of IE) ruban(mEclairsS, tr, E.coeur.largeur / 2, 255, 255, 255, 255 * tr[0]);
+  for (const tr of IE) { const a = tr[0]; ruban(mEclairsB, tr, E.bande.largeur / 2, (C[0] * E.bande.teinte + E.bande.blanc) * a, (C[1] * E.bande.teinte + E.bande.blanc) * a, (C[2] * E.bande.teinte + E.bande.blanc) * a, 255, E.bande.repet); }
+  for (const m of [mSombre, mPilier, mFissN, mFissA, mOnde, mEclairs, mEclairsS, mEclairsB, mRoches, mCoque]) m.finir();
   document.getElementById("info").textContent = `Éveil v${R.version}  t = ${t.toFixed(2)} s  (${I.ph})  vue : ${vueCourante}`;
   rendu.render(scene, camera);
 }

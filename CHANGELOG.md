@@ -4,6 +4,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+## [builds-evo 0.3.11] - 2026-12-05
+
+- VFX Éveil v3 (05/12/2026, Adrien : éclairs v2 « pas propres », « fais avec les bibliothèques existantes ») : forme des éclairs portée de Lightning Beams (MIT, licence copiée dans `outils/vfx/sources/`), bruit de Perlin pur Lua (`N.bruit`) ; textures Kenney Particle Pack spark_07/trace_01 (CC0) embarquées en pixels (`sh_tex_eclair.lua`, généré par `sources/extraire_kenney.py`) et repeintes en cible de rendu ; éclairs verticaux calés sur les captures EVO V2. Faux GMod : `surface.DrawRect`. Leçons dans `pieges-vfx.md`.
+
 ## [builds-evo 0.3.10] - 2026-12-05
 
 - VFX Éveil v2 (05/12/2026, retour d'Adrien : éclairs « cheap », rochers validés et inchangés) : éclairs refaits façon anime (zigzag net ramifié, cœur blanc opaque, bande couleur, liseré sombre, lueur ; coups brefs de 0,11 s et salve à l'explosion ; 2 dessins pour tous les éclairs au lieu de 2 par éclair ; masqués en 1re personne du lanceur). Aperçu : éclairs RGBA, 30 images/s, ligne « coup » sur la planche. Faux GMod : `EyePos`. Leçons dans `pieges-vfx.md`.

@@ -121,6 +121,13 @@ function N.peindrePilier(tex, couleur)
 end
 
 -- Lueur ronde douce (halo, étincelles) : disques concentriques gris, du bord sombre au centre clair.
+-- pixels gris d'une texture embarquée (hex « rrggbb... » 1 octet par pixel) -> tableau 1..L*H, ligne par ligne
+function N.pixels(t)
+  local out, px = {}, t.px
+  for k = 1, t.L * t.H do out[k] = tonumber(px:sub(2 * k - 1, 2 * k), 16) end
+  return out
+end
+
 function N.peindreLueur(taille)
   local tris, c, n, nb = {}, taille / 2, 24, 14
   for k = 1, nb do
@@ -268,71 +275,136 @@ function N.eveil(rec, t, tFin, graine)
     S.debris[i] = { x = x, y = y, z = z, taille = taille, alpha = al, eclat = eclat, forme = 100 + i, angle = t * 4 + i }
   end
 
-  -- éclairs v2 (05/12/2026, retour d'Adrien « cheap ») : façon anime = formes nettes en zigzag (déplacement du milieu),
-  -- ramifiés, épais (bord sombre, bande couleur, cœur blanc), BREFS et SECS : un coup dure « vie » s puis rien,
-  -- forme figée pendant sa vie, grosse salve à l'explosion. Chaque trait : pts, l (largeur relative par point), alpha.
+  -- éclairs v3 (05/12/2026 ; v1 « cheap », v2 « pas propre ») : forme Lightning Beams (MIT), coups brefs, salve à l'explosion.
+  -- Chaque trait : pts, l (largeur relative par point), alpha, u0 (décalage de texture).
   S.eclairs = N.eclairs(rec, t, tE, e, f, graine)
   return S
 end
 
--- zigzag net : déplacement du milieu, perpendiculaire au trait, amplitude divisée par 2 à chaque niveau
-local function zigzag(re, a, b, prof, amp)
-  local pts = { a, b }
-  for _ = 1, prof do
-    local nv = { pts[1] }
-    for k = 1, #pts - 1 do
-      local p, q = pts[k], pts[k + 1]
-      local dx, dy, dz = q[1] - p[1], q[2] - p[2], q[3] - p[3]
-      local lg = math.sqrt(dx * dx + dy * dy + dz * dz)
-      -- perpendiculaire au hasard : produit vectoriel avec un axe tiré
-      local ax, ay, az = normer(re(-1, 1), re(-1, 1), re(-1, 1))
-      local px, py, pz = normer(dy * az - dz * ay, dz * ax - dx * az, dx * ay - dy * ax)
-      local d = re(-1, 1) * lg * amp
-      nv[#nv + 1] = { (p[1] + q[1]) / 2 + px * d, (p[2] + q[2]) / 2 + py * d, (p[3] + q[3]) / 2 + pz * d }
-      nv[#nv + 1] = q
-    end
-    pts = nv
-  end
-  return pts
+-- ---------- éclairs v3 : algorithme porté de Lightning Beams ----------
+-- Port GLua de LightningBolt.lua (Lightning Beams, Copyright (c) 2020 Samy, licence MIT : outils/vfx/sources/lightning-beams-LICENSE.txt) :
+-- points le long du trajet, chaque point écarté de la courbe par du bruit de Perlin en couches (angle de roulis, inclinaison,
+-- rayon nul aux deux bouts « ExtrudeCenter »), épaisseur bruitée par point, impulsion d'opacité qui part de la source.
+
+-- bruit de Perlin 3D (algorithme « improved noise » de Ken Perlin), permutation tirée une fois
+local PERM = {}
+do
+  local r, p = N.alea(1337), {}
+  for k = 0, 255 do p[k] = k end
+  for k = 255, 1, -1 do local m = math.floor(r() * (k + 1)); p[k], p[m] = p[m], p[k] end
+  for k = 0, 511 do PERM[k] = p[k % 256] end
+end
+local function fondu(t) return t * t * t * (t * (t * 6 - 15) + 10) end
+local function lin(t, a, b) return a + t * (b - a) end
+local function grad(h, x, y, z)
+  h = h % 16
+  local u = h < 8 and x or y
+  local v = h < 4 and y or ((h == 12 or h == 14) and x or z)
+  return ((h % 2) == 0 and u or -u) + ((math.floor(h / 2) % 2) == 0 and v or -v)
+end
+function N.bruit(x, y, z)          -- environ [-0,5 ; 0,5] comme math.noise de Roblox
+  local X, Y, Z = math.floor(x) % 256, math.floor(y) % 256, math.floor(z) % 256
+  x, y, z = x - math.floor(x), y - math.floor(y), z - math.floor(z)
+  local u, v, w = fondu(x), fondu(y), fondu(z)
+  local A, B = PERM[X] + Y, PERM[X + 1] + Y
+  local AA, AB, BA, BB = PERM[A] + Z, PERM[A + 1] + Z, PERM[B] + Z, PERM[B + 1] + Z
+  local n = lin(w, lin(v, lin(u, grad(PERM[AA], x, y, z), grad(PERM[BA], x - 1, y, z)),
+                          lin(u, grad(PERM[AB], x, y - 1, z), grad(PERM[BB], x - 1, y - 1, z))),
+                   lin(v, lin(u, grad(PERM[AA + 1], x, y, z - 1), grad(PERM[BA + 1], x - 1, y, z - 1)),
+                          lin(u, grad(PERM[AB + 1], x, y - 1, z - 1), grad(PERM[BB + 1], x - 1, y - 1, z - 1))))
+  n = n * 0.5
+  if n < -0.5 then return -0.5 elseif n > 0.5 then return 0.5 end
+  return n
+end
+local function entre(x, y, z, a, b) return a + (b - a) * (N.bruit(x, y, z) + 0.5) end
+local function extrudeCentre(u) return math.exp(-5000 * (u - 0.5) ^ 10) end
+local function impulsion(u, t, s, k, f, mn, mx)    -- DiscretePulse
+  local o = k / (2 * f) - math.abs((u - t * s + 0.5 * k) / f)
+  if o < mn then return mn elseif o > mx then return mx end
+  return o
 end
 
--- un coup : trait principal + branches ; affine vers la pointe ; « flash » = plus large au premier instant
+-- repère orthonormé autour de l'axe d (comme CFrame.new(b0, b1))
+local function repere(dx, dy, dz)
+  local fx, fy, fz = normer(dx, dy, dz)
+  local ax, ay, az = 0, 0, 1
+  if math.abs(fz) > 0.95 then ax, ay, az = 1, 0, 0 end
+  local rx, ry, rz = normer(fy * az - fz * ay, fz * ax - fx * az, fx * ay - fy * ax)
+  local ux, uy, uz = ry * fz - rz * fy, rz * fx - rx * fz, rx * fy - ry * fx
+  return fx, fy, fz, rx, ry, rz, ux, uy, uz
+end
+
+-- un trait Lightning Beams entre a et b ; age = temps depuis la frappe ; rn = graine du trait
+local function foudre(E, a, b, n, age, rn, rayonMax)
+  local pts, l = { { a[1], a[2], a[3] } }, { 0 }
+  local spd, freq = E.vitesseAnim, E.frequence
+  local pb = { a[1], a[2], a[3] }
+  local sOp = 1 / E.arrivee
+  for i = 1, n do
+    local u = i / n
+    local in1 = (spd * -age) + freq * 10 * u - 0.2 + rn * 4
+    local in2 = 5 * ((spd * 0.01 * -age) / 10 + freq * u) + rn * 4
+    local roulis = entre(5 * in1, 1.5, in2, 0, 0.1 * 2 * math.pi) + entre(0.5 * in1, 1.5, 0.1 * in2, 0, 0.9 * 2 * math.pi)
+    local rayon = entre(3.4, in2, in1, 0, rayonMax) * extrudeCentre(u)
+    local epais = entre(2.3, in2, in1, E.epaisseurMin, 1)
+    local cb = { a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u }
+    local q
+    if i < n then
+      local fx, fy, fz, rx, ry, rz, ux, uy, uz = repere(cb[1] - pb[1], cb[2] - pb[2], cb[3] - pb[3])
+      local incl = math.acos(math.min(1, math.max(-1, entre(in2, in1, 2.7, 0, 1))))
+      local cr, sr, ci, si = math.cos(roulis), math.sin(roulis), math.cos(incl), math.sin(incl)
+      -- avant incliné de « incl » dans la direction de roulis
+      local ox, oy, oz = rx * cr + ux * sr, ry * cr + uy * sr, rz * cr + uz * sr
+      local dx, dy, dz = fx * ci + ox * si, fy * ci + oy * si, fz * ci + oz * si
+      q = { pb[1] + dx * rayon, pb[2] + dy * rayon, pb[3] + dz * rayon }
+    else
+      q = cb
+    end
+    local op = impulsion(u, age, sOp, 1e6, E.fondu, 0, 1)
+    pts[#pts + 1] = q
+    l[#l + 1] = epais * op
+    pb = cb
+  end
+  l[1] = l[2]
+  return pts, l
+end
+
+-- un coup : trait principal + branches ; flash au premier instant ; fondu sec en fin de vie
 local function coup(E, re, a, b, age, vie, liste)
   local al = age < vie * 0.7 and 1 or 1 - (age - vie * 0.7) / (vie * 0.3)
   local flash = age < 0.035 and E.eclat or 1
-  local pts = zigzag(re, a, b, E.profondeur, E.zigzag)
-  local n = #pts
-  local l = {}
-  for k = 1, n do l[k] = flash * (1 - (1 - E.pointe) * (k - 1) / (n - 1)) end
-  liste[#liste + 1] = { pts = pts, l = l, alpha = al }
+  local dx, dy, dz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
+  local lg = math.sqrt(dx * dx + dy * dy + dz * dz)
+  local pts, l = foudre(E, a, b, E.points, age, re(0, 50), lg * E.amplitude)
+  for k = 1, #l do l[k] = l[k] * flash end
+  liste[#liste + 1] = { pts = pts, l = l, alpha = al, rang = 0, u0 = re() }
   for _ = 1, E.branches do
-    local i0 = math.floor(n * re(0.2, 0.6)) + 1
+    local i0 = math.floor(#pts * re(0.2, 0.6)) + 1
     local p = pts[i0]
-    local dx, dy, dz = b[1] - a[1], b[2] - a[2], b[3] - a[3]
-    local lg = math.sqrt(dx * dx + dy * dy + dz * dz) * re(E.longueurBranche[1], E.longueurBranche[2])
+    local bl = lg * re(E.longueurBranche[1], E.longueurBranche[2])
     local ux, uy, uz = normer(dx + re(-1, 1) * lg, dy + re(-1, 1) * lg, dz + re(-0.6, 0.6) * lg)
-    local q = { p[1] + ux * lg, p[2] + uy * lg, p[3] + uz * lg }
-    local bp = zigzag(re, p, q, E.profondeur - 1, E.zigzag)
-    local bl, m = {}, #bp
-    local l0 = l[i0] * E.largeurBranche
-    for k = 1, m do bl[k] = l0 * (1 - (1 - E.pointe) * (k - 1) / (m - 1)) end
-    liste[#liste + 1] = { pts = bp, l = bl, alpha = al }
+    local q = { p[1] + ux * bl, p[2] + uy * bl, p[3] + uz * bl }
+    local bp, bw = foudre(E, p, q, math.floor(E.points / 2), age - 0.012, re(0, 50), bl * E.amplitude)
+    for k = 1, #bw do bw[k] = bw[k] * l[i0] * E.largeurBranche end
+    liste[#liste + 1] = { pts = bp, l = bw, alpha = al, rang = 1, u0 = re() }
   end
 end
 
 function N.eclairs(rec, t, tE, e, f, graine)
   local E, liste = rec.eclairs, {}
   if t < tE or f >= 0.7 then return liste end
-  -- salve de l'explosion : tous en même temps, vers le sol autour
+  -- éclairs verticaux le long du pilier (captures EVO V2) : départ près du sol, arrivée haut au-dessus du lanceur
+  local function vertical(re, age, vie)
+    local ang = re(0, 6.283)
+    local r0, r1 = re(E.pied[1], E.pied[2]), re(E.ecart[1], E.ecart[2])
+    local ang1 = ang + re(-0.35, 0.35)
+    coup(E, re, { math.cos(ang) * r0, math.sin(ang) * r0, re(0, 25) },
+      { math.cos(ang1) * r1, math.sin(ang1) * r1, re(E.tete[1], E.tete[2]) }, age, vie, liste)
+  end
   local Sv = E.salve
   if t - tE < Sv.vie then
     local re = N.alea(graine * 53 + 7)
-    for i = 1, Sv.nombre do
-      local ang = (i / Sv.nombre + re(-0.08, 0.08)) * 6.283
-      local d = re(0.7, 1.0) * Sv.rayon
-      coup(E, re, { math.cos(ang) * 12, math.sin(ang) * 12, re(40, 110) },
-        { math.cos(ang) * d, math.sin(ang) * d, re(0, 20) }, t - tE, Sv.vie, liste)
-    end
+    for _ = 1, Sv.nombre do vertical(re, t - tE, Sv.vie) end
   end
   -- coups isolés : chaque canal frappe une fois par cycle, à un instant tiré, puis se tait
   for c = 1, E.canaux do
@@ -342,14 +414,7 @@ function N.eclairs(rec, t, tE, e, f, graine)
       local k = math.floor(tt / E.cycle)
       local re = N.alea(graine * 31 + c * 1009 + k * 7)
       local age = tt - k * E.cycle - re(0, E.cycle - E.vie)
-      if age >= 0 and age < E.vie then
-        local ang = re(0, 6.283)
-        local z0 = re(25, 170)
-        local d = re(0.6, 1.1) * E.rayon
-        local ang1 = ang + re(-0.8, 0.8)
-        coup(E, re, { math.cos(ang) * 16, math.sin(ang) * 16, z0 },
-          { math.cos(ang1) * d, math.sin(ang1) * d, math.max(0, z0 + re(-0.7, 0.8) * E.hauteur) }, age, E.vie, liste)
-      end
+      if age >= 0 and age < E.vie then vertical(re, age, E.vie) end
     end
   end
   return liste

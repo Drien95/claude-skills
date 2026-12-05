@@ -120,6 +120,10 @@ surface = {}
 function surface.SetDrawColor(r, g, b, a)
   for _, c in ipairs({ r, g, b, a }) do if type(c) ~= "number" or c ~= c then faute("SetDrawColor invalide") return end end
 end
+function surface.DrawRect(x, y, w, h)
+  if G.pile < 1 or G.cam2d < 1 then faute("DrawRect hors cible de rendu / cam.Start2D") end
+  FAUX.polys = FAUX.polys + 1
+end
 function surface.DrawPoly(p)
   if G.pile < 1 or G.cam2d < 1 then faute("DrawPoly hors cible de rendu / cam.Start2D") end
   local s = 0

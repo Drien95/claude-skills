@@ -6,6 +6,7 @@
 -- rochers sortent noirs ou à l'envers au banc).
 local N = include("vfx_evo/sh_noyau.lua")
 local RECETTES = { eveil = include("vfx_evo/sh_recette_eveil.lua") }
+local TEX_ECLAIR = include("vfx_evo/sh_tex_eclair.lua")   -- Kenney Particle Pack, CC0
 local NOM = "vfx_evo"
 
 local cvActif = CreateClientConVar("vfx_evo_actif", "1", true, false, "0 = ne dessine aucun effet vfx_evo")
@@ -57,12 +58,44 @@ local function materiauPeint(nom, L, H, tris)
   return m
 end
 
+-- textures d'éclair Kenney (CC0) : pixels repeints une fois par sort dans des cibles de rendu à noms fixes
+local function materiauPixels(nom, t, travers)
+  local rt = GetRenderTargetEx(nom, travers and 8 or t.L, travers and t.L or t.H, RT_SIZE_LITERAL, MATERIAL_RT_DEPTH_NONE, 0, 0, IMAGE_FORMAT_RGBA8888)
+  local px = N.pixels(t)
+  render.PushRenderTarget(rt)
+  render.OverrideAlphaWriteEnable(true, true)
+  render.Clear(0, 0, 0, 255, true, true)
+  cam.Start2D()
+  draw.NoTexture()
+  for y = 0, t.H - 1 do
+    for x = 0, t.L - 1 do
+      local g = px[y * t.L + x + 1]
+      if g > 0 then
+        surface.SetDrawColor(g, g, g, 255)
+        if travers then surface.DrawRect(0, x, 8, 1) else surface.DrawRect(x, y, 1, 1) end   -- profil : u le long, v en travers
+      end
+    end
+  end
+  cam.End2D()
+  render.OverrideAlphaWriteEnable(false, false)
+  render.PopRenderTarget()
+  local m = textures[nom]
+  if not m then
+    m = CreateMaterial(nom .. "_mat", "UnlitGeneric", { ["$basetexture"] = rt:GetName(), ["$additive"] = "1", ["$vertexcolor"] = "1", ["$vertexalpha"] = "1", ["$nocull"] = "1" })
+    textures[nom] = m
+  end
+  m:SetTexture("$basetexture", rt)
+  return m
+end
+
 -- peint à chaque nouveau sort (une cible de rendu peut se vider : alt-tab, changement de résolution)
 local function preparerTextures(I)
   local tex, c = I.rec.texture, I.couleur
   local nom = string.format("vfx_evo_pilier_%02x%02x%02x_v%d", c[1], c[2], c[3], I.rec.version)
   I.matPilier = materiauPeint(nom, tex.largeur, tex.hauteur, N.peindrePilier(tex, c))
   I.matLueur = materiauPeint("vfx_evo_lueur_v1", 64, 64, N.peindreLueur(64))
+  I.matEclairBande = materiauPixels("vfx_evo_eclair_bande_v3", TEX_ECLAIR.bande, false)
+  I.matEclairLueur = materiauPixels("vfx_evo_eclair_lueur_v3", TEX_ECLAIR.lueur, true)
 end
 
 -- ---------- lots de sommets (un lot = un dessin) ----------
@@ -273,29 +306,30 @@ local function dessinerLueurs(I, S, ox, oy, oz, ea)
   emettre(I.matLueur, true)
 end
 
--- éclairs v2 : rubans face caméra à sommets partagés (pas de recouvrement aux coudes), en 2 dessins pour TOUS les éclairs :
--- 1) lueur additive large ; 2) bord sombre, bande couleur puis cœur blanc, opaques et nets, dans un seul maillage (ordre = ordre d'envoi).
-local function ruban(b, ox, oy, oz, ex, ey, ez, demi, r, g, bl, a)
+-- éclairs v3 : rubans face caméra à sommets partagés, u le long (repet u par motif), v en travers. 3 dessins pour TOUS :
+-- 1) lueur additive (profil Kenney trace_01) ; 2) cœur blanc fin opaque ; 3) bande additive rosée (Kenney spark_07) : comme les captures EVO V2.
+local function ruban(b, ox, oy, oz, ex, ey, ez, demi, r, g, bl, a, repet)
   local pts, l, n = b.pts, b.l, #b.pts
-  local lx, ly, lz
+  local lx, ly, lz, u0
+  local u = b.u0 or 0
   for k = 1, n do
     local p = pts[k]
     local pa, pb = pts[k > 1 and k - 1 or 1], pts[k < n and k + 1 or n]
     local dx, dy, dz = pb[1] - pa[1], pb[2] - pa[2], pb[3] - pa[3]
-    local vx, vy, vz = ex - (ox + p[1]), ey - (oy + p[2]), ez - (oz + p[3])
-    local cx, cy, cz = N.normer(dy * vz - dz * vy, dz * vx - dx * vz, dx * vy - dy * vx)
+    local x, y, z = ox + p[1], oy + p[2], oz + p[3]
+    local cx, cy, cz = N.normer(dy * (ez - z) - dz * (ey - y), dz * (ex - x) - dx * (ez - z), dx * (ey - y) - dy * (ex - x))
     local w = demi * l[k]
     cx, cy, cz = cx * w, cy * w, cz * w
-    local x, y, z = ox + p[1], oy + p[2], oz + p[3]
     if k > 1 then
       local q = pts[k - 1]
       local qx, qy, qz = ox + q[1], oy + q[2], oz + q[3]
-      sommet(qx + lx, qy + ly, qz + lz, 0, 0, r, g, bl, a)
-      sommet(x + cx, y + cy, z + cz, 0, 0, r, g, bl, a)
-      sommet(x - cx, y - cy, z - cz, 0, 0, r, g, bl, a)
-      sommet(qx - lx, qy - ly, qz - lz, 0, 0, r, g, bl, a)
+      if repet then u = u + math.sqrt((x - qx) ^ 2 + (y - qy) ^ 2 + (z - qz) ^ 2) / repet end
+      sommet(qx + lx, qy + ly, qz + lz, u0, 0, r, g, bl, a)
+      sommet(x + cx, y + cy, z + cz, u, 0, r, g, bl, a)
+      sommet(x - cx, y - cy, z - cz, u, 1, r, g, bl, a)
+      sommet(qx - lx, qy - ly, qz - lz, u0, 1, r, g, bl, a)
     end
-    lx, ly, lz = cx, cy, cz
+    lx, ly, lz, u0 = cx, cy, cz, u
   end
 end
 
@@ -309,13 +343,16 @@ local function dessinerEclairs(I, S, ox, oy, oz)
     local a = E.lueur.alpha * b.alpha
     ruban(b, ox, oy, oz, ex, ey, ez, E.lueur.largeur / 2, c[1] * a, c[2] * a, c[3] * a, 255)
   end
-  emettre(MAT_ADD, true)
+  emettre(I.matEclairLueur, true)
   vider()
-  local t = E.bord.teinte
-  for _, b in ipairs(S.eclairs) do ruban(b, ox, oy, oz, ex, ey, ez, E.bord.largeur / 2, c[1] * t, c[2] * t, c[3] * t, 255 * b.alpha) end
-  for _, b in ipairs(S.eclairs) do ruban(b, ox, oy, oz, ex, ey, ez, E.bande.largeur / 2, c[1], c[2], c[3], 255 * b.alpha) end
   for _, b in ipairs(S.eclairs) do ruban(b, ox, oy, oz, ex, ey, ez, E.coeur.largeur / 2, 255, 255, 255, 255 * b.alpha) end
   emettre(MAT_ECLAIR, true)
+  vider()
+  for _, b in ipairs(S.eclairs) do
+    local a = b.alpha
+    ruban(b, ox, oy, oz, ex, ey, ez, E.bande.largeur / 2, (c[1] * E.bande.teinte + E.bande.blanc) * a, (c[2] * E.bande.teinte + E.bande.blanc) * a, (c[3] * E.bande.teinte + E.bande.blanc) * a, 255, E.bande.repet)
+  end
+  emettre(I.matEclairBande, true)
 end
 
 -- contour rouge du lanceur : silhouette au pochoir, puis coque gonflée additive seulement hors silhouette

@@ -23,8 +23,8 @@ L'aperçu reconstruit en JS les maillages du rendu (cylindres, anneau, rubans, t
 
 ## Sources libres à étudier (05/12/2026, NON vérifiées : relire la licence au dépôt avant tout usage, garder la mention)
 Fichiers Roblox du commerce : non réutilisables (licence) ; on reprend les techniques, pas les fichiers.
-- Lightning Beams (Roblox, MIT annoncée ; npm `@rbxts/lightning-beams`, `src/LightningBolt.lua`) : éclair par segments + bruit de Perlin, à porter en GLua.
-- Kenney Particle Pack (CC0 annoncée) : sprites d'éclairs et d'étincelles (voie B, fichiers joueurs).
+- Lightning Beams (Roblox ; npm `@rbxts/lightning-beams` 1.1.0-ts.2, LICENSE MIT vérifiée le 05/12/2026, (c) 2020 Samy) : PORTÉ dans `sh_noyau.lua` (éclairs v3), licence dans `outils/vfx/sources/`.
+- Kenney Particle Pack (License.txt CC0 1.0 vérifiée le 05/12/2026, copie GitHub subsoap/kenney_particle_pack_defold ; kenney.nl bloqué par le proxy) : spark_07 et trace_01 UTILISÉS en voie A (pixels embarqués par `sources/extraire_kenney.py`). spark_05/06 = autres éclairs.
 - REEBOO Stylized VFX Free (github.com/REEBO0/reeboo-stylized-vfx-free, MIT annoncée) : textures et minutage.
 - RbxCameraShaker (Sleitnick, MIT annoncée) : tremblement de caméra (attention CalcView de l'addon 3e personne d'EVO).
 - vfez-godot (MIT annoncée) : formules de dissolve et de contour.

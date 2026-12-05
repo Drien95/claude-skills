@@ -2,7 +2,7 @@
 -- Données pures : le jeu (cl_vfx_evo.lua) et l'aperçu (vfx.py apercu) lisent ce même fichier. Une version = un numéro.
 return {
   nom = "eveil",
-  version = 2,
+  version = 3,
   temps = { anticipation = 0.5, explosion = 0.2, fin = 1.0, tenueDefaut = 8 },
   couleurs = {                                   -- couleur du sort (défaut rouge) ; aussi « r g b » en commande
     rouge = { 255, 40, 36 }, violet = { 170, 70, 255 }, bleu = { 60, 140, 255 },
@@ -29,16 +29,17 @@ return {
     lumiere = { 0.35, 0.25, 0.9 },
   },
   debris = { nombre = 30, partEclats = 0.4, vie = 1.4, rayon = 85, montee = 240, tours = 0.6, tailleMin = 2, tailleMax = 5 },
-  eclairs = {                                    -- v2 : nets, épais, ramifiés, brefs et secs (v1 « cheap » : fins, flous, scintillement continu)
-    canaux = 3, cycle = 0.42, vie = 0.11,        -- chaque canal frappe une fois par cycle, 0,11 s, puis se tait
-    salve = { nombre = 5, vie = 0.16, rayon = 220 },   -- coup groupé à l'explosion, vers le sol
-    rayon = 150, hauteur = 240, profondeur = 4, zigzag = 0.22,   -- 17 points, zigzag net
-    branches = 2, longueurBranche = { 0.3, 0.55 }, largeurBranche = 0.55,
-    pointe = 0.3, eclat = 1.35,                  -- largeur à la pointe ; sur-largeur du premier instant (flash)
-    lueur = { largeur = 34, alpha = 0.4 },      -- additif, large et doux
-    bord = { largeur = 10, teinte = 0.4 },       -- liseré sombre fin (lisible sur sable clair)
-    bande = { largeur = 8 },                     -- couleur du sort, opaque, fine autour du cœur
-    coeur = { largeur = 5 },                     -- blanc pur, opaque : il domine (sinon « rubans rayés »)
+  eclairs = {                                    -- v3 : forme Lightning Beams (MIT) + textures Kenney (CC0), calée sur les captures EVO V2
+    canaux = 4, cycle = 0.36, vie = 0.14,        -- chaque canal frappe une fois par cycle, puis se tait
+    salve = { nombre = 6, vie = 0.2 },           -- coup groupé à l'explosion
+    pied = { 30, 65 }, tete = { 300, 460 }, ecart = { 35, 95 },   -- éclairs VERTICAUX le long du pilier : départ près du sol, rayon, hauteur
+    points = 30, amplitude = 0.075, frequence = 1.3, vitesseAnim = 7, epaisseurMin = 0.3,   -- réglages Lightning Beams
+    arrivee = 0.04, fondu = 0.2,                 -- l'éclair part du sol et atteint le haut en 0,04 s
+    branches = 3, longueurBranche = { 0.15, 0.35 }, largeurBranche = 0.6,
+    eclat = 1.3,                                 -- sur-largeur du premier instant (flash)
+    lueur = { largeur = 46, alpha = 0.45 },      -- additif, profil Kenney trace_01
+    coeur = { largeur = 3.2 },                   -- blanc pur opaque, fin
+    bande = { largeur = 24, repet = 110, blanc = 130, teinte = 0.5 },   -- additif, éclair fin Kenney spark_07 rosé (couleur × teinte + blanc)
   },
   onde = { rayonMax = 260, duree = 0.6, epaisseur = 26, fissures = 9, longueurFissure = 120 },
   budget = { ms = 1.0, dessins = 40, distance = 4000 },

@@ -98,6 +98,21 @@ def textures(L, N, rec, coul):
     return pilier, lueur
 
 
+def textures_eclair(L):
+    """Textures d'éclair Kenney (CC0) embarquées dans sh_tex_eclair.lua, décodées comme dans le jeu."""
+    from PIL import Image
+    T = en_python(L.execute('return dofile("%s")' % chemin_lua(LUA / "vfx_evo" / "sh_tex_eclair.lua")))
+    b, l = T["bande"], T["lueur"]
+    gb = bytes(int(b["px"][2 * k:2 * k + 2], 16) for k in range(b["L"] * b["H"]))
+    bande = Image.frombytes("L", (b["L"], b["H"]), gb).convert("RGBA")
+    gl = [int(l["px"][2 * k:2 * k + 2], 16) for k in range(l["L"])]
+    lueur = Image.new("L", (8, l["L"]))
+    for y, g in enumerate(gl):
+        for x in range(8):
+            lueur.putpixel((x, y), g)
+    return bande, lueur.convert("RGBA")
+
+
 def cmd_texture(a):
     L = runtime()
     N, rec = charger_noyau(L)
@@ -140,7 +155,7 @@ def donnees_apercu(coul_nom="rouge", tenue=3.0, graine=1234, ips=30):
             "o": [S["onde"]["rayon"], S["onde"]["alpha"]], "f": [S["fissures"]["alpha"], S["fissures"]["echelle"]],
             "r": [[q[k] for k in ("x", "y", "z", "ax", "ay", "az", "angle", "echelle", "forme")] for q in S["roches"]],
             "d": [[q["x"], q["y"], q["z"], q["taille"], q["alpha"], 1 if q["eclat"] else 0, q["angle"], q["forme"]] for q in S["debris"]],
-            "e": [[b["alpha"], b["pts"], b["l"]] for b in (S["eclairs"] or [])],
+            "e": [[b["alpha"], b["pts"], b["l"], b.get("u0", 0)] for b in (S["eclairs"] or [])],
         })
         i += 1
     formes = {}
@@ -149,10 +164,12 @@ def donnees_apercu(coul_nom="rouge", tenue=3.0, graine=1234, ips=30):
     for k in range(1, int(rec["debris"]["nombre"]) + 1):
         formes[100 + k] = en_python(N.roche(graine * 101 + 100 + k, True))
     pilier, lueur = textures(L, N, rec, coul)
+    eb, el = textures_eclair(L)
     return {
         "recette": en_python(rec), "couleur": coul, "graine": graine, "ips": ips, "tFin": tFin, "duree": total,
         "images": arrondir(images), "formes": arrondir(formes, 4), "fissures": arrondir(en_python(N.fissures(rec, graine))),
         "texPilier": png_b64(pilier), "texLueur": png_b64(lueur),
+        "texEclairBande": png_b64(eb), "texEclairLueur": png_b64(el),
         "instants": {"anticipation": round(T["anticipation"] * 0.7, 2), "explosion": round(T["anticipation"] + T["explosion"] * 0.6, 2),
                      "tenue": round(T["anticipation"] + T["explosion"] + min(1.5, tenue / 2), 2),
                      # premier instant de la tenue où un coup d'éclair isolé est visible (éclairs brefs : sinon la planche les rate)
