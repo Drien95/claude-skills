@@ -13,3 +13,5 @@
 - Maillages construits une fois, animés par matrice.
 - Lots de maillage ≤ 4 000 quads (limite 32 768 indices).
 - Fiche détaillée : `09-technical-art.md`.
+- **Mesure sans plafond** (04/12/2026) : `fps_max 0`, Lua ms et temps GPU, après chaque ajout (trou noir d'Iker : 57 → 48 → 42 i/s ajout après ajout, 55 après une passe dédiée). Méthode au banc : skill `banc-gmod`.
+- **Budget de ms par effet** fixé au cahier (`build-evo/modeles/cahier-des-charges.md`, 3 bis) ; un effet qui le dépasse est optimisé avant d'en ajouter un autre.

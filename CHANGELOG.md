@@ -4,6 +4,18 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
+
+## [builds-evo 0.3.14] - 2026-12-05
+
+- Les 6 règles du loup, du domaine et des effets (nuit du 03-04/12/2026, validées par Adrien le 05/12/2026) :
+  1. Nouveau skill `modele-3d` : cible validée avant la v1 (réf maîtresse, style, proportions, budget de triangles ; modèle `modeles/cible-modele.md`), silhouette entière d'abord, détail section par section, vues imposées, autocritique /10. Nouveau contrôle `outils/modele3d/controle_modele.py` (bpy) : budget, faces qui se traversent (BVH), normales incohérentes ou retournées, morceaux détachés, arêtes ouvertes ; tests `tests/test_modele3d.py` (analyse sautée sans bpy).
+  2. Cahier des charges : ligne 3 bis, budget de triangles par modèle et LOD, millisecondes par effet.
+  3. `effets-scene-lua` : net dès le départ ; recenser tout ce qui est dessiné (et soleil, ciel de la map) avant un effet global, effet continué au-delà de la zone ; vitesse et son jugés en mouvement, au casque par Adrien.
+  4. `pieges-lua.md` : HUD et arme effacés par `RenderScene` qui renvoie true ; sens des triangles (culling) ; lointain derrière la caméra.
+  5. `banc-gmod` et `performance.md` : mesure sans le plafond de 60 i/s (`fps_max 0`), Lua ms et temps GPU, après chaque ajout ; budget de ms par effet.
+  6. `build-evo` et `cahier` : relire la demande mot à mot et la reformuler en une ligne avant de coder ; message répété = tout relire.
+
 ## [builds-evo 0.3.13] - 2026-12-05
 
 - Leçons du build Iker (03/12/2026) : `effets-scene-lua/references/pieges-lua.md`, 7 lignes (limite IMesh, volumes fermés, morceaux détachés, fentes, modules traversés, arbres dans les murs, effet de bord de boîte).

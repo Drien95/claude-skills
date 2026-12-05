@@ -22,6 +22,7 @@
 | `controle_fiche.py` | Contrôle gratuit d'une fiche DA : `python controle_fiche.py fiche-da.md`. Champs remplis, palette en hex (3 couleurs), 3 mots-images, 3 indices. Code 1 si incomplète. |
 | `controle_sequence.py` | Contrôle gratuit d'une séquence (JSON de la maquette) : `python controle_sequence.py sequence.json`. Un seul effet primaire à la fois, anticipation, silence avant le sommet, une nouveauté par palier, crescendo, ponctuels de 8 à 30 s. Format dans l'en-tête du script. |
 | `rapport_perf.py` | Rapport de profilage lisible : `python rapport_perf.py mesures.json` (une mesure par version : posés, ms du script, dessins, fps, lumières dynamiques, quads). Alertes avec la correction. La sonde client qui écrit ce JSON reste à brancher. |
+| `modele3d/controle_modele.py` | Contrôle d'un modèle 3D à chaque version, avant de le montrer (skill `modele-3d`) : `python modele3d/controle_modele.py modele.blend|.glb|.obj|.fbx --cible cible.json [--json]`. Erreurs (code 1) : budget de triangles total ou par objet, objets qui se traversent (BVH, hors `contacts_permis`), normales incohérentes ou retournées, arêtes à plus de deux faces, morceaux détachés et arêtes ouvertes si la cible l'exige. Demande `bpy` (`pip install bpy`). |
 | `decor/decor.py` | Générateur de décor par grappes de 3 : `python decor/decor.py params.json`. Graine, couloir du chemin libre, inclinaison 2 à 8°, budget de posés en limite dure, 6 variantes et une planche vue de dessus ; écrit des `scene.json` pour `dunes/encode.py` et `controle_auto.py`. |
 
 ## Variables d'environnement
