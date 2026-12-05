@@ -32,3 +32,4 @@ Tout ce qui n'est pas un prop se fait ici : flammes, gaz, fumée, brume, lumièr
 | Assembler la scène, boîte relative, addon serveur, livraison | `references/assemblage-livraison.md` |
 | Mesurer et optimiser (~30 joueurs) | `references/performance.md`, `references/09-technical-art.md` |
 | Principes VFX et 12 principes de l'animation | `references/06-vfx.md` |
+| Sort ou effet façon anime (aura, contour, cailloux manga, éclairs) | skill `vfx-evo` (lib vfx_evo + outils) |

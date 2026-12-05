@@ -32,6 +32,18 @@ COPIE_BANC = Path(__file__).resolve().parents[1] / "banc" / "banc.py"
 
 V2 = {"type": "number"}
 OUTILS = [
+    ("vfx_controler",
+     "VFX façon anime (lib Lua vfx_evo) : contrôle à blanc SANS GMod, 6 scénarios dans un faux GMod (erreurs Lua, dessins par image, "
+     "triangles, hooks débranchés à la fin) + règles interdites. À lancer après chaque modification de outils/vfx/lua.", {}),
+    ("vfx_apercu",
+     "Aperçu three.js du sort Éveil calculé par le noyau Lua du jeu, puis planche JPG (5 instants x 3 vues). Renvoie les chemins.",
+     {"dossier": {"type": "string", "description": "dossier de sortie"}, "couleur": {"type": "string", "description": "rouge, violet... ou « r g b »"},
+      "graine": {"type": "integer"}}),
+    ("vfx_formes",
+     "Générateur de formes VFX partagé avec le jeu (sh_formes.lua) : roche, eclat, dalle, anneau (à pics), lame, plaques (sol fracturé Voronoï). "
+     "Écrit un OBJ et renvoie le bilan (sommets, triangles, arêtes incohérentes, volume signé ; mal_orientees doit valoir 0).",
+     {"sorte": {"type": "string"}, "sortie": {"type": "string", "description": "chemin .obj"}, "graine": {"type": "integer"},
+      "options": {"type": "object", "description": "largeur, hauteur, pointe [min,max], nombre, rayon, longueur, epaisseur, courbe"}}),
     ("banc_etat", "État du banc : GMod ouvert ou non, partie solo du banc (carte, mode), dernière tâche. Ne lance rien.", {}),
     ("banc_tester",
      "Colle un dupe dans le GMod du banc et prend les vues (jamais de focus volé). Renvoie le résumé (entités créées, manquantes, "
@@ -600,7 +612,29 @@ def passe(a):
                      + ["planche : " + i for i in images] + ["temps : " + ", ".join(temps)])
 
 
-ACTIONS = {"banc_passe": passe, "banc_etat": etat, "banc_tester": tester, "banc_nettoyer": nettoyer, "banc_planche": planche, "banc_montrer": montrer, "da_mesurer": da_mesurer, "da_fiche": da_fiche, "sequence_controler": sequence_controler, "perf_rapport": perf_rapport, "grille_auto": grille_auto, "palette_extraire": palette_extraire, "color_script": color_script, "maquette_faire": maquette_faire, "maquette_passe": maquette_passe, "da_calibrer": da_calibrer, "da_ressemblance": da_ressemblance}
+
+def vfx_controler(_):
+    return _lancer_outil("vfx/vfx", ["controler"], delai=300)
+
+
+def vfx_apercu(a):
+    d = Path(a.get("dossier") or ".")
+    d.mkdir(parents=True, exist_ok=True)
+    html = d / "apercu.html"
+    sortie = [_lancer_outil("vfx/vfx", ["apercu", "--couleur", a.get("couleur", "rouge"), "--graine", str(a.get("graine", 1234)),
+                                       "--sortie", str(html)], delai=300)]
+    sortie.append(_lancer_outil("vfx/vfx", ["planche", str(html), "--sortie", str(d)], delai=300))
+    return "\n".join(sortie)
+
+
+def vfx_formes(a):
+    args = ["formes", a["sorte"], "--sortie", a.get("sortie") or "forme.obj", "--graine", str(a.get("graine", 1))]
+    for k, v in (a.get("options") or {}).items():
+        args += ["--" + k] + ([str(x) for x in v] if isinstance(v, list) else [str(v)])
+    return _lancer_outil("vfx/vfx", args)
+
+
+ACTIONS = {"banc_passe": passe, "banc_etat": etat, "banc_tester": tester, "banc_nettoyer": nettoyer, "banc_planche": planche, "banc_montrer": montrer, "da_mesurer": da_mesurer, "da_fiche": da_fiche, "sequence_controler": sequence_controler, "perf_rapport": perf_rapport, "grille_auto": grille_auto, "palette_extraire": palette_extraire, "color_script": color_script, "maquette_faire": maquette_faire, "maquette_passe": maquette_passe, "da_calibrer": da_calibrer, "da_ressemblance": da_ressemblance, "vfx_controler": vfx_controler, "vfx_apercu": vfx_apercu, "vfx_formes": vfx_formes}
 
 
 def repondre(i, res=None, err=None):

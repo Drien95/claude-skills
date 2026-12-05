@@ -34,7 +34,13 @@ class Protocole(unittest.TestCase):
                         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         self.assertEqual(reps[0]["result"]["serverInfo"]["name"], "banc")
         noms = {t["name"] for t in reps[1]["result"]["tools"]}
-        self.assertEqual(noms, {"banc_etat", "banc_tester", "banc_nettoyer", "banc_planche", "banc_montrer", "banc_passe", "da_mesurer", "da_fiche", "sequence_controler", "perf_rapport", "grille_auto", "palette_extraire", "color_script", "maquette_faire", "maquette_passe", "da_calibrer", "da_ressemblance"})
+        self.assertEqual(noms, {"banc_etat", "banc_tester", "banc_nettoyer", "banc_planche", "banc_montrer", "banc_passe", "da_mesurer", "da_fiche", "sequence_controler", "perf_rapport", "grille_auto", "palette_extraire", "color_script", "maquette_faire", "maquette_passe", "da_calibrer", "da_ressemblance", "vfx_controler", "vfx_apercu", "vfx_formes"})
+
+    def test_vfx_formes_par_le_mcp(self):
+        with tempfile.TemporaryDirectory() as d:
+            texte, err = appel("vfx_formes", {"sorte": "dalle", "sortie": str(Path(d) / "d.obj"), "options": {"pointe": [0.4, 0.6]}})
+            self.assertFalse(err, texte)
+            self.assertIn('"aretes_incoherentes": 0', texte)
 
 
 class Regles(unittest.TestCase):
