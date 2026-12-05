@@ -4,7 +4,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+## [builds-evo 0.3.13] - 2026-12-05
+
 - Leçons du build Iker (03/12/2026) : `effets-scene-lua/references/pieges-lua.md`, 7 lignes (limite IMesh, volumes fermés, morceaux détachés, fentes, modules traversés, arbres dans les murs, effet de bord de boîte).
+- Leçons « écho de la meute » (05/12/2026) : 7 lignes dans `effets-scene-lua/references/pieges-lua.md` (loups, sol dessiné, trou au pochoir, modèles clients, DA manga).
+- Regroupement des PR 43 à 46 (05/12/2026) : version montée pour que les fils rechargent les leçons.
 
 ## [builds-evo 0.3.12] - 2026-12-05
 

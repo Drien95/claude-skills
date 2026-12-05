@@ -68,3 +68,10 @@
 | Blocs clairs qui dépassent des parois comme des débris (Iker v32, 03/12/2026) | modules rapportés traversés par la paroi sculptée ensuite | le relief rocheux se taille dans la surface soudée ; retirer des modules sans le remplacer rend la paroi uniforme (Adrien) |
 | Arbres dans les murs (Iker v33, 03/12/2026) | placement sans tenir compte de la portée des branches | tester le relief sur tout le rayon de la couronne avant de poser |
 | Tempête de bord de boîte ressentie au centre (Iker v30, 03/12/2026) | anticipation par vitesse et accélération sans plafond ; on vole plus vite qu'en noclip | effet « vraiment au bord » (400 u, 900 au plus lancé), demi-tour au dernier moment seulement, toujours coupable en console |
+| Loups qui avancent en crabe (Iker, écho de la meute, 05/12/2026) | studiomdl tourne le SMD de 90° | `$origin 0 0 0 -90` avant corps et séquences ; vérifier la position de l’os de tête en jeu |
+| Pattes qui glissent, cadence fausse (écho de la meute, 05/12/2026) | client qui re-simule puis corrige ; phase liée à la simulation | interpoler les photos du serveur ; la phase avance de la distance affichée divisée par la foulée |
+| Loups et cercles enfoncés dans le sol (05/12/2026) | collisions et traces ne voient pas le relief dessiné par script | cuire le sol depuis les maillages affichés |
+| Trou au sol invisible (choix d’Iker, 05/12/2026) | relief dessiné après la passe opaque | portail au pochoir en PostDrawTranslucentRenderables : marquer, `ClearBuffersObeyStencil` avec profondeur, dessiner le puits |
+| Modèle « à plusieurs têtes » (05/12/2026) | ClientsideModel orphelins après rechargement à chaud, matériaux translucides sans profondeur | retirer les anciens au chargement ; `RenderOverride` avec `OverrideDepthEnable` |
+| Aura, puis flammes, jugées « cheap » à côté du loup (05/12/2026) | effet additif flou, puis polygones simples | égaler le détail du personnage : atlas PNG peint en boucle (encrage, filaments, trame), nouveau nom à chaque version |
+| Rochers dans la DA manga, aimés d’Adrien (05/12/2026) | recette | icosaèdre subdivisé bousculé, 4 tons par facette, coque noire inversée, blocs et éclats mêlés |
