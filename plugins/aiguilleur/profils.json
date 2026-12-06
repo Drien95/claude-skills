@@ -1,0 +1,239 @@
+{
+  "racines": [
+    "C:\\Project"
+  ],
+  "socle": [
+    "security-guidance@claude-plugins-official",
+    "code-review@claude-plugins-official",
+    "claude-md-management@claude-plugins-official",
+    "aiguilleur@drien95"
+  ],
+  "reglages_communs": {
+    "effortLevel": "high"
+  },
+  "a_installer": [
+    "econome@drien95"
+  ],
+  "profils": {
+    "gmod": {
+      "plugins": [
+        "builds-evo@drien95",
+        "lua-lsp@claude-plugins-official",
+        "econome@drien95"
+      ],
+      "mcp": [],
+      "reglages": {
+        "env": {
+          "AGENTS_MAX": "3"
+        }
+      }
+    },
+    "assets": {
+      "plugins": [],
+      "mcp": [
+        "atelier",
+        "blender",
+        "vroid"
+      ]
+    },
+    "blender": {
+      "plugins": [],
+      "mcp": [
+        "blender"
+      ]
+    },
+    "optimus": {
+      "plugins": [
+        "optimus@drien95",
+        "econome@drien95"
+      ],
+      "mcp": []
+    },
+    "lua": {
+      "plugins": [
+        "lua-lsp@claude-plugins-official"
+      ],
+      "mcp": []
+    },
+    "cpp": {
+      "plugins": [
+        "clangd-lsp@claude-plugins-official"
+      ],
+      "mcp": []
+    },
+    "web": {
+      "plugins": [
+        "frontend-design@claude-plugins-official",
+        "playground@claude-plugins-official"
+      ],
+      "mcp": [
+        "open-design"
+      ]
+    },
+    "dev": {
+      "plugins": [
+        "superpowers@claude-plugins-official",
+        "feature-dev@claude-plugins-official",
+        "pr-review-toolkit@claude-plugins-official"
+      ],
+      "mcp": []
+    },
+    "plugins-claude": {
+      "plugins": [
+        "skill-creator@claude-plugins-official",
+        "claude-code-setup@claude-plugins-official"
+      ],
+      "mcp": []
+    }
+  },
+  "dossiers": {
+    "RECHERCHE_GMOD": [
+      "gmod"
+    ],
+    "RECHERCHE_GMOD_bench": [
+      "gmod"
+    ],
+    "RECHERCHE_GMOD_ergo": [
+      "gmod"
+    ],
+    "RECHERCHE_GMOD_panel": [
+      "gmod"
+    ],
+    "evo-bleachrp-equilibrage": [
+      "gmod"
+    ],
+    "banc-code-mode": [
+      "gmod"
+    ],
+    "Adler_lore": [
+      "gmod"
+    ],
+    "creations-evo": [
+      "gmod",
+      "assets"
+    ],
+    "creations-evo-varen": [
+      "gmod",
+      "assets"
+    ],
+    "banque-assets-evo": [
+      "gmod",
+      "assets"
+    ],
+    "SaintSeiya_GMod": [
+      "gmod",
+      "assets"
+    ],
+    "OPTIMUS": [
+      "optimus"
+    ],
+    "trame-mj": [
+      "optimus"
+    ],
+    "claude-skills-journal-varen": [
+      "optimus"
+    ],
+    "claude-skills": [
+      "plugins-claude",
+      "dev"
+    ],
+    "aether_web": [
+      "web"
+    ],
+    "portfolio": [
+      "web"
+    ],
+    "PROJECT_KITSU": [
+      "web"
+    ],
+    "Genius": [
+      "web"
+    ],
+    "Genius_flat": [
+      "web"
+    ],
+    "Discord_bot": [
+      "web"
+    ],
+    "finqub": [
+      "web",
+      "dev"
+    ],
+    "finqub_v2": [
+      "web",
+      "dev"
+    ],
+    "SIEM_PROJECT": [
+      "dev"
+    ],
+    "C_learning": [
+      "cpp"
+    ],
+    "garrysmod_common": [
+      "cpp",
+      "lua"
+    ],
+    "gm_8bit": [
+      "cpp",
+      "lua"
+    ],
+    "nanos_world": [
+      "lua",
+      "blender"
+    ]
+  },
+  "detection": [
+    {
+      "si": [
+        "CMakeLists.txt",
+        "*.cpp",
+        "*.hpp",
+        "*.c"
+      ],
+      "profils": [
+        "cpp"
+      ]
+    },
+    {
+      "si": [
+        "*.lua"
+      ],
+      "profils": [
+        "lua"
+      ]
+    },
+    {
+      "si": [
+        "package.json"
+      ],
+      "profils": [
+        "web"
+      ]
+    }
+  ],
+  "catalogue": {
+    "econome@drien95": "gardes anti-gaspillage : sorties Bash résumées, gros fichiers par plage, contexte surveillé",
+    "builds-evo@drien95": "builds GMod EVO : méthode, props, effets Lua, banc de test",
+    "optimus@drien95": "coffre OPTIMUS : passation de fin de fil, suivis de joueurs MJ",
+    "lua-lsp@claude-plugins-official": "diagnostics Lua (erreurs, symboles)",
+    "clangd-lsp@claude-plugins-official": "diagnostics C et C++",
+    "frontend-design@claude-plugins-official": "interfaces web soignées",
+    "playground@claude-plugins-official": "prototypes HTML interactifs",
+    "superpowers@claude-plugins-official": "méthodes de travail : brainstorm, plan, TDD, débogage",
+    "feature-dev@claude-plugins-official": "développement d'une fonctionnalité guidé par agents",
+    "pr-review-toolkit@claude-plugins-official": "revue de PR spécialisée",
+    "skill-creator@claude-plugins-official": "créer et tester des skills",
+    "claude-code-setup@claude-plugins-official": "conseils de configuration Claude Code",
+    "context7@claude-plugins-official": "documentation à jour des bibliothèques (demande une connexion)",
+    "figma@claude-plugins-official": "maquettes Figma (demande une connexion)",
+    "gitlab@claude-plugins-official": "GitLab (demande une connexion)",
+    "explanatory-output-style@claude-plugins-official": "réponses pédagogiques (alourdit chaque réponse)",
+    "blast-radius@claude-code-playground-mods": "mod blast-radius",
+    "filetree@claude-code-filetree": "arborescence de fichiers",
+    "savvy-progress@claude-kit": "suivi de progression",
+    "mcp:atelier": "Atelier (AtelierConsole)",
+    "mcp:blender": "Blender",
+    "mcp:vroid": "VRoid",
+    "mcp:open-design": "Open Design"
+  }
+}

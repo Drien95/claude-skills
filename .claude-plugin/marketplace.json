@@ -10,7 +10,7 @@
       "name": "builds-evo",
       "source": "./plugins/builds-evo",
       "description": "Builds GMod pour EVO : méthode, composition, props, effets Lua, mise en scène, banc de test ; hooks des interdits du banc et des scripts.",
-      "version": "0.3.14",
+      "version": "0.3.15",
       "category": "productivity",
       "keywords": ["gmod", "evo", "advdupe2", "lua", "build"]
     },
@@ -25,10 +25,18 @@
     {
       "name": "econome",
       "source": "./plugins/econome",
-      "description": "Gardes anti-gaspillage de jetons pour tout projet : sorties Bash longues résumées, gros fichiers lus par plage, changement de modèle et contexte surveillés, sous-agents chers refusés. Activé par environnement.",
+      "description": "Gardes anti-gaspillage de jetons pour tout projet : sorties Bash longues résumées, gros fichiers lus par plage, changement de modèle et contexte surveillés, sous-agents chers refusés. Activé par profil de projet (aiguilleur : GMod, OPTIMUS).",
       "version": "0.1.1",
       "category": "productivity",
       "keywords": ["tokens", "economie", "hooks", "contexte"]
+    },
+    {
+      "name": "aiguilleur",
+      "source": "./plugins/aiguilleur",
+      "description": "Profil d'outils, de modèle et d'effort par projet, posé sans modèle ; outils à la demande ; effort fort pour un tour ; relecteur.",
+      "version": "0.1.0",
+      "category": "productivity",
+      "keywords": ["outils", "profils", "modele", "effort"]
     }
   ]
 }

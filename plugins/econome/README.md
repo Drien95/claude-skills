@@ -1,7 +1,7 @@
 # econome : gardes anti-gaspillage de jetons
 
 Repris de l'outillage du projet GMod (`outils\claude\`, recherche R002, validé le 01/12/2026), rendu générique.
-Activé **par environnement** (OPTIMUS, gros projets), pas dans le Claude par défaut (décision d'Adrien, 01/12/2026).
+Activé **par profil de projet** : l'aiguilleur l'allume dans les dossiers GMod et OPTIMUS, pas ailleurs (décision d'Adrien du 01/12/2026, mise en œuvre par profils le 06/12/2026).
 
 | Garde | Événement | Effet | Réglage (variable d'environnement) |
 |---|---|---|---|

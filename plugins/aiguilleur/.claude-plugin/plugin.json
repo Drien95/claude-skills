@@ -1,0 +1,9 @@
+{
+  "name": "aiguilleur",
+  "version": "0.1.0",
+  "engines": { "claude-code": ">=2.1.323" },
+  "description": "Choisit les outils, le modèle et l'effort sans modèle : profil d'outils posé par dossier à la première ouverture (plugins, réglages, serveurs MCP proposés), skill outils pour en ouvrir d'autres à la demande, skill fort (effort xhigh pour un tour), agent relecteur, rappel quand le conseiller Opus reste actif. Zéro jeton hors usage.",
+  "author": { "name": "Adrien", "url": "https://github.com/Drien95" },
+  "repository": "https://github.com/Drien95/claude-skills",
+  "keywords": ["outils", "profils", "modele", "effort", "economie"]
+}

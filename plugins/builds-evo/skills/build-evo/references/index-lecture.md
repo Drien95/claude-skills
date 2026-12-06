@@ -1,11 +1,13 @@
 # Quand lire quoi (chargement à la demande)
 
-Seuls `SKILL.md` et les règles de `economie.md` se lisent toujours. Une fiche se lit **à l'étape qui la demande**, par extrait quand elle dépasse 5 Ko : `grep -n '^#' <fiche>` puis `Read` avec `offset`/`limit` sur la section voulue. Une grosse lecture dont on ne veut qu'un résumé : agent `lecteur` (petit contexte, rend des citations).
+Seuls `SKILL.md` et les règles de `economie.md` se lisent toujours. Une fiche se lit **à l'étape qui la demande** et **par section** : `grep -n '^## ' <fiche>` puis `Read` avec `offset`/`limit` sur la section nommée ci-dessous. Une fiche de recherche (01 à 21) : section « Application GMod / EVO » seulement, le reste sur une question précise. Une grosse lecture dont on ne veut qu'un résumé : agent `lecteur` (petit contexte, rend des citations).
+
+Mesuré le 06/12/2026 (fiche DA, 12 essais Opus) : sections nommées contre fichiers entiers, environ 20 % de conso en moins à qualité égale (contrôle de la fiche réussi dans les deux cas).
 
 | Étape | Lire (dans cet ordre) | Taille | À ne pas lire à cette étape |
 |---|---|---|---|
 | 0 cahier | `cahier` | 2 Ko | tout le reste |
-| 1 fiche DA (+ lieu vaste) | `da`, `composition-scene` + `02-direction-artistique`, `10-couleur` ; lieu vaste : `level-design-lieu` | 3+5+4+4 Ko | 03, 11 à 13, 17 (sauf besoin précis) |
+| 1 fiche DA (+ lieu vaste) | `da` ; `composition-scene` sections « Les 5 pratiques prioritaires » et « Règles propres à EVO et à Adrien » ; `02-direction-artistique` et `10-couleur` section « Application GMod / EVO » ; lieu vaste : `level-design-lieu` | 3+1+1+1 Ko | 03, 11 à 13, 17 (sauf besoin précis) |
 | 2 vues, 5 courbe | `mise-en-scene` + `14-rythme-pacing` | 3+4 Ko | 08 (son) tant qu'on n'écrit pas le son |
 | 3 budget, 9 props | `pieces-props` + `regles-dupe-evo`, `catalogue-evo` | 4+5+4 Ko | 04, 16, 20 (voir ci-dessous) |
 | 7 maquette | `da` (outils `maquette_passe`) ; `etapes-production` | 3+3 Ko | fiches de recherche |
