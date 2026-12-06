@@ -6,6 +6,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [econome 0.1.1] - 2026-12-06
+
+- Coupe-sorties, dossier courant : Claude Code lance `eval <commande> && pwd -P` pour retenir le dossier ; le `exit` final de l'emballage sautait ce `pwd`, donc avec econome actif un `cd` n'était jamais retenu (toutes les commandes). Fin par `( exit $__rc )` : même code de retour, dossier retenu.
+- Coupe-sorties, sortie perdue : le résumé s'affiche aussi quand la commande sort par `exit` ou `set -e` (avant : sortie vide, seul le code de retour). Un trap EXIT posé par la commande est gardé.
+- Résumé : début et fin bornés aussi en caractères, lignes coupées à 400 caractères (avant : un fichier de 80 lignes longues ou un JSON minifié passait en entier) ; fins de ligne CRLF gardées telles quelles.
+- Vérifié par un banc différentiel (35 commandes, lancées comme Claude Code : sortie, code de retour, dossier retenu) : aucun écart avec l'exécution sans hook hors résumé. Tests `test_exit_et_set_e_gardent_le_resume`, `test_comme_claude_code_cwd_trap_crlf`, `test_lignes_longues_coupees` (échouent sur 0.1.0).
+
 ## [builds-evo 0.3.14] - 2026-12-05
 
 - Les 6 règles du loup, du domaine et des effets (nuit du 03-04/12/2026, validées par Adrien le 05/12/2026) :

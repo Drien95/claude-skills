@@ -1,6 +1,7 @@
 """Tests du plugin econome (coupe-sorties, gardes de lecture, d'agents, de modèle et de contexte)."""
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -72,6 +73,45 @@ class CoupeSorties(Base):
         self.assertLess(len(out), 6000)
         self.assertIn("Sortie complète", out)
         self.assertIn("Traceback boom", out)
+
+    @unittest.skipUnless(BASH, "bash de Git absent")
+    def test_exit_et_set_e_gardent_le_resume(self):
+        for cmd, code in (("seq 1 3000; exit 3", 3), ("set -e; seq 1 3000; false; echo apres", 1)):
+            _, s, _ = lancer("coupe_sorties.py", {"tool_name": "Bash", "tool_input": {"command": cmd}}, **self.env)
+            r = subprocess.run([BASH, "-c", s["updatedInput"]["command"]], capture_output=True, timeout=30)
+            self.assertEqual(r.returncode, code, cmd)
+            out = r.stdout.decode("utf-8")
+            self.assertIn("Sortie complète", out, cmd)
+            self.assertIn("3000", out, cmd)
+
+    @unittest.skipUnless(BASH, "bash de Git absent")
+    def test_comme_claude_code_cwd_trap_crlf(self):
+        """Claude Code lance `eval <commande> && pwd -P >| <fichier>` : le cd doit être retenu,
+        le trap EXIT de la commande gardé, et une sortie courte rendue à l'identique."""
+        cwd = self.tmp / "cwd.txt"
+        (self.tmp / "sous").mkdir()
+        for cmd, attendu_cwd in (("cd sous", "sous"), ("seq 1 3000; cd sous", "sous"), ("ls", None)):
+            _, s, _ = lancer("coupe_sorties.py", {"tool_name": "Bash", "tool_input": {"command": cmd}}, **self.env)
+            script = "eval %s && pwd -P >| %s" % (shlex.quote(s["updatedInput"]["command"]), shlex.quote(cwd.as_posix()))
+            r = subprocess.run([BASH, "-c", script], cwd=self.tmp, capture_output=True, timeout=30)
+            self.assertEqual(r.returncode, 0, cmd)
+            self.assertTrue(cwd.exists(), "dossier courant non retenu : " + cmd)
+            if attendu_cwd:
+                self.assertEqual(Path(cwd.read_text().strip()).name, attendu_cwd, cmd)
+            cwd.unlink()
+        for cmd, attendu in (("trap 'echo fin-utilisateur' EXIT; echo corps", "corps\nfin-utilisateur\n"),
+                             ("printf 'a\\r\\nb\\r\\n'", "a\r\nb\r\n")):
+            _, s, _ = lancer("coupe_sorties.py", {"tool_name": "Bash", "tool_input": {"command": cmd}}, **self.env)
+            r = subprocess.run([BASH, "-c", s["updatedInput"]["command"]], capture_output=True, timeout=30)
+            self.assertEqual(r.stdout.decode("utf-8"), attendu, cmd)
+
+    def test_lignes_longues_coupees(self):
+        sys.path.insert(0, str(HOOKS))
+        from resume_sortie import resumer
+        for texte in ('{"a":"' + "x" * 100000 + '"}', "\n".join("y" * 800 for _ in range(80))):
+            out = resumer(texte, "f")
+            self.assertLess(len(out), 7000)
+            self.assertIn("Sortie complète", out)
 
 
 class Lecture(Base):
