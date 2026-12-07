@@ -18,6 +18,11 @@ Code de référence : `sites/varen-liberacion/effets/` (`varen_solide.lua` = fab
   création), retirées par `CallOnRemove`. Aucun hook périodique côté serveur.
 - **Conséquence : un addon serveur est obligatoire.** Un script client seul ne rend rien solide. Le dire au cahier.
 
+## Règle d'abord : la collision est ce qu'on voit (Adrien, 05/12 et 06/12/2026)
+- Vu : Iker, 43 % du sol solide s'écartait du sol dessiné ; des semaines de reprises. Cause : collision faite à part, après coup.
+- Règle : dès la greybox, **un seul générateur** sort le maillage dessiné ET les coques ; aucune collision à la main, aucun écart toléré (même pas la marge de pente ci-dessous si le contrôle la voit).
+- Contrôle : exporter les deux maillages (OBJ ou JSON, Z en haut) puis `python outils/controle_collision.py visible.obj collision.obj` : refuse s'il reste un point où l'on flotte, s'enfonce, ou marche sur du vide visible. À chaque version, avant le banc.
+
 ## Découper en coques
 - Triangles de la surface extrudés vers le bas jusque sous le sol (fond à -24) : convexes par construction.
 - Deux triangles presque coplanaires (écart au plan < 2,5 u) = **une** coque à 8 sommets.

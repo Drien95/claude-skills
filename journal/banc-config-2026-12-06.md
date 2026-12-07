@@ -29,7 +29,7 @@ Contexte de départ : 47k jetons avec la config complète (26 plugins, 136 noms 
 Code Mode (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`) ne s'active pas en `-p` : non mesuré.
 
 ## Essai ICM (fiche DA, 12 essais Opus, plan 2 x 2 econome x ICM)
-- Chargement par sections nommées (contrat d'étape ICM) contre fichiers entiers : environ 20 % de conso en moins, contrôle de la fiche réussi dans les deux cas. Repris dans `builds-evo/skills/build-evo/references/index-lecture.md` (0.3.15).
+- Chargement par sections nommées (contrat d'étape ICM) contre fichiers entiers : environ 20 % de conso en moins, contrôle de la fiche réussi dans les deux cas. Repris dans `builds-evo/skills/build-evo/references/index-lecture.md` (0.3.16).
 - Le reste d'ICM (dossiers d'étapes numérotés, AGENTS.md et CONTEXT.md) recoupe ce que builds-evo fait déjà : pas de migration.
 
 ## econome 0.1.0
