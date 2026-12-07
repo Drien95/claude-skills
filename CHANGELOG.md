@@ -6,6 +6,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [builds-evo 0.3.17] - 2026-12-07
+
+- Loup d'essai refait de zéro avec la méthode `modele-3d` (demande d'Adrien du 07/12/2026, même cible que le loup d'Iker) : 10 versions dans 1 fil, contre 24 versions et 11 fils ; critique indépendante de 4 à 6,5/10, seuil 7,5 non atteint ; les 24 proportions dans la tolérance. Exemple complet dans `outils/modele3d/exemples/loup/`, bilan dans `journal/loup-essai-2026-12-07.md`.
+- `controle_modele.py` : épaisseurs par tranches `coupe(y=-8,z>27).x` (intersection des arêtes avec le plan, fiable sur un maillage décimé).
+- `vues_modele.py` : Cycles CPU d'office quand libEGL manque (bpy plantait au lieu de lever une erreur), `--moteur`, `--aplat`, `--contour` (contour noir de silhouette par l'alpha), modèle déjà texturé reconnu.
+- `modele-3d` : épaisseurs mesurées en plus des longueurs ; la mesure tranche quand l'œil du critique la contredit.
+
 ## [aiguilleur 0.1.0] - 2026-12-06
 
 - Nouveau plugin (demande d'Adrien du 06/12/2026 : tout désactiver par défaut, activer au bon moment, automatiquement). Hook SessionStart : à la 1re ouverture d'un dossier, pose son profil (`profils.json` : dossiers connus, sinon détection Lua, C++, web) dans `.claude/settings.local.json` : plugins, `effortLevel` high, `env` ; un réglage déjà présent n'est jamais écrasé ; serveurs MCP seulement proposés (la session qui démarre écrit aussi `~/.claude.json`). Message pour Adrien seulement, zéro jeton. Rappel au démarrage quand `/advisor` reste actif.

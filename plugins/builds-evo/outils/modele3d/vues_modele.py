@@ -13,7 +13,7 @@ posée sur tous les maillages qui ont des UV (aplats et contour visibles sur la 
 Sortie : une image par vue dans --sortie, puis `planche-modele.png` (réf en 1re case) par outils/planche.py.
 
 Demande le module Blender `bpy` (pip install bpy, version de Python qu'il exige) et Pillow.
-Rendu Workbench si le contexte graphique le permet, sinon Cycles sur CPU (16 échantillons).
+Rendu Workbench si le contexte graphique le permet (EGL sous Linux), sinon Cycles sur CPU (16 échantillons).
 Code de sortie : 0 planche écrite, 2 fichier illisible ou bpy absent.
 """
 import argparse
@@ -99,13 +99,48 @@ def poser_texture(bpy, maillages, image):
     bpy.context.scene["texture_vues"] = 1
 
 
-def choisir_moteur(bpy, fichier_essai):
+def egl_absent():
+    """Workbench sans écran passe par EGL sous Linux ; sans libEGL, bpy plante au lieu de lever une erreur."""
+    if not sys.platform.startswith("linux"):
+        return False
+    import ctypes.util
+    return ctypes.util.find_library("EGL") is None
+
+
+def contour_noir(fichier, epaisseur):
+    """Contour « marqueur » de la silhouette, d'après l'alpha du rendu (Pillow) : trait noir autour du modèle,
+    posé sur le fond gris. Aperçu seulement : rien n'est écrit dans le modèle."""
+    try:
+        from PIL import Image, ImageFilter
+    except ImportError:
+        return False
+    im = Image.open(fichier).convert("RGBA")
+    a = im.getchannel("A")
+    gros = a.filter(ImageFilter.MaxFilter(epaisseur * 2 + 1))
+    fond = Image.new("RGBA", im.size, (82, 82, 87, 255))
+    noir = Image.new("RGBA", im.size, (0, 0, 0, 255))
+    fond.paste(noir, (0, 0), gros)
+    fond.alpha_composite(im)
+    fond.convert("RGB").save(fichier)
+    return True
+
+
+def choisir_moteur(bpy, fichier_essai, force=None):
     sc = bpy.context.scene
+    if force == "cycles" or (force is None and egl_absent()):
+        sc.render.engine = "CYCLES"
+        sc.cycles.device = "CPU"
+        sc.cycles.samples = 16
+        return "cycles"
     try:
         sc.render.engine = "BLENDER_WORKBENCH"
         sc.display.shading.light = "STUDIO"
         sc.display.shading.color_type = "TEXTURE" if sc.get("texture_vues") else "MATERIAL"
-        sc.display.shading.show_cavity = True
+        sc.display.shading.show_cavity = not sc.get("aplat")
+        if sc.get("aplat"):
+            sc.display.shading.light = "FLAT"
+        if sc.get("contour"):
+            sc.render.film_transparent = True
         sc.render.filepath = str(fichier_essai)
         bpy.ops.render.render(write_still=True)
         return "workbench"
@@ -145,6 +180,9 @@ def main(argv=None):
     ap.add_argument("--taille", type=int, default=640)
     ap.add_argument("--avant", help="+X, -X, +Y ou -Y (défaut : -Y, +X pour un .smd)")
     ap.add_argument("--texture", help="image de couleur posée sur les maillages à UV")
+    ap.add_argument("--moteur", choices=("workbench", "cycles"), help="défaut : Workbench, Cycles CPU sans EGL")
+    ap.add_argument("--aplat", action="store_true", help="couleurs de la texture sans éclairage (Workbench) : aplats tels quels")
+    ap.add_argument("--contour", action="store_true", help="contour noir des silhouettes (Workbench), comme le liseré en jeu")
     x = ap.parse_args(argv)
     try:
         import bpy
@@ -169,6 +207,9 @@ def main(argv=None):
     cam = preparer_scene(bpy, x.taille)
     if x.texture:
         poser_texture(bpy, maillages, Path(x.texture).resolve())
+    elif any(m.use_nodes and any(n.type == "TEX_IMAGE" for n in m.node_tree.nodes)
+             for o in maillages for m in o.data.materials if m):
+        bpy.context.scene["texture_vues"] = 1   # modèle déjà texturé (.blend, .glb)
     demandes = []
     for v in [v.strip() for v in x.vues.split(",") if v.strip()]:
         if v not in VUES:
@@ -189,7 +230,9 @@ def main(argv=None):
             return 2
         demandes.append(("gros-" + nom.replace(":", "-") + "-" + v, v, objs))
     placer(cam, centre, dims, *VUES[demandes[0][1]])
-    moteur = choisir_moteur(bpy, sortie / "_essai.png")
+    sc = bpy.context.scene
+    sc["aplat"], sc["contour"] = int(x.aplat), int(x.contour)
+    moteur = choisir_moteur(bpy, sortie / "_essai.png", x.moteur)
     rendus = []
     for nom, vue, objs in demandes:
         if isinstance(objs, tuple):
@@ -201,6 +244,8 @@ def main(argv=None):
         f = sortie / ("vue-%02d-%s.png" % (len(rendus) + 1, nom))
         bpy.context.scene.render.filepath = str(f)
         bpy.ops.render.render(write_still=True)
+        if x.contour:
+            contour_noir(f, max(2, x.taille // 220))
         rendus.append(f)
     essai = sortie / "_essai.png"
     if essai.exists():

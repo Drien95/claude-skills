@@ -19,7 +19,8 @@ entre objets : faces qui se traversent (BVH, dents dans la lèvre, œil dans la 
 
 Mesures des proportions : repères = objets vides nommés « R_... » (posés par le script du modèle) ou « os:... »
 (os d'un .smd). « A.h » hauteur au-dessus du sol ; « A~B » distance ; « A~B.x » écart sur un axe (x, y, z) ;
-« boite.x » taille du modèle entier sur un axe ; « Objet:boite.z » taille d'un objet. Axes après orientation :
+« boite.x » taille du modèle entier sur un axe ; « Objet:boite.z » taille d'un objet ; « coupe(y=-8,z>27).x » étendue
+sur x des sommets d'une tranche (épaisseurs : thorax, croupe, pattes ; = veut dire à moins de 1 près). Axes après orientation :
 avant vers -Y (`--avant`, défaut +X pour un .smd), donc longueur = y, largeur = x, hauteur = z.
 `--mesures` affiche tous les repères et leurs hauteurs, pour écrire la table de la cible depuis une réf.
 
@@ -81,6 +82,44 @@ def evaluer(expr, geo):
     "boite": [dx, dy, dz], "sol": z}. Pur Python (testé sans bpy)."""
     expr = expr.strip()
     axes = {"x": 0, "y": 1, "z": 2}
+    if expr.startswith("coupe(") and ")." in expr:
+        # coupe(y=-8,z>27).x : étendue sur x des sommets à |y+8| < 1 et z > 27 (épaisseurs, pas seulement longueurs)
+        conds, _, axe = expr[6:].rpartition(").")
+        conds = [c.strip() for c in conds.split(",")]
+        plan = next((c for c in conds if "=" in c), None)
+        if plan and geo.get("aretes"):
+            # vraie section : intersections des arêtes avec le plan (un maillage décimé a peu de sommets par tranche)
+            a, _, v = plan.partition("=")
+            i, v = axes[a.strip()], float(v)
+            pts = []
+            for nom, som in geo["sommets"].items():
+                for e0, e1 in geo["aretes"].get(nom, []):
+                    p, q = som[e0], som[e1]
+                    if (p[i] - v) * (q[i] - v) <= 0 and p[i] != q[i]:
+                        t = (v - p[i]) / (q[i] - p[i])
+                        pts.append(tuple(p[k] + t * (q[k] - p[k]) for k in range(3)))
+            conds = [c for c in conds if c is not plan]
+        else:
+            pts = [p for pts in geo.get("sommets", {}).values() for p in pts]
+        for c in conds:
+            c = c.strip()
+            for op in ("=", ">", "<"):
+                if op in c:
+                    a, _, v = c.partition(op)
+                    i, v = axes[a.strip()], float(v)
+                    if op == "=":
+                        pts = [p for p in pts if abs(p[i] - v) < 1.0]
+                    elif op == ">":
+                        pts = [p for p in pts if p[i] > v]
+                    else:
+                        pts = [p for p in pts if p[i] < v]
+                    break
+            else:
+                raise ValueError("condition de coupe inconnue : %s" % c)
+        if not pts:
+            raise ValueError("coupe vide : %s" % expr)
+        vals = [p[axes[axe]] for p in pts]
+        return max(vals) - min(vals)
     if expr.startswith("boite."):
         return geo["boite"][axes[expr[-1]]]
     if ":boite." in expr:
@@ -166,7 +205,7 @@ def analyser(chemin, avant=None):
     reperes = {o.name: list(o.matrix_world.translation) for o in bpy.context.scene.objects
                if o.type == "EMPTY" and (o.name.startswith("R_") or o.name.startswith("os:"))}
     dg = bpy.context.evaluated_depsgraph_get()
-    mesures, arbres, boites = {}, {}, {}
+    mesures, arbres, boites, sommets, aretes = {}, {}, {}, {}, {}
     mini, maxi = [math.inf] * 3, [-math.inf] * 3
     for o in objets:
         ev = o.evaluated_get(dg)
@@ -176,6 +215,9 @@ def analyser(chemin, avant=None):
         ev.to_mesh_clear()
         bm.transform(o.matrix_world)
         cos = [v.co for v in bm.verts]
+        sommets[o.name] = [(round(c.x, 3), round(c.y, 3), round(c.z, 3)) for c in cos]
+        bm.verts.index_update()
+        aretes[o.name] = [(e.verts[0].index, e.verts[1].index) for e in bm.edges]
         if cos:
             lo = [min(c[i] for c in cos) for i in range(3)]
             hi = [max(c[i] for c in cos) for i in range(3)]
@@ -195,7 +237,7 @@ def analyser(chemin, avant=None):
             n = len(arbres[a].overlap(arbres[b]))
             if n:
                 traversees.append([a, b, n])
-    geo = {"reperes": reperes, "boites": boites, "sol": mini[2] if objets else 0.0,
+    geo = {"reperes": reperes, "boites": boites, "sommets": sommets, "aretes": aretes, "sol": mini[2] if objets else 0.0,
            "boite": [maxi[i] - mini[i] for i in range(3)] if objets else [0, 0, 0]}
     return {"fichier": str(chemin), "objets": mesures, "traversees": traversees, "geo": geo}
 
@@ -220,6 +262,8 @@ def main(argv=None):
     total, erreurs, attentions = verdict(rapport, cible)
     rapport.update(total_triangles=total, erreurs=erreurs, attentions=attentions)
     if a.json:
+        rapport["geo"].pop("sommets", None)
+        rapport["geo"].pop("aretes", None)
         print(json.dumps(rapport, ensure_ascii=False, indent=1))
     else:
         print("%s : %d objets, %d triangles" % (a.modele.name, len(rapport["objets"]), total))
