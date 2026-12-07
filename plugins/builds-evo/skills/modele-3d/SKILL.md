@@ -26,8 +26,9 @@ Une section à la fois (tête, corps, pattes, queue), raccords vérifiés à cha
 
 ## 3. Contrôle à chaque version, avant de montrer
 - `python outils/modele3d/controle_modele.py <modèle> --cible cible.json` (bpy) : budget total et par objet, **paires qui se traversent** (dents et lèvres, gueule ouverte ET fermée), normales incohérentes ou retournées, morceaux détachés, arêtes ouvertes. Code 1 = on corrige avant de montrer.
-- **Vues imposées** rendues à chaque version : face, profil, 3/4 bas, dessus, plus les gros plans du cahier (œil, gueule). Un œil invisible de face se voit là, pas chez Adrien.
-- **Autocritique /10 par partie**, seuil 7,5, écrite avant de montrer.
+- **Vues imposées sur une planche** : `python outils/modele3d/vues_modele.py <modèle> --ref <réf maîtresse> --gros-plan Oeil_G:face` (bpy, sans interface, 3 s) rend face, profil, 3/4 bas, dessus, dos (orthographiques sauf le 3/4) et les gros plans du cahier sur `planche-modele.png`, réf en 1re case. Un œil invisible de face se voit là, pas chez Adrien. Une planche se lit ~2 à 3k jetons, 7 vues séparées ~10k.
+- **Critique indépendante** : agent `critique-modele` (Sonnet) sur la planche, la cible et le rapport du contrôle, notée par partie, seuil 7,5 ; plus d'autocritique (celui qui modèle ne se note pas). La version annoncée finie : `critique-finale` (Opus), une fois.
+- Vidéo (rotation, animation, capture en jeu) ou pile de photos : `python outils/planche.py video <vidéo> --n 12 --ref <réf>` ou `planche.py images <dossier>` ; Claude ne lit pas une vidéo, il lit la planche horodatée.
 
 ## Habitudes
 - **Un script par pièce, avec paramètres** (`tete.py --version 12`), jamais une copie par version (`tete2` à `tete11`).

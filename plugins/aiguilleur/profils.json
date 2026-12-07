@@ -36,6 +36,14 @@
         "vroid"
       ]
     },
+    "3d": {
+      "plugins": [
+        "builds-evo@drien95"
+      ],
+      "mcp": [
+        "blender"
+      ]
+    },
     "blender": {
       "plugins": [],
       "mcp": [
@@ -183,6 +191,18 @@
     ]
   },
   "detection": [
+    {
+      "si": [
+        "*.blend",
+        "*.fbx",
+        "*.glb",
+        "*.gltf",
+        "*.vrm"
+      ],
+      "profils": [
+        "3d"
+      ]
+    },
     {
       "si": [
         "CMakeLists.txt",

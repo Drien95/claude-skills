@@ -1,6 +1,6 @@
 ---
 name: critique-finale
-description: Critique finale d'une pièce ou d'une scène EVO avant de l'annoncer finie à Adrien ou de la livrer, sur le modèle fort, une seule fois par pièce validée (le hook budget refuse une deuxième critique finale sur la même passe). Juge la planche finale contre le cahier des charges et la fiche de pièce, sans l'historique.
+description: Critique finale d'une pièce, d'une scène ou d'un modèle 3D EVO (planche de vues de vues_modele.py contre la cible) avant de l'annoncer finie à Adrien ou de la livrer, sur le modèle fort, une seule fois par pièce validée (le hook budget refuse une deuxième critique finale sur la même passe). Juge la planche finale contre le cahier des charges et la fiche de pièce, sans l'historique.
 tools: Read, Glob, Grep
 model: opus
 ---
