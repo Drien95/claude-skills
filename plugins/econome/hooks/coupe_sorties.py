@@ -54,9 +54,21 @@ def main():
     fichier = "%s/%s-%d.log" % (dossier_sorties(), time.strftime("%Y%m%d-%H%M%S"), os.getpid())
     q = shlex.quote
     py = (sys.executable or "python").replace("\\", "/")
+    resume = "%s %s %s" % (q(py), q(ICI + "/resume_sortie.py"), q(fichier))
+    # - Piège EXIT : le résumé s'affiche même si la commande sort par "exit" ou "set -e"
+    #   (sinon Claude ne voit rien, seulement le code de retour).
+    # - Le piège n'est retiré que s'il est encore le nôtre : un trap EXIT posé par la commande reste.
+    # - Fin par "( exit $__rc )" et non "exit" : Claude Code enchaîne "eval <commande> && pwd -P"
+    #   pour retenir le dossier courant ; un "exit" final sautait ce pwd (cd jamais retenu).
     entree["command"] = (
-        "{\n%s\n} > %s 2>&1\n__rc=$?\n%s %s %s\nexit $__rc"
-        % (entree["command"], q(fichier), q(py), q(ICI + "/resume_sortie.py"), q(fichier)))
+        "exec 8>&1 9>&2\n"
+        "trap '__rc=$?; trap - EXIT; exec 1>&8 2>&9; %s; exit $__rc' EXIT\n"
+        "__eco_trap=$(trap -p EXIT)\n"
+        "{\n%s\n} > %s 2>&1\n__rc=$?\n"
+        "[ \"$(trap -p EXIT)\" != \"$__eco_trap\" ] || trap - EXIT\n"
+        "exec 8>&- 9>&-\n"
+        "%s\n( exit $__rc )"
+        % (resume.replace("'", "'\\''"), entree["command"], q(fichier), resume))
     return commun.remplacer_entree(entree)
 
 

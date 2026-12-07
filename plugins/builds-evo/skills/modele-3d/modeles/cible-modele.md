@@ -5,7 +5,7 @@ Remplie AVANT la v1, validée par Adrien en UN message (il répond par numéro).
 1. Rôle et usage en jeu (héros, meute, décor ; distance de vue habituelle) :
 2. Réf maîtresse (chemin) + autres réfs (planche) :
 3. Style : lisse / facetté ; ombrage plat / doux ; DA :
-4. Proportions mesurées sur la réf (tableau partie | mesure | source) :
+4. Proportions mesurées sur la réf (tableau partie | mesure | source ; repères `R_...` posés par le script ; rapports dans `cible.json`, `proportions`) :
 5. Liste anatomique ou des parties (ce qui doit exister, ce qui est exclu) :
 6. Budget de triangles : modèle ___ ; LOD ___ (et combien en même temps à l'écran) ; écrit dans `cible.json` :
 7. Matériaux et texture (UV dépliées, résolution, normal map) :
@@ -20,5 +20,6 @@ Remplie AVANT la v1, validée par Adrien en UN message (il répond par numéro).
 
 ## cible.json (lu par `outils/modele3d/controle_modele.py`)
 ```json
-{"budget_triangles": 5000, "budgets": {"LOD1": 1500}, "contacts_permis": [["Oeil_G", "Peau"]], "un_seul_maillage": true, "ferme": true}
+{"budget_triangles": 5000, "budgets": {"LOD1": 1500}, "contacts_permis": [["Oeil_G", "Peau"]], "un_seul_maillage": true, "ferme": true,
+ "proportions": [{"nom": "garrot / longueur du corps", "num": "R_garrot.h", "den": "R_poitrail~R_fesse.y", "valeur": 1.18, "tolerance": 0.08}]}
 ```

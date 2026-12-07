@@ -6,7 +6,8 @@ Catalogue privé de plugins Claude Code d'Adrien (Drien95). Chaque plugin regrou
 |---|---|---|
 | `builds-evo` | builds GMod pour le serveur EVO : 6 skills de méthode, 6 commandes, 4 agents, hooks des interdits du banc et des scripts, hook d'économie de jetons, contrôles gratuits, serveur MCP du banc, ligne d'état | 0.3.0 (+ non publié) |
 | `optimus` | coffre OPTIMUS : `/optimus:passation <note>`, fin de fil contrôlée par le script du coffre (aucun hook) | 0.1.0 |
-| `econome` | gardes anti-gaspillage de jetons pour tout projet (sorties Bash résumées, gros fichiers par plage, modèle, contexte, sous-agents chers) ; activé par environnement, pas dans le Claude par défaut ; voir `plugins/econome/README.md` | 0.1.0 |
+| `econome` | gardes anti-gaspillage de jetons pour tout projet (sorties Bash résumées, gros fichiers par plage, modèle, contexte, sous-agents chers) ; activé par profil de projet (GMod, OPTIMUS) via l'aiguilleur ; voir `plugins/econome/README.md` | 0.1.1 |
+| `aiguilleur` | profil d'outils, de modèle et d'effort par projet posé sans modèle, outils à la demande, effort fort pour un tour, relecteur, mise en place et retour arrière (`outils/config/`) ; voir `plugins/aiguilleur/README.md` | 0.1.0 |
 | `mj-evo` | maîtrise MJ, personnage d'Adler, souffleur | prévu |
 
 ## Ce que fait `builds-evo`

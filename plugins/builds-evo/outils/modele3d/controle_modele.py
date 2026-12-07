@@ -1,6 +1,6 @@
 """Contrôle automatique d'un modèle 3D, à chaque version, AVANT de le montrer (leçon du loup, 04/12/2026).
 
-    python controle_modele.py modele.blend|.glb|.gltf|.obj|.fbx [--cible cible.json] [--json]
+    python controle_modele.py modele.blend|.glb|.gltf|.obj|.fbx|.smd [--cible cible.json] [--avant +X] [--json]
 
 Demande le module Blender `bpy` (pip install bpy, version de Python qu'il exige) ; sans interface.
 Mesure par objet maillé (modificateurs appliqués, en coordonnées monde) : triangles, morceaux détachés,
@@ -12,14 +12,26 @@ entre objets : faces qui se traversent (BVH, dents dans la lèvre, œil dans la 
      "budgets": {"Loup_LOD1": 1500},                # par objet, optionnel
      "contacts_permis": [["Oeil_G", "Peau"]],       # paires qui ont le droit de se toucher
      "un_seul_maillage": true,                      # chaque objet = un seul morceau soudé
-     "ferme": true}                                 # arêtes ouvertes = erreur (sinon attention)
+     "ferme": true,                                 # arêtes ouvertes = erreur (sinon attention)
+     "proportions": [                               # rapports mesurés sur la géométrie, pas à l'œil
+        {"nom": "garrot / longueur du corps", "num": "R_garrot.h", "den": "R_poitrail~R_fesse.y",
+         "valeur": 0.85, "tolerance": 0.08}]}       # écart relatif admis (0.08 = 8 %)
+
+Mesures des proportions : repères = objets vides nommés « R_... » (posés par le script du modèle) ou « os:... »
+(os d'un .smd). « A.h » hauteur au-dessus du sol ; « A~B » distance ; « A~B.x » écart sur un axe (x, y, z) ;
+« boite.x » taille du modèle entier sur un axe ; « Objet:boite.z » taille d'un objet. Axes après orientation :
+avant vers -Y (`--avant`, défaut +X pour un .smd), donc longueur = y, largeur = x, hauteur = z.
+`--mesures` affiche tous les repères et leurs hauteurs, pour écrire la table de la cible depuis une réf.
 
 Code de sortie : 0 rien à corriger, 1 erreurs, 2 fichier illisible ou bpy absent.
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
 def mesurer_bmesh(bm):
@@ -64,6 +76,48 @@ def mesurer_bmesh(bm):
             "volume": round(volume, 6)}
 
 
+def evaluer(expr, geo):
+    """Valeur d'une expression de mesure. geo : {"reperes": {nom: [x, y, z]}, "boites": {objet: [dx, dy, dz]},
+    "boite": [dx, dy, dz], "sol": z}. Pur Python (testé sans bpy)."""
+    expr = expr.strip()
+    axes = {"x": 0, "y": 1, "z": 2}
+    if expr.startswith("boite."):
+        return geo["boite"][axes[expr[-1]]]
+    if ":boite." in expr:
+        objet, _, axe = expr.rpartition(":boite.")
+        return geo["boites"][objet][axes[axe]]
+    if "~" in expr:
+        a, _, b = expr.partition("~")
+        axe = None
+        if len(b) > 2 and b[-2] == "." and b[-1] in axes:
+            b, axe = b[:-2], b[-1]
+        pa, pb = geo["reperes"][a.strip()], geo["reperes"][b.strip()]
+        if axe:
+            return abs(pa[axes[axe]] - pb[axes[axe]])
+        return math.dist(pa, pb)
+    if expr.endswith(".h"):
+        return geo["reperes"][expr[:-2]][2] - geo["sol"]
+    raise ValueError("mesure inconnue : %s" % expr)
+
+
+def proportions(geo, cible):
+    """[(nom, mesuré, visé, écart relatif, ok)] ; une mesure impossible donne mesuré None."""
+    lignes = []
+    for p in cible.get("proportions", []):
+        try:
+            den = evaluer(p["den"], geo)
+            mesure = evaluer(p["num"], geo) / den if den else None
+        except (KeyError, ValueError):
+            mesure = None
+        vise = p.get("valeur")
+        if mesure is None or not vise:
+            lignes.append((p.get("nom", p["num"]), mesure, vise, None, False))
+            continue
+        ecart = mesure / vise - 1
+        lignes.append((p.get("nom", p["num"]), mesure, vise, ecart, abs(ecart) <= p.get("tolerance", 0.1)))
+    return lignes
+
+
 def verdict(rapport, cible):
     """Erreurs et attentions d'après le rapport et la cible. Pur Python (testé sans bpy)."""
     erreurs, attentions = [], []
@@ -92,34 +146,28 @@ def verdict(rapport, cible):
     for a, b, n in rapport["traversees"]:
         if frozenset((a, b)) not in permis:
             erreurs.append("%s traverse %s : %d paires de faces" % (a, b, n))
+    if rapport.get("geo"):
+        for nom, mesure, vise, ecart, ok in proportions(rapport["geo"], cible):
+            if mesure is None:
+                erreurs.append("proportion « %s » : mesure impossible (repère ou objet absent)" % nom)
+            elif not ok:
+                erreurs.append("proportion « %s » : %.3f pour %.3f visé (%+.0f %%)" % (nom, mesure, vise, ecart * 100))
     return total, erreurs, attentions
 
 
-def charger(chemin):
-    import bpy
-    ext = chemin.suffix.lower()
-    if ext == ".blend":
-        bpy.ops.wm.open_mainfile(filepath=str(chemin))
-    else:
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        if ext in (".glb", ".gltf"):
-            bpy.ops.import_scene.gltf(filepath=str(chemin))
-        elif ext == ".obj":
-            bpy.ops.wm.obj_import(filepath=str(chemin))
-        elif ext == ".fbx":
-            bpy.ops.import_scene.fbx(filepath=str(chemin))
-        else:
-            raise ValueError("format non lu : %s" % ext)
-    return [o for o in bpy.context.scene.objects if o.type == "MESH"]
-
-
-def analyser(chemin):
+def analyser(chemin, avant=None):
     import bpy  # avant bmesh et mathutils, qui viennent avec lui
     import bmesh
     from mathutils.bvhtree import BVHTree
-    objets = charger(chemin)
+    import charger3d
+    charger3d.charger(bpy, chemin)
+    charger3d.orienter(bpy, avant or charger3d.avant_par_defaut(chemin))
+    objets = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    reperes = {o.name: list(o.matrix_world.translation) for o in bpy.context.scene.objects
+               if o.type == "EMPTY" and (o.name.startswith("R_") or o.name.startswith("os:"))}
     dg = bpy.context.evaluated_depsgraph_get()
-    mesures, arbres = {}, {}
+    mesures, arbres, boites = {}, {}, {}
+    mini, maxi = [math.inf] * 3, [-math.inf] * 3
     for o in objets:
         ev = o.evaluated_get(dg)
         me = ev.to_mesh()
@@ -127,6 +175,13 @@ def analyser(chemin):
         bm.from_mesh(me)
         ev.to_mesh_clear()
         bm.transform(o.matrix_world)
+        cos = [v.co for v in bm.verts]
+        if cos:
+            lo = [min(c[i] for c in cos) for i in range(3)]
+            hi = [max(c[i] for c in cos) for i in range(3)]
+            boites[o.name] = [hi[i] - lo[i] for i in range(3)]
+            mini = [min(mini[i], lo[i]) for i in range(3)]
+            maxi = [max(maxi[i], hi[i]) for i in range(3)]
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
         bm.verts.index_update()
         bm.faces.ensure_lookup_table()
@@ -140,7 +195,9 @@ def analyser(chemin):
             n = len(arbres[a].overlap(arbres[b]))
             if n:
                 traversees.append([a, b, n])
-    return {"fichier": str(chemin), "objets": mesures, "traversees": traversees}
+    geo = {"reperes": reperes, "boites": boites, "sol": mini[2] if objets else 0.0,
+           "boite": [maxi[i] - mini[i] for i in range(3)] if objets else [0, 0, 0]}
+    return {"fichier": str(chemin), "objets": mesures, "traversees": traversees, "geo": geo}
 
 
 def main(argv=None):
@@ -148,9 +205,11 @@ def main(argv=None):
     ap.add_argument("modele", type=Path)
     ap.add_argument("--cible", type=Path)
     ap.add_argument("--json", action="store_true", help="rapport complet en JSON")
+    ap.add_argument("--avant", help="+X, -X, +Y ou -Y (défaut : -Y, +X pour un .smd)")
+    ap.add_argument("--mesures", action="store_true", help="liste les repères (hauteur, position)")
     a = ap.parse_args(argv)
     try:
-        rapport = analyser(a.modele)
+        rapport = analyser(a.modele, a.avant)
     except ImportError:
         print("bpy absent : pip install bpy (voir le skill modele-3d)")
         return 2
@@ -164,6 +223,14 @@ def main(argv=None):
         print(json.dumps(rapport, ensure_ascii=False, indent=1))
     else:
         print("%s : %d objets, %d triangles" % (a.modele.name, len(rapport["objets"]), total))
+        g = rapport["geo"]
+        print("boîte : largeur x %.2f, longueur y %.2f, hauteur z %.2f" % tuple(g["boite"]))
+        for nom, mesure, vise, ecart, ok in proportions(g, cible):
+            if mesure is not None and vise:
+                print("proportion %s : %.3f (visé %.3f, %+.0f %%)%s" % (nom, mesure, vise, ecart * 100, "" if ok else " HORS TOLÉRANCE"))
+        if a.mesures:
+            for nom, (x, y, z) in sorted(g["reperes"].items(), key=lambda kv: -kv[1][2]):
+                print("repère %-22s h %7.2f   x %7.2f  y %7.2f" % (nom, z - g["sol"], x, y))
         for e in erreurs:
             print("ERREUR " + e)
         for t in attentions:

@@ -6,6 +6,30 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.1.0] - 2026-12-06
+
+- Nouveau plugin (demande d'Adrien du 06/12/2026 : tout désactiver par défaut, activer au bon moment, automatiquement). Hook SessionStart : à la 1re ouverture d'un dossier, pose son profil (`profils.json` : dossiers connus, sinon détection Lua, C++, web) dans `.claude/settings.local.json` : plugins, `effortLevel` high, `env` ; un réglage déjà présent n'est jamais écrasé ; serveurs MCP seulement proposés (la session qui démarre écrit aussi `~/.claude.json`). Message pour Adrien seulement, zéro jeton. Rappel au démarrage quand `/advisor` reste actif.
+- Skill `outils` (`outils.py liste | activer | couper | profil`) : plugin au niveau local du projet, serveur MCP au niveau local par `claude mcp add` ; tout ajout noté dans `~/.aiguilleur/etat.json` pour être retiré.
+- Skill `fort` (frontmatter `effort: xhigh`, un tour) et agent `relecteur` (Sonnet, effort xhigh, ne modifie rien).
+- `outils/config/alleger.cmd` : tests, simulation puis allègement du Claude par défaut (photo de la config ; socle : security-guidance, code-review, claude-md-management, aiguilleur ; autres plugins coupés au niveau utilisateur ; serveurs MCP utilisateur passés au niveau projet ; connecteurs claude.ai coupés dans Claude Code ; econome installé et coupé ; profils des dossiers connus). `restaurer.cmd` remet tout. Tests `tests/test_aiguilleur.py` (faux claude).
+- Profil `3d` (dossier avec .blend, .fbx, .glb, .gltf, .vrm : builds-evo et Blender) ; README : quel modèle pour juger une image.
+- Base mesurée (banc du 06/12/2026, 97 essais) : contexte de départ 47k avec la config complète contre 24k sans ; Sonnet high 1x, xhigh 1,65x, conseiller Opus 3,6x, Fable environ 5x, tous à 100 % des tests cachés.
+
+## [builds-evo 0.3.16] - 2026-12-07
+
+- Modèle 3D et vidéo (demande d'Adrien du 07/12/2026 : beaucoup de modélisation, contrôle par photo et vidéo). `outils/planche.py` : plusieurs images ou une vidéo (ffmpeg, images horodatées) sur UNE planche, réf en 1re case, côté long ≤ 1 568 px (~2 à 3k jetons au lieu de ~1 500 par image). `outils/modele3d/vues_modele.py` : vues imposées d'un modèle (face, profil, dessus, dos en orthographique, 3/4 en perspective, gros plans par objet) rendues sans interface (Workbench, 3 s) sur `planche-modele.png`. Agent `critique-modele` (Sonnet) : critique indépendante par partie contre la cible, à la place de l'autocritique du skill `modele-3d` ; `critique-finale` couvre aussi les modèles. Tests `tests/test_planche.py` (bpy et ffmpeg facultatifs).
+- Proportions vérifiées par script (07/12/2026, avant le loup d'essai) : `controle_modele.py` lit `proportions` dans `cible.json` (rapports entre repères `R_...`, os, boîtes ; écart relatif toléré) et `--mesures` liste les repères d'une réf ; `charger3d.py` commun lit aussi les `.smd` de référence GMod (os en repères, orientation Source +X) ; `vues_modele.py` : `--texture`, `--avant`, gros plan sur un repère (`os:tete:34`). Tests sans bpy (SMD, expressions, verdict) et avec bpy.
+- `index-lecture` : étape 1 par sections nommées (`composition-scene` : 5 pratiques et règles EVO ; `02` et `10` : « Application GMod / EVO ») ; fiches 01 à 21 par défaut réduites à cette section. Essai ICM du 06/12/2026 (12 essais Opus) : environ 20 % de conso en moins à qualité égale.
+
+## [econome 0.1.1] - 2026-12-06
+
+- Activé par profil de projet (aiguilleur : GMod avec `AGENTS_MAX=3`, OPTIMUS) au lieu d'un environnement à part.
+- `banc/diff_econome.py` : banc différentiel de 35 commandes lancées comme Claude Code, à passer avant toute PR sur le coupe-sorties.
+- Coupe-sorties, dossier courant : Claude Code lance `eval <commande> && pwd -P` pour retenir le dossier ; le `exit` final de l'emballage sautait ce `pwd`, donc avec econome actif un `cd` n'était jamais retenu (toutes les commandes). Fin par `( exit $__rc )` : même code de retour, dossier retenu.
+- Coupe-sorties, sortie perdue : le résumé s'affiche aussi quand la commande sort par `exit` ou `set -e` (avant : sortie vide, seul le code de retour). Un trap EXIT posé par la commande est gardé.
+- Résumé : début et fin bornés aussi en caractères, lignes coupées à 400 caractères (avant : un fichier de 80 lignes longues ou un JSON minifié passait en entier) ; fins de ligne CRLF gardées telles quelles.
+- Vérifié par un banc différentiel (35 commandes, lancées comme Claude Code : sortie, code de retour, dossier retenu) : aucun écart avec l'exécution sans hook hors résumé. Tests `test_exit_et_set_e_gardent_le_resume`, `test_comme_claude_code_cwd_trap_crlf`, `test_lignes_longues_coupees` (échouent sur 0.1.0).
+
 ## [builds-evo 0.3.15] - 2026-12-06
 
 - Règle « collision = visible dès la greybox, aucun écart » (Adrien, 05/12 puis 06/12/2026, Liberación de Lazlo après Iker) dans `build-evo` (étape 7) et `decor-solide-script.md` ; nouvel outil `outils/controle_collision.py` (deux sens : visible vers collision, collision vers visible) et ses tests `tests/test_controle_collision.py`.

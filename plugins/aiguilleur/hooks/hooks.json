@@ -1,0 +1,8 @@
+{
+  "description": "Aiguilleur : profil d'outils posé à la première ouverture d'un projet.",
+  "hooks": {
+    "SessionStart": [
+      { "matcher": "startup", "hooks": [ { "type": "command", "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/aiguiller.py\"", "timeout": 15 } ] }
+    ]
+  }
+}

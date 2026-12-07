@@ -1,7 +1,7 @@
 # econome : gardes anti-gaspillage de jetons
 
 Repris de l'outillage du projet GMod (`outils\claude\`, recherche R002, validé le 01/12/2026), rendu générique.
-Activé **par environnement** (OPTIMUS, gros projets), pas dans le Claude par défaut (décision d'Adrien, 01/12/2026).
+Activé **par profil de projet** : l'aiguilleur l'allume dans les dossiers GMod et OPTIMUS, pas ailleurs (décision d'Adrien du 01/12/2026, mise en œuvre par profils le 06/12/2026).
 
 | Garde | Événement | Effet | Réglage (variable d'environnement) |
 |---|---|---|---|
@@ -26,7 +26,11 @@ RTK (`rtk hook claude`) réécrit aussi les commandes Bash : ne pas activer econ
 - Fil cloud OPTIMUS (socle ~95-102k mesuré le 30/11/2026) : `GARDE_ALERTE=180000`, `GARDE_BLOCAGE=250000`.
 - Session locale (socle ~42k) et projet GMod : défauts ; projet GMod `AGENTS_MAX=3`.
 
-## Installation dans un environnement
+## Banc de non-régression
+`python banc/diff_econome.py <hooks d'origine> <hooks modifiés> <dossier de travail>` lance 35 commandes comme Claude Code (`eval <commande> && pwd -P`) sans hook, avec l'origine et avec la version modifiée, et compare la sortie vue par Claude, le code de retour et le dossier retenu. À passer avant toute PR qui touche `coupe_sorties.py` ou `resume_sortie.py` (bash requis : Git Bash sous Windows).
+
+## Installation
+Par profil : l'aiguilleur l'installe (coupé partout) et l'allume dans les dossiers GMod et OPTIMUS (`plugins/aiguilleur/profils.json`). À la main dans un environnement à part :
 ```
 claude plugin marketplace add <chemin ou dépôt claude-skills>
 claude plugin install econome@drien95
