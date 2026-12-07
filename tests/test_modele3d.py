@@ -136,6 +136,15 @@ class Proportions(unittest.TestCase):
         self.assertEqual(cm.evaluer("Tete:boite.z", GEO), 9)
         with self.assertRaises(ValueError):
             cm.evaluer("n'importe quoi", GEO)
+        g = dict(GEO, sommets={"Corps": [(-7, -8, 30), (7, -8.5, 30), (9, -8, 20), (0, 5, 30)]})
+        self.assertEqual(cm.evaluer("coupe(y=-8,z>25).x", g), 14)
+        self.assertEqual(cm.evaluer("coupe(y=-8).x", g), 16)
+        with self.assertRaises(ValueError):
+            cm.evaluer("coupe(y=50).x", g)
+        # section vraie par les arêtes : un carré coupé en son milieu, sans sommet dans la tranche
+        g2 = dict(GEO, sommets={"C": [(-5, -10, 30), (5, -10, 30), (5, 10, 30), (-5, 10, 30)]},
+                  aretes={"C": [(0, 1), (1, 2), (2, 3), (3, 0)]})
+        self.assertAlmostEqual(cm.evaluer("coupe(y=0).x", g2), 10)
 
     def test_verdict_proportions(self):
         cible = {"proportions": [

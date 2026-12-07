@@ -54,6 +54,21 @@ class Planche(unittest.TestCase):
         self.assertEqual(planche.main(["images", str(self.t), "-o", str(self.t / "autre.png")]), 0)
         self.assertTrue((self.t / "planche-autre.png").exists())
 
+    def test_contour_noir_de_silhouette(self):
+        sys.path.insert(0, str(OUTILS / "modele3d"))
+        import vues_modele
+        im = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
+        for x in range(15, 25):
+            for y in range(15, 25):
+                im.putpixel((x, y), (50, 120, 230, 255))
+        f = self.t / "vue.png"
+        im.save(f)
+        self.assertTrue(vues_modele.contour_noir(f, 2))
+        r = Image.open(f).convert("RGB")
+        self.assertEqual(r.getpixel((20, 20)), (50, 120, 230))   # le modèle reste intact
+        self.assertEqual(r.getpixel((13, 20)), (0, 0, 0))        # trait noir autour
+        self.assertEqual(r.getpixel((2, 2)), (82, 82, 87))       # fond gris
+
     def test_rien_a_lire(self):
         with self.assertRaises(SystemExit):
             planche.main(["images", str(self.t)])

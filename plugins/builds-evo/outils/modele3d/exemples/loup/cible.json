@@ -1,0 +1,222 @@
+{
+ "budget_triangles": 5000,
+ "contacts_permis": [
+  [
+   "Corps",
+   "Tete"
+  ],
+  [
+   "Corps",
+   "Machoire"
+  ],
+  [
+   "Corps",
+   "Collerette"
+  ],
+  [
+   "Corps",
+   "Queue"
+  ],
+  [
+   "Corps",
+   "Griffes"
+  ],
+  [
+   "Tete",
+   "Machoire"
+  ],
+  [
+   "Tete",
+   "Oreilles"
+  ],
+  [
+   "Tete",
+   "Nez"
+  ],
+  [
+   "Tete",
+   "Crocs"
+  ],
+  [
+   "Machoire",
+   "Crocs"
+  ],
+  [
+   "Tete",
+   "Collerette"
+  ],
+  [
+   "Machoire",
+   "Collerette"
+  ],
+  [
+   "Nez",
+   "Crocs"
+  ]
+ ],
+ "un_seul_maillage": false,
+ "ferme": false,
+ "proportions": [
+  {
+   "nom": "longueur épaule-fesse / garrot",
+   "num": "R_epaule~R_fesse.y",
+   "den": "R_garrot.h",
+   "valeur": 0.845,
+   "tolerance": 0.08
+  },
+  {
+   "nom": "longueur crâne-museau / garrot",
+   "num": "R_crane~R_museau.y",
+   "den": "R_garrot.h",
+   "valeur": 0.36,
+   "tolerance": 0.08
+  },
+  {
+   "nom": "hauteur du coude / garrot",
+   "num": "R_coude.h",
+   "den": "R_garrot.h",
+   "valeur": 0.493,
+   "tolerance": 0.08
+  },
+  {
+   "nom": "hauteur du carpe / garrot",
+   "num": "R_carpe.h",
+   "den": "R_garrot.h",
+   "valeur": 0.172,
+   "tolerance": 0.08
+  },
+  {
+   "nom": "hauteur du jarret / garrot",
+   "num": "R_jarret.h",
+   "den": "R_garrot.h",
+   "valeur": 0.307,
+   "tolerance": 0.08
+  },
+  {
+   "nom": "hauteur du crâne / garrot",
+   "num": "R_crane.h",
+   "den": "R_garrot.h",
+   "valeur": 1.118,
+   "tolerance": 0.08
+  },
+  {
+   "nom": "pointe d'oreille / garrot",
+   "num": "R_oreille.h",
+   "den": "R_garrot.h",
+   "valeur": 1.321,
+   "tolerance": 0.08
+  },
+  {
+   "nom": "dessous du thorax / garrot",
+   "num": "R_ventre.h",
+   "den": "R_garrot.h",
+   "valeur": 0.726,
+   "tolerance": 0.08
+  },
+  {
+   "nom": "longueur museau-bout de queue / garrot",
+   "num": "boite.y",
+   "den": "R_garrot.h",
+   "valeur": 1.954,
+   "tolerance": 0.08
+  },
+  {
+   "nom": "largeur thorax / garrot",
+   "num": "coupe(y=-8,z>27).x",
+   "den": "R_garrot.h",
+   "valeur": 0.359,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "hauteur thorax / garrot",
+   "num": "coupe(y=-8,z>21).z",
+   "den": "R_garrot.h",
+   "valeur": 0.483,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "largeur croupe / garrot",
+   "num": "coupe(y=15,z>30).x",
+   "den": "R_garrot.h",
+   "valeur": 0.399,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "largeur tête / garrot",
+   "num": "coupe(y=-26,z>37,z<46).x",
+   "den": "R_garrot.h",
+   "valeur": 0.397,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "hauteur tête / garrot",
+   "num": "coupe(y=-28,z>34).z",
+   "den": "R_garrot.h",
+   "valeur": 0.276,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "hauteur museau / garrot",
+   "num": "coupe(y=-34).z",
+   "den": "R_garrot.h",
+   "valeur": 0.206,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "patte avant largeur / garrot",
+   "num": "coupe(z=12,y<0,x>0).x",
+   "den": "R_garrot.h",
+   "valeur": 0.103,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "patte avant profondeur / garrot",
+   "num": "coupe(z=12,y<0,x>0).y",
+   "den": "R_garrot.h",
+   "valeur": 0.094,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "cuisse profondeur / garrot",
+   "num": "coupe(z=27,y>5,x>0).y",
+   "den": "R_garrot.h",
+   "valeur": 0.412,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "jambe arrière profondeur / garrot",
+   "num": "coupe(z=15,y>5,x>0).y",
+   "den": "R_garrot.h",
+   "valeur": 0.27,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "queue profondeur / garrot",
+   "num": "coupe(z=52,y>15).y",
+   "den": "R_garrot.h",
+   "valeur": 0.233,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "patte avant au coude, largeur / garrot",
+   "num": "coupe(z=20,y<-5,x>0).x",
+   "den": "R_garrot.h",
+   "valeur": 0.188,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "patte avant au coude, profondeur / garrot",
+   "num": "coupe(z=20,y<-5,x>0).y",
+   "den": "R_garrot.h",
+   "valeur": 0.208,
+   "tolerance": 0.12
+  },
+  {
+   "nom": "patte arrière au grasset, largeur / garrot",
+   "num": "coupe(z=22,y>5,x>0).x",
+   "den": "R_garrot.h",
+   "valeur": 0.221,
+   "tolerance": 0.12
+  }
+ ]
+}
