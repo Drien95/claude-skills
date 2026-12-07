@@ -27,7 +27,7 @@ Une page, dans l'ordre ; le détail est dans les autres skills et `references/`.
 4. **Fiche de pièce** pour chaque élément héros (`modeles/fiche-piece.md`) : rôle, budget, 3 vues, critères « fini quand ».
 5. **Courbe de séquence** en secondes : calme → signe → montée → silence → sommet → retombée. → `mise-en-scene`
 6. **Journal et état** : `/builds-evo:nouvelle-piece` (fiche, ligne du journal, `piece.json` lu par la ligne d'état et OPTIMUS). État mis à jour à chaque version AVANT la planche.
-7. **Maquette three.js** : décor + timeline en gris (humain de 72 u, caméras réelles), validée par Adrien AVANT tout GMod (`maquette_validee` dans `piece.json`, sinon le hook refuse le banc). C'est le greybox : rien d'habillé avant ; vue en plan + audit Lynch + test sans HUD (`level-design-lieu`, section 5) ; étapes de production : `references/etapes-production.md`.
+7. **Maquette three.js** : décor + timeline en gris (humain de 72 u, caméras réelles), validée par Adrien AVANT tout GMod (`maquette_validee` dans `piece.json`, sinon le hook refuse le banc). C'est le greybox : rien d'habillé avant ; collision = visible (`controle_collision.py`) ; vue en plan + audit Lynch + test sans HUD (`level-design-lieu`, section 5) ; étapes de production : `references/etapes-production.md`.
 
 ## 2. Construire une pièce (boucle détaillée : `references/boucle-piece.md`)
 8. **3 silhouettes en parallèle**, une planche côte à côte, **une décision par planche**. Puis formes moyennes (2 variantes), puis détail. On ne revient plus aux grandes formes. → `references/15-iterations.md`
@@ -51,7 +51,7 @@ Une page, dans l'ordre ; le détail est dans les autres skills et `references/`.
 - Fin d'étape → `/builds-evo:relais`, session neuve qui enchaîne. Fin de build → **rétro** (`/builds-evo:retro`, jetons par `/builds-evo:conso`).
 
 ## Règles EVO permanentes
-Rien hors de la boîte de scène, aucune coordonnée serveur en dur (boîte relative au prop repère du dupe) ; effets non-props en script ; jamais de musique dans un script (les MJ la gèrent) ; jamais de playermodel, Hollow ou Menos en décor ; touches jamais en dur (commandes + `bind` au choix dans le README) ; GMod ne vole jamais le focus ; mode éclair sans les addons d'Adrien ; nettoyer la map après les tests ; ne jamais contourner la protection d'une map vendeur.
+Rien hors de la boîte de scène, aucune coordonnée serveur en dur (boîte relative au prop repère) ; effets non-props en script ; jamais de musique (les MJ la gèrent) ; jamais de playermodel, Hollow ou Menos en décor ; touches jamais en dur (commandes + `bind`) ; GMod ne vole jamais le focus ; mode éclair (`banc-gmod`) ; nettoyer la map après les tests ; ne jamais contourner la protection d'une map vendeur.
 
 ## Où sont les fiches de recherche
 **À la demande** : `references/index-lecture.md` dit quelle fiche lire à quelle étape (ne pas lire « au cas où » ; grosse lecture à résumer : agent `lecteur`). Les 21 fiches gardent leur numéro d'origine :
