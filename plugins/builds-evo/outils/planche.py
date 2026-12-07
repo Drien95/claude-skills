@@ -60,7 +60,7 @@ def grille(n, ratio):
         lig = math.ceil(n / col)
         forme = (col * ratio) / lig
         ecart = abs(math.log(forme))
-        if meilleur is None or ecart < meilleur[0]:
+        if meilleur is None or ecart <= meilleur[0] + 1e-9:  # à égalité, plus large que haut
             meilleur = (ecart, col, lig)
     return meilleur[1], meilleur[2]
 

@@ -77,5 +77,78 @@ class Analyse(unittest.TestCase):
             self.assertTrue(any("Inverse" in e and "retournées" in e for e in err))
 
 
+
+import charger3d  # noqa: E402
+
+SMD = """version 1
+nodes
+0 "racine" -1
+1 "bassin" 0
+2 "tete" 1
+end
+skeleton
+time 0
+0 0 0 0 0 0 0
+1 -10 0 30 0 0 0
+2 25 0 10 0 0 1.5707963
+time 1
+0 0 0 99 0 0 0
+end
+triangles
+peau
+1 0 0 0 0 0 1 0.1 0.2 0
+1 1 0 0 0 0 1 0.3 0.2 0
+1 0 1 0 0 0 1 0.1 0.4 0
+end
+"""
+
+
+class Smd(unittest.TestCase):
+    def test_lecture_et_os(self):
+        noeuds, pose, tris = charger3d.lire_smd(SMD)
+        self.assertEqual(noeuds[2], ("tete", 1))
+        self.assertEqual(pose[0][2], 0.0)  # l'image 1 n'écrase pas la pose de repos
+        self.assertEqual(len(tris), 1)
+        self.assertEqual(tris[0][0], "peau")
+        self.assertEqual(tris[0][1][1], ((1.0, 0.0, 0.0), (0.3, 0.2)))
+        pos = charger3d.positions_os(noeuds, pose)
+        self.assertAlmostEqual(pos["tete"][0], 15.0)
+        self.assertAlmostEqual(pos["tete"][2], 40.0)
+
+    def test_rotation_du_parent_appliquee(self):
+        noeuds = {0: ("a", -1), 1: ("b", 0)}
+        pose = {0: (0, 0, 0, 0, 0, 1.5707963), 1: (10, 0, 0, 0, 0, 0)}
+        b = charger3d.positions_os(noeuds, pose)["b"]
+        self.assertAlmostEqual(b[0], 0.0, places=5)
+        self.assertAlmostEqual(b[1], 10.0, places=5)
+
+
+GEO = {"reperes": {"R_garrot": [0, -10, 40], "R_fesse": [0, 20, 35], "R_poitrail": [0, -14, 30]},
+       "boites": {"Tete": [8, 12, 9]}, "boite": [18, 75, 60], "sol": 2.0}
+
+
+class Proportions(unittest.TestCase):
+    def test_expressions(self):
+        self.assertAlmostEqual(cm.evaluer("R_garrot.h", GEO), 38.0)
+        self.assertAlmostEqual(cm.evaluer("R_poitrail~R_fesse.y", GEO), 34.0)
+        self.assertAlmostEqual(cm.evaluer("R_garrot~R_fesse", GEO), (30 ** 2 + 5 ** 2) ** 0.5)
+        self.assertEqual(cm.evaluer("boite.y", GEO), 75)
+        self.assertEqual(cm.evaluer("Tete:boite.z", GEO), 9)
+        with self.assertRaises(ValueError):
+            cm.evaluer("n'importe quoi", GEO)
+
+    def test_verdict_proportions(self):
+        cible = {"proportions": [
+            {"nom": "garrot/corps", "num": "R_garrot.h", "den": "R_poitrail~R_fesse.y", "valeur": 1.1, "tolerance": 0.05},
+            {"nom": "tete", "num": "Tete:boite.y", "den": "boite.y", "valeur": 0.16},
+            {"nom": "absent", "num": "R_oreille.h", "den": "boite.z", "valeur": 0.8},
+            {"nom": "trop long", "num": "boite.y", "den": "boite.z", "valeur": 1.0, "tolerance": 0.1}]}
+        r = {"objets": {}, "traversees": [], "geo": GEO}
+        _, err, _ = cm.verdict(r, cible)
+        # garrot/corps : 38/34 = 1,118, +1,6 % (dans les 5 %) ; tête : pile ; absent et trop long : erreurs
+        self.assertEqual(len(err), 2)
+        self.assertIn("mesure impossible", err[0])
+        self.assertIn("+25 %", err[1])
+
 if __name__ == "__main__":
     unittest.main()

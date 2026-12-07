@@ -1,12 +1,15 @@
 """Vues imposées d'un modèle 3D rendues sans interface, puis réunies sur une planche (skill modele-3d, étape 3).
 
-    python vues_modele.py modele.blend|.glb|.gltf|.obj|.fbx [--vues face,profil,34bas,dessus,dos]
-                          [--gros-plan Objet:vue ...] [--ref ref.png] [--sortie vues/] [--taille 640]
+    python vues_modele.py modele.blend|.glb|.gltf|.obj|.fbx|.smd [--vues face,profil,34bas,dessus,dos]
+                          [--gros-plan Objet:vue ...] [--ref ref.png] [--texture couleur.png] [--avant +X]
+                          [--sortie vues/] [--taille 640]
 
 Vues : face (depuis -Y), dos (+Y), profil (+X), profil_g (-X), dessus (+Z), 34 (3/4 haut), 34bas (3/4 depuis le bas).
 face, dos, profil, profil_g et dessus en orthographique (proportions lisibles, comparables à la table de la cible) ;
 34 et 34bas en perspective. Fond gris, matière grise neutre si le modèle n'en a pas, éclairage studio.
-Gros plan : `Oeil_G:face` cadre l'objet nommé, vu de face.
+Gros plan : `Oeil_G:face` cadre l'objet nommé, vu de face ; `os:tete:profil` ou `R_tete:face` cadre un repère.
+--avant : direction où regarde le modèle (défaut -Y, +X pour un .smd : convention Source). --texture : image
+posée sur tous les maillages qui ont des UV (aplats et contour visibles sur la planche).
 Sortie : une image par vue dans --sortie, puis `planche-modele.png` (réf en 1re case) par outils/planche.py.
 
 Demande le module Blender `bpy` (pip install bpy, version de Python qu'il exige) et Pillow.
@@ -20,6 +23,8 @@ import sys
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI))
+import charger3d  # noqa: E402
 VUES = {
     # direction depuis le centre vers la caméra, orthographique ?
     "face": ((0, -1, 0), True),
@@ -31,22 +36,6 @@ VUES = {
     "34bas": ((0.7, -0.7, -0.25), False),
 }
 DEFAUT = "face,profil,34bas,dessus,dos"
-
-
-def charger(bpy, chemin):
-    ext = chemin.suffix.lower()
-    if ext == ".blend":
-        bpy.ops.wm.open_mainfile(filepath=str(chemin))
-        return
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    if ext in (".glb", ".gltf"):
-        bpy.ops.import_scene.gltf(filepath=str(chemin))
-    elif ext == ".obj":
-        bpy.ops.wm.obj_import(filepath=str(chemin))
-    elif ext == ".fbx":
-        bpy.ops.import_scene.fbx(filepath=str(chemin))
-    else:
-        raise ValueError("format non géré : %s" % ext)
 
 
 def boite(objets):
@@ -93,12 +82,29 @@ def preparer_scene(bpy, taille):
     return o
 
 
+def poser_texture(bpy, maillages, image):
+    img = bpy.data.images.load(str(image))
+    mat = bpy.data.materials.new("Texture_vues")
+    mat.use_nodes = True
+    noeuds = mat.node_tree.nodes
+    tex = noeuds.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.interpolation = "Closest"
+    bsdf = noeuds.get("Principled BSDF")
+    mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    for o in maillages:
+        if o.data.uv_layers:
+            o.data.materials.clear()
+            o.data.materials.append(mat)
+    bpy.context.scene["texture_vues"] = 1
+
+
 def choisir_moteur(bpy, fichier_essai):
     sc = bpy.context.scene
     try:
         sc.render.engine = "BLENDER_WORKBENCH"
         sc.display.shading.light = "STUDIO"
-        sc.display.shading.color_type = "MATERIAL"
+        sc.display.shading.color_type = "TEXTURE" if sc.get("texture_vues") else "MATERIAL"
         sc.display.shading.show_cavity = True
         sc.render.filepath = str(fichier_essai)
         bpy.ops.render.render(write_still=True)
@@ -137,6 +143,8 @@ def main(argv=None):
     ap.add_argument("--ref")
     ap.add_argument("--sortie")
     ap.add_argument("--taille", type=int, default=640)
+    ap.add_argument("--avant", help="+X, -X, +Y ou -Y (défaut : -Y, +X pour un .smd)")
+    ap.add_argument("--texture", help="image de couleur posée sur les maillages à UV")
     x = ap.parse_args(argv)
     try:
         import bpy
@@ -147,7 +155,8 @@ def main(argv=None):
     sortie = Path(x.sortie).resolve() if x.sortie else chemin.parent / ("vues-" + chemin.stem)
     sortie.mkdir(parents=True, exist_ok=True)
     try:
-        charger(bpy, chemin)
+        charger3d.charger(bpy, chemin)
+        charger3d.orienter(bpy, x.avant or charger3d.avant_par_defaut(chemin))
     except Exception as e:
         print("Fichier illisible : %s" % e)
         return 2
@@ -158,24 +167,36 @@ def main(argv=None):
         print(str(e))
         return 2
     cam = preparer_scene(bpy, x.taille)
+    if x.texture:
+        poser_texture(bpy, maillages, Path(x.texture).resolve())
     demandes = []
     for v in [v.strip() for v in x.vues.split(",") if v.strip()]:
         if v not in VUES:
             print("Vue inconnue : %s (connues : %s)" % (v, ", ".join(VUES)))
             return 2
         demandes.append((v, v, maillages))
+    reperes = {o.name: o for o in bpy.context.scene.objects if o.type == "EMPTY"}
     for gp in x.gros_plan:
-        nom, _, v = gp.partition(":")
+        nom, _, v = gp.rpartition(":")
+        if not nom or v not in VUES:
+            nom, v = gp, "face"
         objs = [o for o in maillages if o.name == nom]
-        if not objs or (v or "face") not in VUES:
-            print("Gros plan impossible : %s (objet ou vue inconnu)" % gp)
+        if not objs and nom in reperes:
+            # gros plan sur un repère (R_tete, os:tete) : cube de 30 % du modèle autour de lui
+            objs = ("repere", reperes[nom].matrix_world.translation.copy(), max(dims) * 0.3)
+        if not objs:
+            print("Gros plan impossible : %s (objet ou repère inconnu)" % gp)
             return 2
-        demandes.append(("gros-" + nom + "-" + (v or "face"), v or "face", objs))
+        demandes.append(("gros-" + nom.replace(":", "-") + "-" + v, v, objs))
     placer(cam, centre, dims, *VUES[demandes[0][1]])
     moteur = choisir_moteur(bpy, sortie / "_essai.png")
     rendus = []
     for nom, vue, objs in demandes:
-        c, dm = boite(objs)
+        if isinstance(objs, tuple):
+            from mathutils import Vector
+            c, dm = objs[1], Vector((objs[2],) * 3)
+        else:
+            c, dm = boite(objs)
         placer(cam, c, dm, *VUES[vue], marge=1.15 if objs is maillages else 2.5)  # gros plan : un peu de contexte
         f = sortie / ("vue-%02d-%s.png" % (len(rendus) + 1, nom))
         bpy.context.scene.render.filepath = str(f)

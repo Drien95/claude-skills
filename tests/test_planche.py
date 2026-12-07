@@ -93,6 +93,21 @@ class VuesModele(unittest.TestCase):
             r = subprocess.run([sys.executable, str(OUTILS / "modele3d" / "vues_modele.py"), str(t / "singe.blend"),
                                 "--vues", "face,arriere"], capture_output=True, text=True)
             self.assertEqual(r.returncode, 2)
+            # SMD de référence (source GMod) : maillage, repère d'os et gros plan sur l'os
+            smd = t / "cube.smd"
+            tris = []
+            for a, b, c in [((0, 0, 0), (10, 0, 0), (0, 10, 0)), ((0, 0, 0), (0, 10, 0), (0, 0, 10)),
+                            ((0, 0, 0), (0, 0, 10), (10, 0, 0)), ((10, 0, 0), (0, 0, 10), (0, 10, 0))]:
+                tris.append("peau\n" + "\n".join("0 %d %d %d 0 0 1 0 0" % p for p in (a, b, c)))
+            smd.write_text('version 1\nnodes\n0 "racine" -1\n1 "tete" 0\nend\nskeleton\ntime 0\n'
+                           "0 0 0 0 0 0 0\n1 5 0 8 0 0 0\nend\ntriangles\n" + "\n".join(tris) + "\nend\n")
+            r = subprocess.run([sys.executable, str(OUTILS / "modele3d" / "vues_modele.py"), str(smd), "--vues", "face",
+                                "--gros-plan", "os:tete:profil", "--taille", "128"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            r = subprocess.run([sys.executable, str(OUTILS / "modele3d" / "controle_modele.py"), str(smd), "--mesures"],
+                               capture_output=True, text=True)
+            self.assertIn("repère os:tete", r.stdout)
+            self.assertIn("h    8.00", r.stdout)
         finally:
             shutil.rmtree(t, ignore_errors=True)
 
