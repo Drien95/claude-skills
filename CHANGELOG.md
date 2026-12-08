@@ -8,7 +8,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## [aiguilleur 0.2.4] - 2026-12-08
 
-- Ligne d'état sous Windows : la ligne d'avant (builds-evo) ne s'affichait pas (CI Windows rouge après la PR 56). Échec écrit sur stderr pour le diagnostic ; correctif dans cette version.
+- CI Windows rouge après la PR 56 : le test écrivait sa fausse ligne d'avant en cp1252 (Python la refusait), le code n'était pas en cause. Test corrigé ; un échec de la ligne d'avant est maintenant écrit sur stderr pour le diagnostic.
 
 ## [aiguilleur 0.2.3] - 2026-12-08
 
