@@ -7,6 +7,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.4.1] - 2026-12-08
+
+- Effort : le profil pose `effortLevel` high dans `settings.local.json` même si `settings.json` du projet en fixe un autre (le local passe avant le projet). Cause trouvée sur le PC : `RECHERCHE_GMOD/.claude/settings.json` (suivi par git) fixe `effortLevel` medium, et l'aiguilleur ne posait rien « s'il existe déjà dans le projet » : les sessions Remote Control de ce dossier tournaient en medium. `model` et `advisorModel` restent respectés tels quels.
+- Bandeau : dit que l'effort est une estimation d'après les réglages (le démarrage ne reçoit ni `effort` ni `--effort`) et renvoie à la ligne d'état et au tableau de bord pour le vrai.
+
 ## [aiguilleur 0.4.0] - 2026-12-08
 
 - Tableau de bord Windows des sessions Claude Code ouvertes (demande d'Adrien) : modèle, effort, conseiller, jetons, contexte, agents, dernière activité, Remote Control ; configs `.claude*` ; déplaçable (position gardée). Ouverture : « tableau de bord › » sur la carte de démarrage, ou `/aiguilleur:tableau`. Les fils cloud n'y figurent pas.

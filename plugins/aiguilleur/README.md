@@ -32,13 +32,14 @@ Profils, dossiers connus, détection et catalogue : `profils.json`. Un réglage 
 | plugins-claude | skill-creator, claude-code-setup | | |
 | leger (SaintSeiya_GMod) | coupe security-guidance, code-review, claude-md-management (clé `sans`) | | `disableClaudeAiConnectors` true (Gmail, Drive, Docs...) |
 
-Tous les profils posent `effortLevel` high s'il n'est pas déjà réglé dans le projet.
+Tous les profils posent `effortLevel` high dans `settings.local.json` s'il n'y est pas déjà (le local passe avant `settings.json` : un `effortLevel` medium suivi par git ne l'empêche plus). `model` et `advisorModel` ne sont posés que s'ils manquent partout dans le projet.
 
 ## Ce qui est garanti, ce qui ne l'est pas (vérifié le 08/12/2026, Claude Code 2.1.339)
 
 | Point | État |
 |---|---|
 | `model` et `effortLevel` du projet (`settings.json` ou `settings.local.json`) choisissent le modèle et l'effort de toute session ouverte dans le dossier, quel que soit le lanceur (terminal, `lancer.cmd`, Remote Control, app) | garanti par la doc et vérifié (`claude-sonnet-5-5` au démarrage) |
+| Effort affiché au bandeau | estimation d'après les réglages et `CLAUDE_CODE_EFFORT_LEVEL` : l'entrée du hook SessionStart ne contient ni `effort` ni `--effort` (vérifié 2.1.339). Le réel : ligne d'état (`effort.level`) et tableau de bord |
 | `effortLevel` dans `~/.claude/settings.json` | ignoré par Claude Code pour les modèles 5.5 : seul le niveau projet compte |
 | Dossier non approuvé (« Do you trust this folder ? » jamais accepté dans CE dossier de config) | `model` du projet ignoré. `.claude` et `.claude-gmod` ont chacun leur liste de dossiers approuvés |
 | Plus fort que le projet | `/model` ou le choix de modèle de l'app pour la session, `--model`, `ANTHROPIC_MODEL`, `CLAUDE_CODE_EFFORT_LEVEL`. Le bandeau les montre et signale l'écart, il ne peut pas les annuler |
