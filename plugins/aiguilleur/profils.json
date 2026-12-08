@@ -24,7 +24,6 @@
       "mcp": [],
       "reglages": {
         "model": "sonnet",
-        "advisorModel": "opus",
         "env": {
           "AGENTS_MAX": "3",
           "RTK_DISABLED": "1"
@@ -133,7 +132,7 @@
     ],
     "SaintSeiya_GMod": [
       "gmod",
-      "assets"
+      "blender"
     ],
     "OPTIMUS": [
       "optimus"

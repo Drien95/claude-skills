@@ -8,7 +8,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## [aiguilleur 0.2.1] - 2026-12-08
 
-- Conseiller Opus d'office pour le profil `gmod` (08/12/2026, Adrien : « opus [...] en grand chef, au moindre coût ») : `advisorModel` opus reposé à chaque démarrage comme `model` et `effortLevel` ; Sonnet exécute et consulte Opus aux moments clés. Bandeau : écart si le conseiller manque. Journal : appels au conseiller (blocs `server_tool_use` « advisor ») et ses jetons (`usage.iterations`, type `advisor_message`), colonne « Conseiller » dans `journal.py`. Fable écarté : facturé en crédits d'usage sur certains forfaits.
+- Modes alignés sur le banc du 06/12/2026 (Adrien, 08/12/2026) : par défaut Sonnet high sans conseiller, contexte léger ; code subtil `/effort xhigh` ; longue tâche à enjeu `/advisor opus` (×2 en contexte léger, ×3,6 en config complète) ; jamais Fable, advisor Fable ni Opus seul. Le bandeau dit le mode actif (courant, code subtil, grande tâche) et les commandes de bascule. Journal : contexte de départ (1er appel), appels au conseiller (`server_tool_use` « advisor ») et ses jetons (`usage.iterations`, `advisor_message`).
+- SaintSeiya_GMod : profil `gmod` + `blender` au lieu de `gmod` + `assets` (VRoid retiré, 59 outils, « pas de VRoid » du 07/12). Un profil changé dans `profils.json` s'applique maintenant à un dossier déjà connu au démarrage suivant.
 - Windows : le hook de démarrage écrivait son JSON avec des accents dans l'encodage de la console (cp1252), illisible en UTF-8 : bandeau perdu sur le PC. JSON en ASCII échappé, `journal.py` en UTF-8. Vu sur la CI Windows de la PR 53 ; reproduit avec `PYTHONIOENCODING=cp1252` (9 erreurs avant, 0 après).
 
 ## [builds-evo 0.3.17] - 2026-12-08

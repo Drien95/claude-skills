@@ -502,6 +502,16 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
         ecarts.append("le profil demande le conseiller %s : tape /advisor %s" % (v_conseil, v_conseil))
     if any(p.startswith(("model", "effortLevel", "advisorModel")) for p in poses_maintenant):
         ecarts.append("réglage posé à l'instant, il vaut dès la prochaine session")
+    c_actif = conseiller(projet)
+    if effort in ("xhigh", "max"):
+        mode = "code subtil (%s)" % effort
+    elif c_actif not in ("aucun", "coupé"):
+        mode = "grande tâche (conseiller %s)" % c_actif
+    else:
+        mode = "courant"
+    ligne += (" Mode %s. Bascule : code subtil (calculs, collisions, équilibrage) /effort xhigh ; "
+              "longue tâche à enjeu (DA, architecture) /advisor opus ; retour /effort %s et /advisor off."
+              % (mode, v_effort or "high"))
     if ecarts:
         ligne += " ÉCART : " + " ; ".join(ecarts) + "."
     contexte = ""
@@ -518,6 +528,7 @@ def journal_session(entree):
     debut = fin = None
     passation, contexte_fin = False, 0
     conseil_ids, conseil = set(), {"jetons": 0, "modeles": {}}
+    contexte_debut = None
     chemin = entree.get("transcript_path")
     if chemin and os.path.exists(chemin):
         with open(chemin, encoding="utf-8", errors="replace") as f:
@@ -555,6 +566,8 @@ def journal_session(entree):
                 fam = famille(m.get("model"))
                 modeles[fam] = modeles.get(fam, 0) + 1
                 contexte_fin = sum(u.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+                if contexte_debut is None:
+                    contexte_debut = contexte_fin
     duree = None
     try:
         from datetime import datetime
@@ -564,7 +577,7 @@ def journal_session(entree):
         pass
     return {"session": entree.get("session_id"), "projet": entree.get("cwd"), "debut": debut, "fin": fin,
             "duree_min": duree, "fin_par": entree.get("reason"), "appels": len(vus), "modeles": modeles,
-            "jetons": t, "contexte_fin": contexte_fin, "passation": passation,
+            "jetons": t, "contexte_debut": contexte_debut or 0, "contexte_fin": contexte_fin, "passation": passation,
             "conseiller": {"appels": len(conseil_ids), "jetons": conseil["jetons"], "modeles": conseil["modeles"]},
             "config": os.path.basename(os.path.normpath(dossier_config())),
             "remote_control": bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID"))}

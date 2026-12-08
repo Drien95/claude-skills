@@ -32,6 +32,12 @@ def profil(entree, sortie):
     c = A.conf()
     if A.cle(projet) in etat:
         noms = etat[A.cle(projet)].get("profils") or []
+        connus = c.get("dossiers", {}).get(os.path.basename(os.path.abspath(projet)))
+        if connus is not None and list(connus) != list(noms):
+            # profil changé dans profils.json : le nouveau vaut pour ce dossier (plugins et réglages manquants)
+            A.appliquer_profils(projet, list(connus), etat, c, avec_mcp=False)
+            noms = list(connus)
+            A.ecrire_etat(etat)
         if not noms:
             return ""
         avant = A.modele_effort(projet, entree)

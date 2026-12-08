@@ -167,15 +167,14 @@ class Banc(unittest.TestCase):
         self.assertIn("modèle claude-sonnet-5-5 (session), effort high (réglage local)", r["systemMessage"])
         self.assertIn("builds-evo", r["systemMessage"]); self.assertIn("config .claude", r["systemMessage"])
         self.assertNotIn("ÉCART", r["systemMessage"]); self.assertNotIn("hookSpecificOutput", r)
-        self.assertIn("conseiller opus", r["systemMessage"])
-        self.assertEqual(self.reglages("jeu")["advisorModel"], "opus")
-        # conseiller coupé dans le projet : respecté, mais écart signalé
-        json.dump({"advisorModel": "off"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
-        loc = self.reglages("jeu"); loc.pop("advisorModel")
-        json.dump(loc, open(os.path.join(self.racine, "jeu", ".claude", "settings.local.json"), "w"))
-        m = self.hook("jeu", model="claude-sonnet-5-5")["systemMessage"]
-        self.assertIn("conseiller aucun", m); self.assertIn("/advisor opus", m)
+        # banc du 06/12 : par défaut Sonnet high sans conseiller ; le bandeau dit le mode et comment basculer
+        self.assertIn("conseiller aucun", r["systemMessage"]); self.assertIn("Mode courant", r["systemMessage"])
+        self.assertIn("/advisor opus", r["systemMessage"]); self.assertIn("/effort xhigh", r["systemMessage"])
         self.assertNotIn("advisorModel", self.reglages("jeu"))
+        # conseiller mis pour une longue tâche : mode affiché, pas un écart
+        json.dump({"advisorModel": "opus"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
+        m = self.hook("jeu", model="claude-sonnet-5-5")["systemMessage"]
+        self.assertIn("Mode grande tâche (conseiller opus)", m); self.assertNotIn("ÉCART", m)
         os.remove(os.path.join(self.racine, "jeu", ".claude", "settings.json"))
         self.hook("jeu", model="claude-sonnet-5-5")
         # session lancée sur Opus (ex. Remote Control sur la config par défaut) : écart signalé à Adrien ET au modèle
@@ -194,6 +193,16 @@ class Banc(unittest.TestCase):
         # restaurer retire aussi ce qui a été reposé
         self.assertEqual(self.lance("outils/config/restaurer.py").returncode, 0)
         self.assertNotIn("model", self.reglages("jeu")); self.assertNotIn("effortLevel", self.reglages("jeu"))
+
+    def test_profil_change_dans_profils_json(self):
+        self.hook("jeu")
+        conf_p = os.path.join(self.depot, "plugins/aiguilleur/profils.json")
+        conf = json.load(open(conf_p, encoding="utf-8")); conf["dossiers"]["jeu"] = ["gmod", "web"]
+        json.dump(conf, open(conf_p, "w", encoding="utf-8"))
+        self.hook("jeu", model="claude-sonnet-5-5")
+        etat = json.load(open(os.path.join(self.home, ".aiguilleur", "etat.json"), encoding="utf-8"))
+        self.assertEqual(list(etat.values())[0]["profils"], ["gmod", "web"])
+        self.assertTrue(self.reglages("jeu")["enabledPlugins"]["frontend-design@claude-plugins-official"])
 
     def test_choix_du_projet_respecte_mais_ecart_affiche(self):
         json.dump({"model": "opus", "effortLevel": "xhigh"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
@@ -265,6 +274,7 @@ class Banc(unittest.TestCase):
         self.assertEqual(j["appels"], 3); self.assertEqual(j["modeles"], {"sonnet": 2, "opus": 1})
         self.assertEqual(j["jetons"], {"entree": 9, "cache_ecrit": 32000, "cache_lu": 62000, "sortie": 800})
         self.assertEqual(j["conseiller"], {"appels": 1, "jetons": 32900, "modeles": {"opus": 1}})
+        self.assertEqual(j["contexte_debut"], 30003)
         self.assertEqual(j["duree_min"], 31.0); self.assertTrue(j["passation"]); self.assertEqual(j["fin_par"], "prompt_input_exit")
         self.assertEqual(j["contexte_fin"], 32003)
         self.assertTrue(os.path.exists(os.path.join(jeu, ".claude", "aiguilleur", "sessions.jsonl")))
