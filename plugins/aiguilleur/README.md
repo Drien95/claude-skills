@@ -6,6 +6,7 @@ Claude Code démarre léger partout. Chaque dossier reçoit son profil à la pre
 |---|---|---|
 | Hook SessionStart | 1re ouverture d'un dossier : plugins du profil et réglages (`model`, `effortLevel`, `env`) dans `.claude/settings.local.json` ; serveurs MCP proposés. À chaque démarrage : modèle et effort reposés s'ils manquent, puis bandeau | 0 jeton, sauf écart au profil ou Remote Control (une ligne) |
 | Bandeau de démarrage | « modèle, effort, conseiller, plugins, config » ; « ÉCART » et la commande à taper si la session n'est pas sur le profil | idem |
+| Ligne d'état (`statusline/ligne.py`) | En continu : modèle, effort, conseiller, contexte, coût $ et €, forfait 5 h et semaine, sous-agents, sessions ouvertes, point d'entrée. Pose : `python statusline/installer.py` (retrait : `installer.py retirer`) | 0 jeton |
 | Hook SessionEnd | Une ligne par session dans `~/.aiguilleur/journal.jsonl` et `.claude/aiguilleur/sessions.jsonl` : jetons, modèles, durée, contexte final, passation, raison de fin | 0 jeton |
 | Skill `journal` | Tableau des dernières sessions (`--projet`, `--json`) | description seulement, sauf usage |
 | Skill `concevoir` | Un tour sur Opus (plan, critique), tapé `/aiguilleur:concevoir` | description seulement, sauf usage |
