@@ -88,7 +88,7 @@ class FsPowerShell:
     def ecrire(self, fichier, texte):
         self._ps("$d=Split-Path $env:RC_F; New-Item -ItemType Directory -Force $d | Out-Null; "
                  "[IO.File]::WriteAllText($env:RC_F, [Console]::In.ReadToEnd(), [Text.Encoding]::ASCII)",
-                 entree=texte, RC_F=str(fichier))
+                 entree=texte.replace("\r\n", "\n"), RC_F=str(fichier))  # text=True remet \r\n sous Windows
 
     def lister(self, dossier):
         out = self._ps("Get-ChildItem -LiteralPath $env:RC_D -Filter '%s*.cmd' -ErrorAction SilentlyContinue "
