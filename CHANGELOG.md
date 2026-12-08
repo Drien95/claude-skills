@@ -10,6 +10,14 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Hook SessionStart `rangement.py` (08/12/2026, demande d'Adrien : tout automatisé). Si le projet a `tools/rangement/ranger.py` (SaintSeiya_GMod), il range les planches posées à la racine de `refs/<domaine>/` dans `courant/` et archive l'ancienne version ; rien n'est supprimé. Coupure : `BUILDS_EVO_HOOKS_OFF=rangement`. Tests dans `tests/test_hooks.py`.
 
+## [aiguilleur 0.2.8] - 2026-12-08
+
+- Faux écart à la 1re ouverture (essai `claude -p --model claude-sonnet-5-5`, 08/12) : le démarrage ne donne pas toujours le modèle de la session, et le bandeau affirmait « Opus sur Max ». Il dit maintenant que le modèle n'est pas lu et de vérifier avec `/model`, sans l'affirmer.
+
+## [aiguilleur 0.2.7] - 2026-12-08
+
+- Essai réel en `claude -p` (08/12) : le hook Stop se déclenche et la passation est faite et committée sans boucle ; mais `docs/passation.md` du projet fait 10,6 Ko pour 2 Ko visés et Claude le signalait sans condenser. La demande dit maintenant la taille et réclame la condensation au-delà de 2 Ko. Constats notés : le plugin n'est installé qu'en portée locale (SaintSeiya_GMod), le bandeau de la 1re ouverture lit le modèle du compte et non `--model`.
+
 ## [aiguilleur 0.2.6] - 2026-12-08
 
 - Essai réel de la 0.2.5 sur le PC : (1) le bandeau annonce maintenant la coupe des connecteurs claude.ai (`disableClaudeAiConnectors`), posée sans rien dire en 0.2.5. (2) `RTK_DISABLED=1` retiré du profil gmod : il ne désactive RTK ni dans le hook ni à l'exécution (rtk 1.1.0), l'avoir posé laissait croire le contraire.
