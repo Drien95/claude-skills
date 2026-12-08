@@ -272,6 +272,11 @@ class Banc(unittest.TestCase):
         self.assertFalse(loc["enabledPlugins"]["security-guidance@claude-plugins-official"])
         self.assertNotEqual(loc["enabledPlugins"].get("builds-evo@drien95"), False)
         self.assertIs(loc["disableClaudeAiConnectors"], True)
+        # 08/12 : skills claude.ai coupés (skillOverrides, mesuré -3 150 jetons) sauf passation-saint-seiya
+        ov = loc["skillOverrides"]
+        self.assertEqual(ov["anthropic-skills:pdf"], "off")
+        self.assertNotIn("anthropic-skills:passation-saint-seiya", ov)
+        self.assertNotIn("passation-saint-seiya", ov)
         self.assertIn("code-review", r["systemMessage"])
         self.assertIn("connecteurs claude.ai", r["systemMessage"])
 
