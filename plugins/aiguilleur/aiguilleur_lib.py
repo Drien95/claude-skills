@@ -555,7 +555,7 @@ def mcp_actifs(projet):
     return sorted(noms)
 
 
-def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
+def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None, carte=None):
     """(ligne pour Adrien, contexte pour le modèle ou '') ; contexte seulement en cas d'écart ou à distance.
     avant : modèle et effort lus AVANT d'écrire les réglages (la session en cours a démarré avec eux)."""
     modele, src_m, effort, src_e = avant or modele_effort(projet, entree)
@@ -589,6 +589,11 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
     if retard and retard[1]:
         ecarts.append("passation en retard : %d commit(s) depuis la dernière mise à jour de %s, la faire avant de "
                       "commencer" % (len(retard[1]), retard[0]))
+    if carte is not None:
+        carte.update(titre=os.path.basename(os.path.abspath(projet)).replace("_", " · ").upper(),
+                     modele=(modele[:1].upper() + modele[1:]) if modele else "Modèle inconnu", effort=effort or "",
+                     detail="conseiller %s · profil %s" % (conseiller(projet), " + ".join(noms) or "aucun"),
+                     puces=plugins_actifs(projet) + ["MCP " + m for m in mcp_actifs(projet)], ecarts=list(ecarts))
     c_actif = conseiller(projet)
     if effort in ("xhigh", "max"):
         mode = "code subtil (%s)" % effort

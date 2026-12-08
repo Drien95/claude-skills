@@ -4,7 +4,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
+
+## [aiguilleur 0.3.0] - 2026-12-08
+
+- Carte de démarrage sur le bureau Windows (08/12/2026, demande d'Adrien) : modèle, effort, plugins, MCP et écarts ; déplaçable (position gardée), s'efface après 20 s, coupure `AIGUILLEUR_CARTE=0`.
 
 ## [builds-evo 0.3.18] - 2026-12-08
 
