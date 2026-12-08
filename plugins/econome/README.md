@@ -13,6 +13,9 @@ Activé **par profil de projet** : l'aiguilleur l'allume dans les dossiers GMod 
 
 `<config>` = `CLAUDE_CONFIG_DIR` s'il est défini, sinon `~/.claude` : rien n'est écrit dans les dépôts.
 
+## Fils cloud (projets claude.ai)
+Dans un fil de projet cloud, les skills des plugins se chargent mais **les hooks ne s'exécutent pas** (constat du 08/12/2026). Le skill `econome:regles` y applique les 5 gardes en consignes, et il commence par un test qui dit si les hooks tournent. Pour installer les plugins avant chaque fil : environnement cloud avec un script de setup (`claude plugin marketplace add "$(pwd)/claude-skills"` puis `claude plugin install econome@drien95`). Pour que les hooks s'appliquent vraiment : Remote Control ou `lancer.cmd` sur le PC.
+
 ## Avec builds-evo
 - Le coupe-sorties ne donne **aucune décision de permission** (seulement `updatedInput`) : les demandes habituelles et `garde_banc` (refus, accord d'Adrien) restent maîtres. La version du projet GMod répondait `allow`, ce qui sautait la demande de permission de toutes les commandes Bash.
 - Images libres pour la garde de lecture : les planches sont gérées par le hook `budget`.
