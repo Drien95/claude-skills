@@ -106,11 +106,11 @@ def prendre_verrou(fichier, vivant=pid_vivant):
     fichier.parent.mkdir(parents=True, exist_ok=True)
     if fichier.exists():
         try:
-            if vivant(int(fichier.read_text().strip())):
+            if vivant(int(fichier.read_text(encoding="utf-8").strip())):
                 return False
         except (ValueError, OSError):
             pass
-    fichier.write_text(str(os.getpid()))
+    fichier.write_text(str(os.getpid()), encoding="utf-8")
     return True
 
 
@@ -163,7 +163,7 @@ def etat(demarrage=None, journaux=None, vivant=pid_vivant):
         pid = journaux / (n + ".pid")
         marche = False
         try:
-            marche = vivant(int(pid.read_text().strip()))
+            marche = vivant(int(pid.read_text(encoding="utf-8").strip()))
         except (ValueError, OSError):
             pass
         lignes.append("%s : démarrage auto installé ; %s ; journal %s ; pour l'arrêter : créer %s"

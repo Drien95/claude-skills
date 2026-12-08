@@ -70,7 +70,7 @@ class Boucle(unittest.TestCase):
                   horloge=lambda: t[0], vivant=lambda p: False, tours=4)
         self.assertEqual(attentes, [10, 20, 40])    # tours=4 : la 4e sortie s'arrête avant de dormir
         self.assertEqual(appels, [r"C:\x\dossier"] * 4)
-        self.assertIn("arrêté après", (self.j / "dossier.log").read_text())
+        self.assertIn("arrêté après", (self.j / "dossier.log").read_text(encoding="utf-8"))
 
     def test_attente_plafonnee_et_remise_a_zero_apres_longue_marche(self):
         t = [0]
@@ -97,7 +97,7 @@ class Boucle(unittest.TestCase):
 
         sr.boucle(r"C:\x\dossier", 4, journaux=self.j, run=run, dormir=lambda s: None, vivant=lambda p: False)
         self.assertEqual(appels, [1])
-        self.assertIn("arrêt demandé", (self.j / "dossier.log").read_text())
+        self.assertIn("arrêt demandé", (self.j / "dossier.log").read_text(encoding="utf-8"))
 
     def test_un_seul_serveur_par_dossier(self):
         (self.j / "dossier.pid").write_text("999")
@@ -114,7 +114,7 @@ class Boucle(unittest.TestCase):
         def run(cmd, cwd=None):
             raise FileNotFoundError("claude")
         sr.boucle("d", 4, journaux=self.j, run=run, dormir=lambda s: None, vivant=lambda p: False, tours=2)
-        self.assertIn("erreur", (self.j / "d.log").read_text())
+        self.assertIn("erreur", (self.j / "d.log").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
