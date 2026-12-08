@@ -1,0 +1,98 @@
+"""Tests de outils/demarrer.py : dépôts jetables, aucun accès réseau."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+import demarrer as dm  # noqa: E402
+
+ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+
+
+def git(d, *a):
+    subprocess.run(["git", "-C", str(d)] + list(a), check=True, env=ENV, capture_output=True)
+
+
+class Demarrer(unittest.TestCase):
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp())
+        self.nue = self.t / "origine.git"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.nue)], check=True, env=ENV)
+        self.graine = self.t / "graine"
+        subprocess.run(["git", "init", "-q", "-b", "main", str(self.graine)], check=True, env=ENV)
+        (self.graine / "yeux").mkdir()
+        (self.graine / "LIRE_EN_PREMIER.md").write_text("# entrée\nlire une fiche\n", encoding="utf-8")
+        (self.graine / "yeux" / "LECONS.md").write_text("# yeux\n- R1 [OBS] é pupilles\n", encoding="utf-8")
+        git(self.graine, "add", "-A"); git(self.graine, "commit", "-q", "-m", "départ")
+        git(self.graine, "push", "-q", str(self.nue), "main")
+        self.depot = self.t / "depot"
+        subprocess.run(["git", "clone", "-q", str(self.nue), str(self.depot)], check=True, env=ENV, capture_output=True)
+        self.travail = self.t / "travail"
+        (self.travail / "yeux").mkdir(parents=True)
+        (self.travail / "yeux" / "reprise.md").write_text("# reprise yeux\nprochaine étape : formes\n", encoding="utf-8")
+        (self.travail / "yeux" / "vie.txt").write_text("\n".join("ligne %d" % i for i in range(1, 41)) + "\n", encoding="utf-8")
+
+    def tearDown(self):
+        shutil.rmtree(self.t, ignore_errors=True)
+
+    def lancer(self, sujet="yeux", **kw):
+        return dm.demarrer(sujet, self.depot, self.travail, **kw)
+
+    def test_tout_imprime_en_une_fois_dans_l_ordre(self):
+        s = self.lancer()
+        ordre = [s.index(x) for x in ("reprise.md (yeux)", "vie.txt (yeux)", "LIRE_EN_PREMIER.md ===", "yeux/LECONS.md ===")]
+        self.assertEqual(ordre, sorted(ordre))
+        for x in ("prochaine étape : formes", "lire une fiche", "R1 [OBS] é pupilles", "pull : déjà à jour", "jetons lus"):
+            self.assertIn(x, s)
+
+    def test_vie_quinze_dernieres_lignes(self):
+        s = self.lancer()
+        self.assertIn("ligne 40", s); self.assertIn("ligne 26", s); self.assertNotIn("ligne 25\n", s)
+        self.assertIn("15 dernières lignes", s)
+        self.assertIn("ligne 38", self.lancer(nb_vie=3)); self.assertNotIn("ligne 30\n", self.lancer(nb_vie=3))
+
+    def test_pull_ramene_les_commits_distants(self):
+        (self.graine / "yeux" / "LECONS.md").write_text("# yeux\n- R2 [OBS] nouveau\n", encoding="utf-8")
+        git(self.graine, "add", "-A"); git(self.graine, "commit", "-q", "-m", "r2"); git(self.graine, "push", "-q", str(self.nue), "main")
+        s = self.lancer()
+        self.assertIn("pull : +1 commit(s)", s); self.assertIn("R2 [OBS] nouveau", s)
+
+    def test_sans_pull(self):
+        self.assertIn("sauté", self.lancer(pull=False))
+
+    def test_pull_en_echec_la_lecture_continue(self):
+        shutil.rmtree(self.nue)
+        s = self.lancer()
+        self.assertIn("pull : ÉCHEC", s); self.assertIn("R1 [OBS]", s); self.assertIn("prochaine étape", s)
+
+    def test_commits_locaux_non_pousses_signales(self):
+        (self.depot / "n.md").write_text("x"); git(self.depot, "add", "-A"); git(self.depot, "commit", "-q", "-m", "local")
+        self.assertIn("1 commit(s) locaux non poussés", self.lancer())
+
+    def test_pieces_absentes_dites_sans_arreter(self):
+        s = self.lancer("cheveux")
+        self.assertIn("ABSENT", s); self.assertIn("PAS DE FICHE pour « cheveux » (fiches existantes : yeux)", s)
+        self.assertIn("lire une fiche", s)
+
+    def test_depot_absent(self):
+        s = dm.demarrer("yeux", self.t / "rien", self.travail)
+        self.assertIn("dépôt absent", s); self.assertIn("prochaine étape", s)
+
+    def test_sujet_invalide(self):
+        for mauvais in ("..", "a/b", "a\\b", "", "x y"):
+            with self.assertRaises(SystemExit):
+                self.lancer(mauvais)
+
+    def test_ligne_de_commande(self):
+        r = subprocess.run([sys.executable, str(Path(dm.__file__)), "yeux", "--depot", str(self.depot),
+                            "--travail", str(self.travail), "--sans-pull"], capture_output=True, env=ENV)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("é pupilles", r.stdout.decode("utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()
