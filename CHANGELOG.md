@@ -6,6 +6,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.2.2] - 2026-12-08
+
+- Ligne d'état continue (08/12/2026, Adrien : « nombre de fils, sous-agents, cli, contexte, coût... avec modèle ») : `statusline/ligne.py`, 0 jeton, mise à jour à chaque échange et toutes les 30 s : modèle, effort, conseiller, contexte (% et jetons), coût de la session en $ et € (équivalent API, taux `AIGUILLEUR_EUR_PAR_USD`, défaut 0,86), forfait 5 h et semaine, sous-agents lancés (transcript relu par la fin seulement), sessions ouvertes sur le PC (transcripts écrits depuis moins de 15 min, toutes configs), point d'entrée et config, Remote Control. `statusline/installer.py` la pose dans `~/.claude` et `~/.claude-gmod` (une ligne d'état est un réglage utilisateur, un plugin ne peut pas la poser) ; la ligne d'avant (builds-evo) reste affichée au-dessus ; `installer.py retirer` la remet. Vu dans un vrai terminal Claude Code 2.1.339 (tmux) : bandeau et ligne affichés. Tests `tests/test_ligne_aiguilleur.py`. La ligne d'état est une fonction du terminal : rien dans la doc ne dit qu'elle s'affiche dans l'app ou à distance.
+
 ## [aiguilleur 0.2.1] - 2026-12-08
 
 - Modes alignés sur le banc du 06/12/2026 (Adrien, 08/12/2026) : par défaut Sonnet high sans conseiller, contexte léger ; code subtil `/effort xhigh` ; longue tâche à enjeu `/advisor opus` (×2 en contexte léger, ×3,6 en config complète) ; jamais Fable, advisor Fable ni Opus seul. Le bandeau dit le mode actif (courant, code subtil, grande tâche) et les commandes de bascule. Journal : contexte de départ (1er appel), appels au conseiller (`server_tool_use` « advisor ») et ses jetons (`usage.iterations`, `advisor_message`).
