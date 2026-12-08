@@ -580,6 +580,10 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
                       % ", ".join(p[6:] for p in coupes))
     if any(p.startswith(("model", "effortLevel", "advisorModel")) for p in poses_maintenant):
         ecarts.append("réglage posé à l'instant, il vaut dès la prochaine session")
+    retard = retard_passation(projet)
+    if retard and retard[1]:
+        ecarts.append("passation en retard : %d commit(s) depuis la dernière mise à jour de %s, la faire avant de "
+                      "commencer" % (len(retard[1]), retard[0]))
     c_actif = conseiller(projet)
     if effort in ("xhigh", "max"):
         mode = "code subtil (%s)" % effort
@@ -668,9 +672,19 @@ def journal_session(entree):
     return {"session": entree.get("session_id"), "projet": entree.get("cwd"), "debut": debut, "fin": fin,
             "duree_min": duree, "fin_par": entree.get("reason"), "appels": len(vus), "modeles": modeles,
             "jetons": t, "contexte_debut": contexte_debut or 0, "contexte_fin": contexte_fin, "passation": passation,
+            "passation_retard": _retard_nb(entree.get("cwd")),
             "outils": outils, "conseiller": {"appels": len(conseil_ids), "jetons": conseil["jetons"], "modeles": conseil["modeles"]},
             "config": os.path.basename(os.path.normpath(dossier_config())),
             "remote_control": bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID"))}
+
+
+def _retard_nb(projet):
+    """Commits non couverts par la passation à la fin de la session (None : pas de passation suivie)."""
+    try:
+        r = retard_passation(projet) if projet else None
+    except Exception:
+        r = None
+    return len(r[1]) if r else None
 
 
 def ecrire_journal(ligne, projet=None):
@@ -690,7 +704,8 @@ def hors_profil(projet, noms, c, etat):
     """Plugins activés au niveau utilisateur et serveurs MCP utilisateur qui ne font pas partie du socle ni des
     profils du dossier, et que le projet n'a pas choisis lui-même : ce qu'il faut couper pour un contexte léger."""
     plugins, mcp = outils_des_profils(noms, c)
-    garder = set(plugins) | set(c.get("socle", []))
+    sans = set(x for n in noms for x in c.get("profils", {}).get(n, {}).get("sans", []))
+    garder = (set(plugins) | set(c.get("socle", []))) - sans
     cs = couches(projet)
     utilisateur = cs[0][1].get("enabledPlugins") or {}
     choisis = set((cs[1][1].get("enabledPlugins") or {}).keys()) | set((cs[2][1].get("enabledPlugins") or {}).keys())
@@ -714,3 +729,65 @@ def nettoyer(projet, noms, etat, c):
         if couper_mcp(projet, m, etat):
             faits.append("mcp:" + m)
     return faits
+
+
+# --- Passation automatique -------------------------------------------------------------------------
+
+PASSATIONS = ("docs/passation.md", "PASSATION.md", "docs/PASSATION.md", "passation.md")
+
+
+def git(projet, *args):
+    """Sortie de git dans le projet, ou None (pas de git, pas un dépôt, délai dépassé)."""
+    try:
+        r = subprocess.run(["git", "-C", projet] + list(args), capture_output=True, timeout=8,
+                           encoding="utf-8", errors="replace")
+    except Exception:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def fichier_passation(projet):
+    """Chemin relatif de la passation du projet, ou None. AIGUILLEUR_PASSATION : autre chemin, ou 0 pour couper."""
+    choix = os.environ.get("AIGUILLEUR_PASSATION")
+    if choix == "0":
+        return None
+    for rel in ([choix] if choix else PASSATIONS):
+        if os.path.isfile(os.path.join(projet, rel)):
+            return rel.replace("\\", "/")
+    return None
+
+
+def retard_passation(projet):
+    """Commits faits depuis le dernier commit qui touche la passation : (fichier, [« sha sujet »], modifiée non committée).
+    None si le projet n'a pas de passation suivie par git."""
+    rel = fichier_passation(projet)
+    if not rel:
+        return None
+    derniere = (git(projet, "log", "-1", "--format=%H", "--", rel) or "").strip()
+    if not derniere:
+        return None
+    log = git(projet, "log", "--no-merges", "--format=%h %s", "-n", "30", derniere + "..HEAD")
+    if log is None:
+        return None
+    commits = [l.strip() for l in log.splitlines() if l.strip()]
+    sale = bool((git(projet, "status", "--porcelain", "--", rel) or "").strip())
+    return rel, commits, sale
+
+
+def demande_passation(projet):
+    """Texte qui demande la passation au modèle, ou '' si elle est à jour."""
+    r = retard_passation(projet)
+    if not r or not r[1]:
+        return ""
+    rel, commits, sale = r
+    liste = " ; ".join(commits[:8]) + (" ; ..." if len(commits) > 8 else "")
+    texte = ("Passation automatique (aiguilleur) : %d commit(s) depuis la dernière mise à jour de %s (%s). "
+             % (len(commits), rel, liste))
+    if sale:
+        texte += "Elle est modifiée mais pas committée : relis-la, complète-la si besoin et committe-la. "
+    else:
+        texte += ("Mets-la à jour maintenant : date en tête, ce qui est fait, ce qui reste, prochaine étape, "
+                  "2 Ko au plus, sans recopier l'historique ; puis committe-la seule. ")
+    texte += ("Si ces commits ne changent rien d'utile pour la session suivante, ajoute une ligne datée qui le dit "
+              "et committe. Ensuite, finis ta réponse en une phrase.")
+    return texte

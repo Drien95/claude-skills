@@ -94,6 +94,18 @@
         "claude-code-setup@claude-plugins-official"
       ],
       "mcp": []
+    },
+    "leger": {
+      "plugins": [],
+      "mcp": [],
+      "sans": [
+        "security-guidance@claude-plugins-official",
+        "code-review@claude-plugins-official",
+        "claude-md-management@claude-plugins-official"
+      ],
+      "reglages": {
+        "disableClaudeAiConnectors": true
+      }
     }
   },
   "dossiers": {
@@ -132,7 +144,8 @@
     ],
     "SaintSeiya_GMod": [
       "gmod",
-      "blender"
+      "blender",
+      "leger"
     ],
     "OPTIMUS": [
       "optimus"

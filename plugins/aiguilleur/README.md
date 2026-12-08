@@ -7,6 +7,7 @@ Claude Code démarre léger partout. Chaque dossier reçoit son profil à la pre
 | Hook SessionStart | 1re ouverture d'un dossier : plugins du profil et réglages (`model`, `effortLevel`, `env`) dans `.claude/settings.local.json` ; serveurs MCP proposés. À chaque démarrage : modèle et effort reposés s'ils manquent, puis bandeau | 0 jeton, sauf écart au profil ou Remote Control (une ligne) |
 | Bandeau de démarrage | « modèle, effort, conseiller, plugins, config » ; « ÉCART » et la commande à taper si la session n'est pas sur le profil | idem |
 | Ligne d'état (`statusline/ligne.py`) | En continu : modèle, effort, conseiller, contexte, coût $ et €, forfait 5 h et semaine, sous-agents, sessions ouvertes, point d'entrée. Pose : `python statusline/installer.py` (retrait : `installer.py retirer`) | 0 jeton |
+| Hook Stop (passation automatique) | Fin d'une réponse après un ou des commits qui ne mettent pas à jour `docs/passation.md` (ou `PASSATION.md`) : la fin est refusée une fois avec la consigne de mettre la passation à jour et de la committer. Une demande par session et par état du dépôt, jamais en boucle. `AIGUILLEUR_PASSATION=0` la coupe, `=chemin` en choisit un autre. Le bandeau signale aussi une passation en retard au démarrage | 0 jeton tant qu'elle est à jour ; sinon le tour de passation |
 | Hook SessionEnd | Une ligne par session dans `~/.aiguilleur/journal.jsonl` et `.claude/aiguilleur/sessions.jsonl` : jetons, modèles, durée, contexte final, passation, raison de fin | 0 jeton |
 | Skill `journal` | Tableau des dernières sessions (`--projet`, `--json`) | description seulement, sauf usage |
 | Skill `concevoir` | Un tour sur Opus (plan, critique), tapé `/aiguilleur:concevoir` | description seulement, sauf usage |
@@ -29,6 +30,7 @@ Profils, dossiers connus, détection et catalogue : `profils.json`. Un réglage 
 | dev | superpowers, feature-dev, pr-review-toolkit | | |
 | cpp, lua | clangd-lsp, lua-lsp | | |
 | plugins-claude | skill-creator, claude-code-setup | | |
+| leger (SaintSeiya_GMod) | coupe security-guidance, code-review, claude-md-management (clé `sans`) | | `disableClaudeAiConnectors` true (Gmail, Drive, Docs...) |
 
 Tous les profils posent `effortLevel` high s'il n'est pas déjà réglé dans le projet.
 
@@ -42,6 +44,10 @@ Tous les profils posent `effortLevel` high s'il n'est pas déjà réglé dans le
 | Plus fort que le projet | `/model` ou le choix de modèle de l'app pour la session, `--model`, `ANTHROPIC_MODEL`, `CLAUDE_CODE_EFFORT_LEVEL`. Le bandeau les montre et signale l'écart, il ne peut pas les annuler |
 | 1re ouverture d'un dossier | le réglage est posé pendant le démarrage : il vaut dès la session suivante ; le bandeau le dit |
 | Hooks (bandeau, journal) | tournent en local et en Remote Control ; pas dans les fils cloud de projet (constat du 08/12) |
+| `RTK_DISABLED=1` | n'empêche PAS le hook `rtk hook claude` de réécrire `git status` en `rtk git status` (essai du 08/12, rtk 1.1.0). Le hook RTK est dans `~/.claude` seulement, pas dans `.claude-gmod` |
+| Connecteurs claude.ai (`disableClaudeAiConnectors`) | coupés pour les sessions terminal et `lancer.cmd` ; l'app de bureau (et la Remote Control lancée depuis l'app) les fournit elle-même, aucun réglage ne les atteint : les déconnecter sur claude.ai/customize/connectors |
+| « RC » dans la ligne d'état | absent quand la Remote Control vient de l'app de bureau (`CLAUDE_CODE_BRIDGE_SESSION_ID` non posé) ; le point d'entrée `claude-desktop` s'affiche |
+| Passation automatique | le hook ne voit que git : rien sans commit. Ne tourne pas dans les fils cloud de projet (skill `passation-saint-seiya` là-bas) |
 | Journal | rien si la session est tuée sans fin propre (fenêtre fermée de force, PC éteint) |
 
 ## Choisir modèle et effort
