@@ -132,9 +132,13 @@ class Banc(unittest.TestCase):
 
     def test_reglage_existant_jamais_ecrase(self):
         os.makedirs(os.path.join(self.racine, "site", ".claude"))
-        json.dump({"effortLevel": "medium"}, open(os.path.join(self.racine, "site", ".claude", "settings.json"), "w"))
+        json.dump({"effortLevel": "medium", "model": "opus"}, open(os.path.join(self.racine, "site", ".claude", "settings.json"), "w"))
         self.lance("outils/config/alleger.py")
-        self.assertNotIn("effortLevel", self.reglages("site"))
+        # le modèle du projet est respecté ; l'effort est posé en local (il passe avant settings.json : RECHERCHE_GMOD)
+        self.assertNotIn("model", self.reglages("site"))
+        self.assertEqual(self.reglages("site")["effortLevel"], "high")
+        partage = json.load(open(os.path.join(self.racine, "site", ".claude", "settings.json")))
+        self.assertEqual(partage["effortLevel"], "medium")
         self.assertTrue(self.reglages("site")["enabledPlugins"]["frontend-design@claude-plugins-official"])
 
     def test_rappel_conseiller(self):
@@ -266,9 +270,17 @@ class Banc(unittest.TestCase):
     def test_choix_du_projet_respecte_mais_ecart_affiche(self):
         json.dump({"model": "opus", "effortLevel": "xhigh"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
         r = self.hook("jeu")
-        self.assertNotIn("model", self.reglages("jeu")); self.assertNotIn("effortLevel", self.reglages("jeu"))
+        self.assertNotIn("model", self.reglages("jeu")); self.assertEqual(self.reglages("jeu")["effortLevel"], "high")
+        # la session en cours a démarré avant la pose : le bandeau dit l'effort du projet, le local vaut dès la suivante
         self.assertIn("modèle opus (réglage projet), effort xhigh (réglage projet)", r["systemMessage"])
         self.assertIn("/model sonnet", r["systemMessage"]); self.assertIn("/effort high", r["systemMessage"])
+        r = self.hook("jeu", model="claude-sonnet-5-5")
+        self.assertIn("effort high (réglage local)", r["systemMessage"])
+
+    def test_effort_estime_dit_dans_le_bandeau(self):
+        self.hook("jeu")
+        r = self.hook("jeu", model="claude-sonnet-5-5")
+        self.assertIn("Effort estimé d'après les réglages", r["systemMessage"])
 
     def test_effort_variable_et_reglage_utilisateur(self):
         self.hook("jeu")

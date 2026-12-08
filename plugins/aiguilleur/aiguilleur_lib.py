@@ -295,8 +295,14 @@ def couper_mcp(projet, nom, etat):
     return True
 
 
+# Réglages que le profil impose dans settings.local.json même si settings.json (suivi par git) en fixe un autre :
+# le local passe avant le projet, et un effortLevel de projet à medium gardait la session en medium (RECHERCHE_GMOD).
+LOCAUX_SEULS = ("effortLevel",)
+
+
 def poser_reglages(projet, reglages, etat):
-    """Pose des réglages (effortLevel, env...) seulement s'ils manquent partout dans le projet."""
+    """Pose des réglages (model, env...) seulement s'ils manquent partout dans le projet ;
+    effortLevel seulement s'il manque dans settings.local.json (il l'emporte sur settings.json)."""
     fiche = _fiche(etat, projet)
     fiche.setdefault("reglages", [])
     _noter_creation(projet, fiche)
@@ -312,7 +318,7 @@ def poser_reglages(projet, reglages, etat):
                 local.setdefault(cle_r, {})[k] = v
                 fiche["reglages"].append([cle_r, k])
                 poses.append("%s=%s" % (k, v))
-        elif cle_r not in partage and cle_r not in local:
+        elif cle_r not in local and (cle_r in LOCAUX_SEULS or cle_r not in partage):
             local[cle_r] = valeur
             fiche["reglages"].append([cle_r])
             poses.append("%s=%s" % (cle_r, valeur))
@@ -601,6 +607,9 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None, carte=None
         mode = "grande tâche (conseiller %s)" % c_actif
     else:
         mode = "courant"
+    if src_e != "CLAUDE_CODE_EFFORT_LEVEL":
+        # le hook de démarrage ne reçoit pas l'effort réel (ni --effort, ni le choix de l'app) : estimation
+        ligne += " Effort estimé d'après les réglages ; le réel : ligne d'état ou tableau de bord."
     ligne += (" Outils : « active blender » ou « coupe X » à Claude (skill outils)."
               " Mode %s. Bascule : code subtil (calculs, collisions, équilibrage) /effort xhigh ; "
               "longue tâche à enjeu (DA, architecture) /advisor opus ; retour /effort %s et /advisor off."
