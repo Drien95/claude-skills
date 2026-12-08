@@ -1,6 +1,7 @@
 """Tests de outils/demarrer.py : dépôts jetables, aucun accès réseau."""
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,14 @@ ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTE
 
 def git(d, *a):
     subprocess.run(["git", "-C", str(d)] + list(a), check=True, env=ENV, capture_output=True)
+
+
+def supprimer(chemin):
+    """rmtree qui passe sous Windows : les objets git sont en lecture seule."""
+    def lever(fonction, c, _):
+        os.chmod(c, stat.S_IWRITE)
+        fonction(c)
+    shutil.rmtree(chemin, onerror=lever)
 
 
 class Demarrer(unittest.TestCase):
@@ -37,7 +46,7 @@ class Demarrer(unittest.TestCase):
         (self.travail / "yeux" / "vie.txt").write_text("\n".join("ligne %d" % i for i in range(1, 41)) + "\n", encoding="utf-8")
 
     def tearDown(self):
-        shutil.rmtree(self.t, ignore_errors=True)
+        shutil.rmtree(self.t, onerror=lambda f, c, e: (os.chmod(c, stat.S_IWRITE), f(c)))
 
     def lancer(self, sujet="yeux", **kw):
         return dm.demarrer(sujet, self.depot, self.travail, **kw)
@@ -65,7 +74,7 @@ class Demarrer(unittest.TestCase):
         self.assertIn("sauté", self.lancer(pull=False))
 
     def test_pull_en_echec_la_lecture_continue(self):
-        shutil.rmtree(self.nue)
+        supprimer(self.nue)
         s = self.lancer()
         self.assertIn("pull : ÉCHEC", s); self.assertIn("R1 [OBS]", s); self.assertIn("prochaine étape", s)
 

@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,14 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOK = os.path.join(RACINE, "plugins", "aiguilleur", "hooks", "poussee.py")
 sys.path.insert(0, os.path.join(RACINE, "plugins", "aiguilleur", "hooks"))
 import poussee  # noqa: E402
+
+
+def supprimer(chemin):
+    """rmtree qui passe sous Windows : les objets git sont en lecture seule."""
+    def lever(fonction, c, _):
+        os.chmod(c, stat.S_IWRITE)
+        fonction(c)
+    shutil.rmtree(chemin, onerror=lever)
 
 
 class Poussee(unittest.TestCase):
@@ -26,7 +35,7 @@ class Poussee(unittest.TestCase):
         self.p = self.cloner(self.origine, "travail")
 
     def tearDown(self):
-        shutil.rmtree(self.t, ignore_errors=True)
+        shutil.rmtree(self.t, onerror=lambda f, c, e: (os.chmod(c, stat.S_IWRITE), f(c)))
 
     def git(self, depot, *a, ok=True):
         r = subprocess.run(["git", "-C", depot] + list(a), env=self.env, capture_output=True, text=True)
@@ -71,7 +80,7 @@ class Poussee(unittest.TestCase):
     # --- cas normaux ---------------------------------------------------------------------------------
 
     def test_rien_en_avance_silence_et_sans_reseau(self):
-        shutil.rmtree(self.origine)                      # même sans origine joignable : aucun accès réseau
+        supprimer(self.origine)                      # même sans origine joignable : aucun accès réseau
         self.assertIsNone(self.lancer())
 
     def test_commits_en_avance_poussés(self):
@@ -157,7 +166,7 @@ class Poussee(unittest.TestCase):
 
     def test_fetch_impossible_prevenu(self):
         self.commit(self.p)
-        shutil.rmtree(self.origine)
+        supprimer(self.origine)
         d = self.lancer()
         self.assertEqual(d["decision"], "block"); self.assertIn("fetch a échoué", d["reason"])
 
