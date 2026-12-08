@@ -134,7 +134,10 @@ def precedente(brut):
     if not cmd:
         return ""
     try:
-        r = subprocess.run(cmd, shell=True, input=brut, capture_output=True, timeout=5)
+        import shlex
+        # sans cmd.exe : ses règles de guillemets cassent « "python.exe" "script.py" » sous Windows
+        args = [a.strip('"') for a in shlex.split(cmd, posix=(os.name != "nt"))]
+        r = subprocess.run(args, input=brut, capture_output=True, timeout=10)
         try:
             return r.stdout.decode("utf-8").strip()
         except UnicodeDecodeError:  # ligne d'avant écrite dans l'encodage de la console Windows
