@@ -6,6 +6,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.2.7] - 2026-12-08
+
+- Essai réel en `claude -p` (08/12) : le hook Stop se déclenche et la passation est faite et committée sans boucle ; mais `docs/passation.md` du projet fait 10,6 Ko pour 2 Ko visés et Claude le signalait sans condenser. La demande dit maintenant la taille et réclame la condensation au-delà de 2 Ko. Constats notés : le plugin n'est installé qu'en portée locale (SaintSeiya_GMod), le bandeau de la 1re ouverture lit le modèle du compte et non `--model`.
+
 ## [aiguilleur 0.2.6] - 2026-12-08
 
 - Essai réel de la 0.2.5 sur le PC : (1) le bandeau annonce maintenant la coupe des connecteurs claude.ai (`disableClaudeAiConnectors`), posée sans rien dire en 0.2.5. (2) `RTK_DISABLED=1` retiré du profil gmod : il ne désactive RTK ni dans le hook ni à l'exécution (rtk 1.1.0), l'avoir posé laissait croire le contraire.

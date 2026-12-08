@@ -791,6 +791,13 @@ def demande_passation(projet):
     else:
         texte += ("Mets-la à jour maintenant : date en tête, ce qui est fait, ce qui reste, prochaine étape, "
                   "2 Ko au plus, sans recopier l'historique ; puis committe-la seule. ")
+    try:
+        taille = os.path.getsize(os.path.join(projet, rel))
+    except OSError:
+        taille = 0
+    if taille > 2048:
+        texte += ("Elle fait %.1f Ko pour 2 Ko visés : condense-la (garde le fait, le reste, la prochaine étape ; "
+                  "déplace le détail dans un document de docs/). " % (taille / 1024))
     texte += ("Si ces commits ne changent rien d'utile pour la session suivante, ajoute une ligne datée qui le dit "
               "et committe. Ensuite, finis ta réponse en une phrase.")
     return texte
