@@ -25,7 +25,8 @@ def main():
         return
     try:
         r = subprocess.run([sys.executable, str(script), "refs", "--appliquer"], capture_output=True,
-                           timeout=20, cwd=str(racine))
+                           timeout=20, cwd=str(racine),
+                           env=dict(os.environ, PYTHONIOENCODING="utf-8"))  # sortie lue en UTF-8 même sous Windows (cp1252)
     except (OSError, subprocess.TimeoutExpired):
         return
     sortie = r.stdout.decode("utf-8", errors="replace").strip()
