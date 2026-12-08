@@ -12,7 +12,7 @@ a son serveur : les fils du projet le voient comme un dossier servi et y lancent
 installer : écrit un petit .cmd par dossier dans le dossier Démarrage de Windows (ouverture de session) ;
     --maintenant les démarre aussi tout de suite. Rien d'autre n'est modifié.
 lancer : lance `claude remote-control --spawn same-dir --no-create-session-in-dir` dans le dossier et le
-    relance s'il s'arrête (attente 5 s, doublée jusqu'à 5 min, remise à 5 s après 2 min de marche).
+    relance s'il s'arrête (attente 5 s, doublée à chaque échec rapide jusqu'à 5 min, remise à 5 s après 2 min de marche).
     Un seul serveur par dossier (fichier verrou). Arrêt voulu : créer le fichier « stop » du dossier de
     journaux (voir `etat`) puis arrêter le serveur en cours (Ctrl+C), ou fermer la fenêtre.
 Au tout premier lancement, `claude remote-control` demande « Enable Remote Control? (y/n) » : déjà accepté
@@ -20,7 +20,9 @@ une fois sur ce PC, il ne redemande pas ; sinon répondre y dans la fenêtre.
 Python 3.8+, bibliothèque standard.
 """
 import argparse
+import ntpath
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -42,12 +44,67 @@ def dossier_demarrage():
 
 
 def dossier_journaux():
-    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(base) / "claude-rc"
+    # Hors AppData : le Python du Microsoft Store y redirige ses écritures (constat du 08/12/2026).
+    return Path.home() / ".claude-rc"
 
 
-def commande(dossier, capacite):
-    return ["claude", "remote-control", "--spawn", "same-dir", "--no-create-session-in-dir",
+def trouver_claude(which=shutil.which, existe=os.path.isfile):
+    """claude.exe si possible : lancé via claude.cmd, Ctrl+C reste bloqué sur « Terminer le programme de commandes ? »."""
+    exe = which("claude.exe")
+    if exe:
+        return exe
+    cmd = which("claude.cmd") or which("claude")
+    if not cmd:
+        return "claude"
+    natif = ntpath.join(ntpath.dirname(cmd), "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe")
+    return natif if existe(natif) else cmd
+
+
+class FsLocal:
+    """Dossier Démarrage lu et écrit directement (Linux, tests)."""
+
+    def ecrire(self, fichier, texte):
+        Path(fichier).parent.mkdir(parents=True, exist_ok=True)
+        Path(fichier).write_text(texte, encoding="ascii", errors="replace", newline="")
+
+    def lister(self, dossier):
+        d = Path(dossier)
+        return sorted(f.name for f in d.glob(PREFIXE + "*.cmd")) if d.is_dir() else []
+
+    def supprimer(self, fichier):
+        Path(fichier).unlink()
+
+
+class FsPowerShell:
+    """Le Python du Microsoft Store redirige les écritures sous AppData vers son paquet : le dossier Démarrage
+    réel ne verrait jamais le .cmd. Un processus PowerShell, lui, écrit au vrai emplacement."""
+
+    def _ps(self, script, entree=None, **env):
+        e = dict(os.environ, **env)
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], input=entree,
+                           capture_output=True, text=True, env=e)
+        return r.stdout
+
+    def ecrire(self, fichier, texte):
+        self._ps("$d=Split-Path $env:RC_F; New-Item -ItemType Directory -Force $d | Out-Null; "
+                 "[IO.File]::WriteAllText($env:RC_F, [Console]::In.ReadToEnd(), [Text.Encoding]::ASCII)",
+                 entree=texte, RC_F=str(fichier))
+
+    def lister(self, dossier):
+        out = self._ps("Get-ChildItem -LiteralPath $env:RC_D -Filter '%s*.cmd' -ErrorAction SilentlyContinue "
+                       "| ForEach-Object { $_.Name }" % PREFIXE, RC_D=str(dossier))
+        return sorted(x.strip() for x in out.splitlines() if x.strip())
+
+    def supprimer(self, fichier):
+        self._ps("Remove-Item -LiteralPath $env:RC_F -Force", RC_F=str(fichier))
+
+
+def fs_defaut():
+    return FsPowerShell() if os.name == "nt" else FsLocal()
+
+
+def commande(dossier, capacite, claude=None):
+    return [claude or trouver_claude(), "remote-control", "--spawn", "same-dir", "--no-create-session-in-dir",
             "--capacity", str(capacite), "--name", nom(dossier)]
 
 
@@ -60,18 +117,19 @@ def contenu_cmd(dossier, capacite, python=None, script=None):
             % (nom(dossier), nom(dossier), python, script, dossier, capacite))
 
 
-def installer(dossiers, capacite, maintenant=False, demarrage=None, demarrer=None):
+def installer(dossiers, capacite, maintenant=False, demarrage=None, demarrer=None, fs=None):
+    fs = fs or fs_defaut()
     demarrage = Path(demarrage or dossier_demarrage())
-    demarrage.mkdir(parents=True, exist_ok=True)
     lignes = []
     for d in dossiers:
         if not Path(d).is_dir():
             lignes.append("%s : dossier absent, ignoré" % d)
             continue
         f = demarrage / ("%s%s.cmd" % (PREFIXE, nom(d)))
-        f.write_text(contenu_cmd(d, capacite), encoding="ascii", errors="replace", newline="")
-        lignes.append("%s : %s" % (nom(d), f))
-        if maintenant:
+        fs.ecrire(f, contenu_cmd(d, capacite))
+        ok = PREFIXE + nom(d) + ".cmd" in fs.lister(demarrage)
+        lignes.append("%s : %s%s" % (nom(d), f, "" if ok else "  ATTENTION : le fichier n'apparaît pas dans le dossier Démarrage"))
+        if maintenant and ok:
             (demarrer or _demarrer)(f)
     return lignes
 
@@ -80,18 +138,20 @@ def _demarrer(fichier):
     subprocess.Popen(["cmd", "/c", str(fichier)], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
-def desinstaller(demarrage=None):
+def desinstaller(demarrage=None, fs=None):
+    fs = fs or fs_defaut()
     demarrage = Path(demarrage or dossier_demarrage())
     faits = []
-    for f in sorted(demarrage.glob(PREFIXE + "*.cmd")):
-        f.unlink()
-        faits.append(f.name)
+    for n in fs.lister(demarrage):
+        fs.supprimer(demarrage / n)
+        faits.append(n)
     return faits
 
 
 def pid_vivant(pid):
     if os.name == "nt":
-        r = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/NH"], capture_output=True, text=True)
+        r = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/FI", "IMAGENAME eq python*", "/NH"],
+                           capture_output=True, text=True)
         return str(pid) in r.stdout
     try:
         os.kill(pid, 0)
@@ -115,7 +175,7 @@ def prendre_verrou(fichier, vivant=pid_vivant):
 
 
 def boucle(dossier, capacite, journaux=None, run=subprocess.call, dormir=time.sleep, horloge=time.monotonic,
-           vivant=pid_vivant, tours=None):
+           vivant=pid_vivant, tours=None, pas=5, claude=None):
     """Lance le serveur et le relance à chaque arrêt. `tours` limite les relances (tests)."""
     journaux = Path(journaux or dossier_journaux())
     n = nom(dossier)
@@ -126,24 +186,29 @@ def boucle(dossier, capacite, journaux=None, run=subprocess.call, dormir=time.sl
     log = journaux / (n + ".log")
     if arret.exists():
         arret.unlink()  # un « stop » d'une session précédente ne doit pas empêcher le démarrage
-    attente, fait = ATTENTE_MIN, 0
+    cmd = commande(dossier, capacite, claude)
+    echecs = fait = 0
     while True:
         if arret.exists():
             _ecrire(log, "arrêt demandé (%s)" % arret.name)
             return 0
         debut = horloge()
-        _ecrire(log, "démarrage : %s" % " ".join(commande(dossier, capacite)))
+        _ecrire(log, "démarrage : %s" % " ".join(cmd))
         try:
-            code = run(commande(dossier, capacite), cwd=str(dossier))
+            code = run(cmd, cwd=str(dossier))
         except OSError as e:
             code = "erreur : %s" % e
         marche = horloge() - debut
         _ecrire(log, "arrêté après %d s, code %s" % (marche, code))
-        attente = ATTENTE_MIN if marche >= MARCHE_OK else min(attente * 2, ATTENTE_MAX)
+        echecs = 0 if marche >= MARCHE_OK else echecs + 1
+        attente = ATTENTE_MIN if not echecs else min(ATTENTE_MIN * 2 ** (echecs - 1), ATTENTE_MAX)
         fait += 1
         if tours is not None and fait >= tours:
             return 0
-        dormir(attente)
+        reste = attente
+        while reste > 0 and not arret.exists():   # le stop est vu au plus ~5 s après, pas au bout de l'attente
+            dormir(min(pas, reste))
+            reste -= pas
 
 
 def _ecrire(log, texte):
@@ -154,20 +219,24 @@ def _ecrire(log, texte):
         pass
 
 
-def etat(demarrage=None, journaux=None, vivant=pid_vivant):
+def etat(demarrage=None, journaux=None, vivant=pid_vivant, fs=None):
+    fs = fs or fs_defaut()
     demarrage = Path(demarrage or dossier_demarrage())
     journaux = Path(journaux or dossier_journaux())
     lignes = []
-    for f in sorted(demarrage.glob(PREFIXE + "*.cmd")):
-        n = f.stem[len(PREFIXE):]
-        pid = journaux / (n + ".pid")
+    for f in fs.lister(demarrage):
+        n = f[len(PREFIXE):-len(".cmd")]
         marche = False
         try:
-            marche = vivant(int(pid.read_text(encoding="utf-8").strip()))
+            marche = vivant(int((journaux / (n + ".pid")).read_text(encoding="utf-8").strip()))
         except (ValueError, OSError):
             pass
-        lignes.append("%s : démarrage auto installé ; %s ; journal %s ; pour l'arrêter : créer %s"
-                      % (n, "EN MARCHE" if marche else "arrêté", journaux / (n + ".log"), journaux / (n + ".stop")))
+        try:
+            dernier = (journaux / (n + ".log")).read_text(encoding="utf-8").strip().splitlines()[-1]
+        except (OSError, IndexError):
+            dernier = "pas de journal"
+        lignes.append("%s : démarrage auto installé ; lanceur %s ; dernière ligne du journal : %s ; "
+                      "arrêt : créer %s" % (n, "EN MARCHE" if marche else "arrêté", dernier, journaux / (n + ".stop")))
     return lignes or ["Aucun démarrage automatique installé."]
 
 
