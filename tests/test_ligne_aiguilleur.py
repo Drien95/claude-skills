@@ -25,7 +25,7 @@ class Ligne(unittest.TestCase):
         with open(self.tr, "w") as f:
             f.write(agent(1) + "\n" + agent(2) + "\n")
         avant = os.path.join(self.t, "avant.py")
-        with open(avant, "w") as f:
+        with open(avant, "w", encoding="utf-8") as f:
             f.write("import sys; sys.stdin.read(); print('Lac noir · 218/400 posés')\n")
         with open(os.path.join(self.cfg, "settings.json"), "w") as f:
             json.dump({"statusLine": {"type": "command", "command": '"%s" "%s"' % (sys.executable, avant)}, "x": 1}, f)
@@ -40,6 +40,7 @@ class Ligne(unittest.TestCase):
     def lance(self, script, *args, entree=b""):
         r = subprocess.run([sys.executable, script] + list(args), input=entree, env=self.env, capture_output=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.stderr = r.stderr.decode("utf-8", "replace")
         return r.stdout.decode("utf-8")
 
     def entree(self):
@@ -54,6 +55,7 @@ class Ligne(unittest.TestCase):
         reg = json.load(open(os.path.join(self.cfg, "settings.json"), encoding="utf-8"))
         self.assertIn("ligne.py", reg["statusLine"]["command"]); self.assertEqual(reg["x"], 1)
         sortie = self.lance(LIGNE, entree=self.entree())
+        self.assertEqual(len(sortie.split("\n")), 2, (sortie, self.stderr))
         avant, ligne = sortie.split("\n")
         self.assertEqual(avant, "Lac noir · 218/400 posés")
         for attendu in ("Sonnet 5.5", "high", "conseiller opus", "contexte 34 % (68k)", "~1,20 $ (≈1,03 €)",
