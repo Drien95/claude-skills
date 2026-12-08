@@ -68,7 +68,7 @@ class Banc(unittest.TestCase):
         self.assertTrue(actifs["aiguilleur@drien95"])
         self.assertFalse(actifs["econome@drien95"])  # installé, coupé par défaut
         self.assertEqual(self.reglages("jeu").get("effortLevel"), "high")
-        self.assertEqual(self.reglages("jeu")["env"], {"AGENTS_MAX": "3", "RTK_DISABLED": "1"})
+        self.assertEqual(self.reglages("jeu")["env"], {"AGENTS_MAX": "3"})
         self.assertTrue(self.reglages("jeu")["enabledPlugins"]["econome@drien95"])
         self.assertEqual(e["mcp"]["user"], {})
         jeu = self.reglages("jeu")
@@ -251,6 +251,7 @@ class Banc(unittest.TestCase):
         self.assertNotEqual(loc["enabledPlugins"].get("builds-evo@drien95"), False)
         self.assertIs(loc["disableClaudeAiConnectors"], True)
         self.assertIn("code-review", r["systemMessage"])
+        self.assertIn("connecteurs claude.ai", r["systemMessage"])
 
     def test_choix_du_projet_respecte_mais_ecart_affiche(self):
         json.dump({"model": "opus", "effortLevel": "xhigh"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))

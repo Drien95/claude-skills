@@ -6,6 +6,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.2.6] - 2026-12-08
+
+- Essai réel de la 0.2.5 sur le PC : (1) le bandeau annonce maintenant la coupe des connecteurs claude.ai (`disableClaudeAiConnectors`), posée sans rien dire en 0.2.5. (2) `RTK_DISABLED=1` retiré du profil gmod : il ne désactive RTK ni dans le hook ni à l'exécution (rtk 1.1.0), l'avoir posé laissait croire le contraire.
+
 ## [aiguilleur 0.2.5] - 2026-12-08
 
 - Passation automatique (Adrien, 08/12/2026 : « faire automatiquement la passation ») : hook Stop `hooks/passation.py`. Après un commit qui ne met pas à jour `docs/passation.md` (ou `PASSATION.md`), la fin de la réponse est refusée une fois avec la consigne de mettre la passation à jour (date, fait, reste, prochaine étape, 2 Ko) et de la committer ; une seule demande par session et par HEAD, jamais quand `stop_hook_active`. Le bandeau de démarrage signale une passation en retard, le journal note `passation_retard` (commits non couverts à la fin). `AIGUILLEUR_PASSATION=0` coupe, `=chemin` choisit le fichier. Tests `PassationAuto`.
