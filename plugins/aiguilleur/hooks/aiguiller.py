@@ -92,7 +92,7 @@ def main():
     rendu = {"systemMessage": " ".join(morceaux)}
     if contexte:
         rendu["hookSpecificOutput"] = {"hookEventName": "SessionStart", "additionalContext": contexte}
-    print(json.dumps(rendu, ensure_ascii=False))
+    print(json.dumps(rendu))
 
 
 if __name__ == "__main__":

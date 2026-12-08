@@ -41,6 +41,10 @@ def tableau(sessions):
 
 
 def main(args):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")  # console Windows en cp1252
+    except Exception:
+        pass
     base = os.environ.get("AIGUILLEUR_ETAT") or os.path.join(os.path.expanduser("~"), ".aiguilleur")
     sessions = lire(os.path.join(base, "journal.jsonl"))
     if "--projet" in args:
