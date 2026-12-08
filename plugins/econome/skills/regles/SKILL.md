@@ -1,0 +1,34 @@
+---
+name: regles
+description: Les gardes anti-gaspillage d'econome appliquées à la main, là où ses hooks ne tournent pas (fil de projet cloud, claude.ai/code). À charger au début de chaque fil cloud d'un projet où econome est activé (GMod, Saint Seiya, OPTIMUS).
+---
+
+# Règles d'econome sans hooks
+
+Constat du 08/12/2026 : dans un fil de projet cloud, les skills des plugins se chargent mais **leurs hooks ne s'exécutent pas** (une lecture de 58 Ko et une sortie de 3 000 lignes sont passées avec econome activé). Ce skill remplace les 5 gardes par des consignes que le fil applique lui-même. En local (`lancer.cmd`, Remote Control), les hooks font ce travail : ce skill est alors inutile.
+
+Vérifier une fois en début de fil : écrire dans `/tmp` un fichier texte de 60 Ko sur une seule ligne, puis le lire avec Read sans offset ni limit. S'il est refusé, les hooks tournent : s'arrêter là. Sinon, appliquer ce qui suit pour tout le fil.
+
+## 1. Sorties Bash (coupe-sorties)
+- Une commande qui peut sortir plus de ~6 000 caractères (build, tests, `find`, logs, `ls -R`) : envoyer la sortie dans un fichier, puis n'afficher que son résumé :
+  `cmd > /tmp/sortie.log 2>&1; echo "rc=$?"; python "<base>/../../hooks/resume_sortie.py" /tmp/sortie.log`
+  (`<base>` = dossier de ce skill, indiqué en tête au chargement. Le résumé garde le début, les lignes d'erreur et la fin.)
+- Sinon, borner la sortie avec `| head`, `| tail` ou `grep -c`, et préférer `grep -n` à `cat`.
+
+## 2. Lecture des fichiers (garde de lecture)
+- Jamais de Read entier sur un texte de plus de 50 Ko : `wc -c` d'abord, puis `grep -n` pour trouver la zone, puis Read avec `offset`/`limit`.
+- Les images et les PDF sont libres, mais pour une planche, on lit la planche, pas chaque capture.
+
+## 3. Modèle (garde de modèle)
+- Ne pas changer de modèle en cours de fil au-delà d'environ 30k de contexte : faire la passation, puis le changer au début d'un fil neuf.
+- Fabriquer avec Sonnet (effort high, xhigh si c'est subtil). Garder le modèle fort pour concevoir et pour la critique finale.
+
+## 4. Contexte (garde de contexte)
+- Un fil cloud démarre vers 95-100k. Vers 180k : finir l'étape en cours, faire la passation du projet (par exemple `passation-saint-seiya`, ou `/builds-evo:relais`), puis proposer un fil neuf.
+- Au-delà de 250k : ne plus rien commencer, seulement la passation.
+
+## 5. Sous-agents (garde d'agents)
+- Jamais de sous-agent sur Opus ou Fable, sauf `builds-evo:critique-finale`. Utiliser Sonnet ou Haiku, ou faire le travail soi-même.
+- Au plus 3 sous-agents par fil dans un projet GMod. Un sous-agent recharge 30 à 46k jetons.
+
+Si une règle doit être levée (gros fichier nécessaire, critique sur Opus), le demander à Adrien et suivre sa réponse.

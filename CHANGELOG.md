@@ -6,6 +6,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [econome 0.2.0] - 2026-12-08
+
+- Skill `regles` (08/12/2026, demande d'Adrien « il faut corriger ») : dans un fil de projet cloud, les skills des plugins se chargent mais leurs hooks ne s'exécutent pas (vérifié : lecture de 58 Ko et sortie de 3 000 lignes passées avec econome activé). Le skill applique les 5 gardes en consignes (sortie résumée par `resume_sortie.py`, lecture par plage, modèle, contexte 180k/250k, sous-agents), avec un test de 30 s en début de fil pour savoir si les hooks tournent. README : section « Fils cloud ».
+
 ## [aiguilleur 0.1.0] - 2026-12-06
 
 - Nouveau plugin (demande d'Adrien du 06/12/2026 : tout désactiver par défaut, activer au bon moment, automatiquement). Hook SessionStart : à la 1re ouverture d'un dossier, pose son profil (`profils.json` : dossiers connus, sinon détection Lua, C++, web) dans `.claude/settings.local.json` : plugins, `effortLevel` high, `env` ; un réglage déjà présent n'est jamais écrasé ; serveurs MCP seulement proposés (la session qui démarre écrit aussi `~/.claude.json`). Message pour Adrien seulement, zéro jeton. Rappel au démarrage quand `/advisor` reste actif.
