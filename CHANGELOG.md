@@ -8,6 +8,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.4.3] - 2026-12-08
+
+- Sessions lancées par `claude remote-control` (serveur terminal, entrypoint `sdk-cli`, sans pont) : reconnues comme distantes. Le bandeau passait seulement par le systemMessage, que ces clients n'affichent pas : il arrive maintenant au modèle (« Dis cette ligne à Adrien »), et le journal marque `remote_control` vrai et note l'`entrypoint`. Remarque : `claude -p` a aussi l'entrypoint `sdk-cli` et reçoit donc cette ligne en plus. Cause trouvée le 08/12/2026 par le fil des yeux (session sans bandeau, départ 65k).
+
 ## [econome 0.2.2] - 2026-12-08
 
 - Garde de contexte : seuils décalés du poids de départ de la session (au-delà de `GARDE_BASE`, 45 000, plafond 60 000). Mesure du 08/12/2026 : une session lancée depuis l'app de bureau démarre à ~90 000 jetons (42 000 en terminal, quel que soit le dossier), alors que `settings.local.json` fixait 100k/150k : l'alerte sonnait dès le 1er message et le blocage tombait après 1 ou 2 tours. Désormais 145k/195k pour un départ à 90k ; terminal inchangé. Tests ajoutés.

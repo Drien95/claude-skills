@@ -249,6 +249,14 @@ class Banc(unittest.TestCase):
         r = self.hook("jeu", model="claude-sonnet-5-5")
         self.assertNotIn("hookSpecificOutput", r)
 
+    def test_serveur_terminal_recoit_le_bandeau_par_le_modele(self):
+        # 08/12 : sessions lancées par `claude remote-control` (entrypoint sdk-cli, sans pont) : bandeau jamais montré
+        self.hook("jeu")
+        self.env["CLAUDE_CODE_ENTRYPOINT"] = "sdk-cli"
+        r = self.hook("jeu", model="claude-sonnet-5-5")
+        self.assertIn("Remote Control", r["systemMessage"])
+        self.assertIn("Dis cette ligne à Adrien", r["hookSpecificOutput"]["additionalContext"])
+
     def test_profil_leger_coupe_le_socle_et_les_connecteurs(self):
         # 08/12 : SaintSeiya_GMod garde builds-evo, econome, aiguilleur, lua-lsp ; socle et connecteurs claude.ai coupés
         os.makedirs(os.path.join(self.home, ".claude"))
