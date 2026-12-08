@@ -22,6 +22,9 @@ Dans un fil de projet cloud, les skills des plugins se chargent mais **les hooks
 - Pas de plafond d'agents par défaut : une session de passes lance `passe-banc` plusieurs fois.
 - Aucun hook ne bloque en cas de plantage (`onFailure` non mis) : un hook cassé ne doit pas bloquer toutes les commandes.
 
+## Mode auto
+En mode auto de Claude Code, le coupe-sorties ne réécrit plus les commandes : le classifieur a contrôlé la commande de Claude, et une commande changée ensuite par un hook, sans décision de permission, est refusée (« a hook changed this call's input after auto mode reviewed it »). Les sorties longues ne sont donc pas résumées dans ce mode (`COUPE_SORTIES_AUTO=1` pour forcer, à tes risques : refus puis nouvel essai). Répondre `allow` à la place sauterait le contrôle du mode auto.
+
 ## Conflit connu
 RTK (`rtk hook claude`) réécrit aussi les commandes Bash : ne pas activer econome dans un environnement qui a RTK.
 

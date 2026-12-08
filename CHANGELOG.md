@@ -7,6 +7,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [econome 0.2.1] - 2026-12-08
+
+- Coupe-sorties : plus de réécriture en mode auto. Le classifieur contrôle la commande de Claude ; une commande changée ensuite par un hook sans décision de permission est refusée (« a hook changed this call's input after auto mode reviewed it »), ce qui a bloqué une commande dans RECHERCHE_GMOD (08/12/2026, fil des références). `COUPE_SORTIES_AUTO=1` pour forcer. Pas de `allow` : il sauterait le contrôle du mode auto. Test ajouté.
+
 ## [aiguilleur 0.4.2] - 2026-12-08
 
 - Profil du dossier RECHERCHE_GMOD : `gmod` + `leger` (comme SaintSeiya_GMod). Le bandeau y montrait encore code-review, security-guidance et claude-md-management, qui font partie du socle et que seul `leger` coupe. `leger` coupe aussi les connecteurs claude.ai pour le terminal (l'app de bureau et la Remote Control lancée depuis l'app les gardent).
