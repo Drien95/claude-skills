@@ -467,6 +467,17 @@ def plugins_actifs(projet):
     return sorted(k.split("@")[0] for k, v in actifs.items() if v)
 
 
+def conseiller(projet):
+    """Conseiller (/advisor) actif pour ce dossier : modèle ou 'aucun'."""
+    if os.environ.get("CLAUDE_CODE_DISABLE_ADVISOR_TOOL"):
+        return "coupé"
+    for _, r in reversed(couches(projet)):
+        if "advisorModel" in r:
+            m = str(r["advisorModel"] or "")
+            return m if m.lower() not in ("", "off", "none") else "aucun"
+    return "aucun"
+
+
 def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
     """(ligne pour Adrien, contexte pour le modèle ou '') ; contexte seulement en cas d'écart ou à distance.
     avant : modèle et effort lus AVANT d'écrire les réglages (la session en cours a démarré avec eux)."""
@@ -474,9 +485,9 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
     v_modele, v_effort = cible(noms, c)
     config = os.path.basename(os.path.normpath(dossier_config()))
     distance = bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID"))
-    ligne = "Aiguilleur : modèle %s, effort %s (%s), plugins : %s, config %s%s." % (
-        "%s (%s)" % (modele, src_m) if modele else src_m, effort, src_e, ", ".join(plugins_actifs(projet)) or "aucun",
-        config, ", Remote Control" if distance else "")
+    ligne = "Aiguilleur : modèle %s, effort %s (%s), conseiller %s, plugins : %s, config %s%s." % (
+        "%s (%s)" % (modele, src_m) if modele else src_m, effort, src_e, conseiller(projet),
+        ", ".join(plugins_actifs(projet)) or "aucun", config, ", Remote Control" if distance else "")
     ecarts = []
     if v_modele and famille(modele) != famille(v_modele):
         ecarts.append("le profil demande le modèle %s : tape /model %s" % (v_modele, v_modele))

@@ -167,6 +167,11 @@ class Banc(unittest.TestCase):
         self.assertIn("modèle claude-sonnet-5-5 (session), effort high (réglage local)", r["systemMessage"])
         self.assertIn("builds-evo", r["systemMessage"]); self.assertIn("config .claude", r["systemMessage"])
         self.assertNotIn("ÉCART", r["systemMessage"]); self.assertNotIn("hookSpecificOutput", r)
+        self.assertIn("conseiller aucun", r["systemMessage"])
+        # conseiller réglé dans le projet : affiché
+        json.dump({"advisorModel": "opus"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
+        self.assertIn("conseiller opus", self.hook("jeu", model="claude-sonnet-5-5")["systemMessage"])
+        os.remove(os.path.join(self.racine, "jeu", ".claude", "settings.json"))
         # session lancée sur Opus (ex. Remote Control sur la config par défaut) : écart signalé à Adrien ET au modèle
         r = self.hook("jeu", model={"id": "claude-opus-5-5", "display_name": "Opus 5.5"})
         self.assertIn("ÉCART", r["systemMessage"]); self.assertIn("/model sonnet", r["systemMessage"])
