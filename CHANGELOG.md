@@ -7,6 +7,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [econome 0.2.2] - 2026-12-08
+
+- Garde de contexte : seuils décalés du poids de départ de la session (au-delà de `GARDE_BASE`, 45 000, plafond 60 000). Mesure du 08/12/2026 : une session lancée depuis l'app de bureau démarre à ~90 000 jetons (42 000 en terminal, quel que soit le dossier), alors que `settings.local.json` fixait 100k/150k : l'alerte sonnait dès le 1er message et le blocage tombait après 1 ou 2 tours. Désormais 145k/195k pour un départ à 90k ; terminal inchangé. Tests ajoutés.
+
 ## [econome 0.2.1] - 2026-12-08
 
 - Coupe-sorties : plus de réécriture en mode auto. Le classifieur contrôle la commande de Claude ; une commande changée ensuite par un hook sans décision de permission est refusée (« a hook changed this call's input after auto mode reviewed it »), ce qui a bloqué une commande dans RECHERCHE_GMOD (08/12/2026, fil des références). `COUPE_SORTIES_AUTO=1` pour forcer. Pas de `allow` : il sauterait le contrôle du mode auto. Test ajouté.

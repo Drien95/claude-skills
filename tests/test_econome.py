@@ -24,7 +24,7 @@ HOOKS = Path(__file__).resolve().parents[1] / "plugins" / "econome" / "hooks"
 def lancer(script, ev, **env):
     e = dict(os.environ)
     for k in ("COUPE_SORTIES", "AGENTS_CHERS_OK", "AGENTS_MAX", "MODELE_LIBRE", "GARDE_ALERTE", "GARDE_BLOCAGE",
-              "LECTURE_MAX_KO", "MODELE_SEUIL"):
+              "LECTURE_MAX_KO", "MODELE_SEUIL", "GARDE_BASE"):
         e.pop(k, None)
     e.update(env)
     r = subprocess.run([sys.executable, str(HOOKS / script)], input=json.dumps(ev).encode("utf-8"),
@@ -41,10 +41,13 @@ class Base(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def journal(self, contexte):
+    def journal(self, contexte, depart=None):
+        """Journal à 1 réponse (contexte) ou à 2 réponses (depart puis contexte)."""
         f = self.tmp / "t.jsonl"
-        f.write_text(json.dumps({"message": {"usage": {"input_tokens": 10, "cache_read_input_tokens": contexte - 10,
-                                                       "cache_creation_input_tokens": 0}}}) + "\n", encoding="utf-8")
+        tailles = [contexte] if depart is None else [depart, contexte]
+        f.write_text("".join(json.dumps({"message": {"usage": {"input_tokens": 10, "cache_read_input_tokens": t - 10,
+                                                               "cache_creation_input_tokens": 0}}}) + "\n"
+                             for t in tailles), encoding="utf-8")
         return str(f)
 
 
@@ -167,14 +170,25 @@ class Modele(Base):
 
 class Contexte(Base):
     def test_alerte_blocage_force(self):
-        self.assertEqual(lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(50000)})[:2], (0, ""))
-        rc, s, _ = lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(120000)})
+        self.assertEqual(lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(50000, 42000)})[:2], (0, ""))
+        rc, s, _ = lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(120000, 42000)})
         self.assertEqual(rc, 0)
         self.assertIn("garde de contexte", s)
-        self.assertEqual(lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(160000)})[0], 2)
-        self.assertEqual(lancer("garde_contexte.py", {"prompt": "!force relais", "transcript_path": self.journal(160000)})[0], 0)
-        self.assertEqual(lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(160000)},
+        self.assertEqual(lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(160000, 42000)})[0], 2)
+        self.assertEqual(lancer("garde_contexte.py", {"prompt": "!force relais", "transcript_path": self.journal(160000, 42000)})[0], 0)
+        self.assertEqual(lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(160000, 42000)},
                                 GARDE_BLOCAGE="250000")[0], 0)
+
+    def test_seuils_decales_par_le_depart(self):
+        """App de bureau : départ ~90k. Les seuils 100k/150k deviennent 145k/195k (décalage 45k)."""
+        g = lambda ctx, depart: lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(ctx, depart)})
+        self.assertEqual(g(120000, 90000)[:2], (0, ""))           # avant : alerte dès le 1er message
+        self.assertEqual(g(160000, 90000)[0], 0)                  # avant : bloqué à 150k
+        self.assertIn("garde de contexte", g(150000, 90000)[1])   # alerte à 145k
+        self.assertEqual(g(196000, 90000)[0], 2)                  # blocage à 195k
+        self.assertEqual(g(160000, 42000)[0], 2)                  # terminal (départ 42k) : inchangé
+        self.assertEqual(g(160000, 200000)[0], 0)                 # décalage plafonné à 60k : 210k > 160k
+        self.assertEqual(g(215000, 200000)[0], 2)                 # 150k + 60k = 210k
 
 
 if __name__ == "__main__":
