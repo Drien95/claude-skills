@@ -10,7 +10,7 @@
       "name": "builds-evo",
       "source": "./plugins/builds-evo",
       "description": "Builds GMod pour EVO : méthode, composition, props, effets Lua, mise en scène, banc de test ; hooks des interdits du banc et des scripts.",
-      "version": "0.3.16",
+      "version": "0.3.17",
       "category": "productivity",
       "keywords": ["gmod", "evo", "advdupe2", "lua", "build"]
     },
@@ -33,8 +33,8 @@
     {
       "name": "aiguilleur",
       "source": "./plugins/aiguilleur",
-      "description": "Profil d'outils, de modèle et d'effort par projet, posé sans modèle ; outils à la demande ; effort fort pour un tour ; relecteur.",
-      "version": "0.1.0",
+      "description": "Profil d'outils, de modèle et d'effort par projet, reposé à chaque démarrage sans modèle ; bandeau de démarrage (modèle, effort, plugins, config) ; journal des sessions ; outils à la demande ; effort fort ou Opus pour un tour ; relecteur.",
+      "version": "0.2.0",
       "category": "productivity",
       "keywords": ["outils", "profils", "modele", "effort"]
     }

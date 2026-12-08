@@ -68,7 +68,7 @@ class Banc(unittest.TestCase):
         self.assertTrue(actifs["aiguilleur@drien95"])
         self.assertFalse(actifs["econome@drien95"])  # installé, coupé par défaut
         self.assertEqual(self.reglages("jeu").get("effortLevel"), "high")
-        self.assertEqual(self.reglages("jeu")["env"], {"AGENTS_MAX": "3"})
+        self.assertEqual(self.reglages("jeu")["env"], {"AGENTS_MAX": "3", "RTK_DISABLED": "1"})
         self.assertTrue(self.reglages("jeu")["enabledPlugins"]["econome@drien95"])
         self.assertEqual(e["mcp"]["user"], {})
         jeu = self.reglages("jeu")
@@ -105,7 +105,11 @@ class Banc(unittest.TestCase):
         self.assertIn("lua", msg); self.assertIn("/reload-plugins", msg)
         self.assertTrue(self.reglages("neuf")["enabledPlugins"]["lua-lsp@claude-plugins-official"])
         r = self.lance("plugins/aiguilleur/hooks/aiguiller.py", cwd=neuf, entree=entree)
-        self.assertEqual(r.stdout.strip(), "")
+        # dossier connu : plus rien posé, seulement le bandeau (modèle, effort, plugins, config)
+        msg = json.loads(r.stdout)["systemMessage"]
+        self.assertNotIn("/reload-plugins", msg)
+        self.assertIn("effort high (réglage local)", msg); self.assertIn("plugins : lua-lsp", msg)
+        self.assertNotIn("hookSpecificOutput", json.loads(r.stdout))
         # dossier sans rien : silencieux, aucun fichier
         vide = os.path.join(self.racine, "vide")
         r = self.lance("plugins/aiguilleur/hooks/aiguiller.py", cwd=vide, entree=json.dumps({"source": "startup", "cwd": vide}))
@@ -142,6 +146,121 @@ class Banc(unittest.TestCase):
         json.dump({"advisorModel": "off"}, open(os.path.join(self.home, ".claude", "settings.json"), "w"))
         r = self.lance("plugins/aiguilleur/hooks/aiguiller.py", cwd=vide, entree=json.dumps({"source": "startup", "cwd": vide}))
         self.assertEqual(r.stdout.strip(), "")
+
+    def hook(self, d, **entree):
+        p = os.path.join(self.racine, d)
+        entree = dict({"source": "startup", "cwd": p}, **entree)
+        r = self.lance("plugins/aiguilleur/hooks/aiguiller.py", cwd=p, entree=json.dumps(entree))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout) if r.stdout.strip() else {}
+
+    def test_modele_et_effort_imposes(self):
+        # 1re ouverture d'un dossier gmod : Sonnet et high posés, valables dès la session suivante
+        r = self.hook("jeu")
+        self.assertEqual(self.reglages("jeu")["model"], "sonnet")
+        self.assertEqual(self.reglages("jeu")["effortLevel"], "high")
+        self.assertIn("prochaine session", r["systemMessage"])
+        # la session en cours a démarré sans ces réglages : le bandeau dit le vrai (défaut du compte)
+        self.assertIn("modèle par défaut du compte", r["systemMessage"]); self.assertIn("/model sonnet", r["systemMessage"])
+        # session suivante sur le bon modèle : bandeau seul, rien dans le contexte du modèle
+        r = self.hook("jeu", model="claude-sonnet-5-5")
+        self.assertIn("modèle claude-sonnet-5-5 (session), effort high (réglage local)", r["systemMessage"])
+        self.assertIn("builds-evo", r["systemMessage"]); self.assertIn("config .claude", r["systemMessage"])
+        self.assertNotIn("ÉCART", r["systemMessage"]); self.assertNotIn("hookSpecificOutput", r)
+        self.assertIn("conseiller aucun", r["systemMessage"])
+        # conseiller réglé dans le projet : affiché
+        json.dump({"advisorModel": "opus"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
+        self.assertIn("conseiller opus", self.hook("jeu", model="claude-sonnet-5-5")["systemMessage"])
+        os.remove(os.path.join(self.racine, "jeu", ".claude", "settings.json"))
+        # session lancée sur Opus (ex. Remote Control sur la config par défaut) : écart signalé à Adrien ET au modèle
+        r = self.hook("jeu", model={"id": "claude-opus-5-5", "display_name": "Opus 5.5"})
+        self.assertIn("ÉCART", r["systemMessage"]); self.assertIn("/model sonnet", r["systemMessage"])
+        self.assertIn("/model sonnet", r["hookSpecificOutput"]["additionalContext"])
+
+    def test_reglage_retire_repose_puis_restaure(self):
+        self.lance("outils/config/alleger.py")
+        self.assertEqual(self.reglages("jeu")["model"], "sonnet")
+        # réglage retiré à la main : reposé au démarrage suivant (dossier déjà connu)
+        loc = self.reglages("jeu"); loc.pop("model"); loc.pop("effortLevel")
+        json.dump(loc, open(os.path.join(self.racine, "jeu", ".claude", "settings.local.json"), "w"))
+        self.hook("jeu", model="claude-sonnet-5-5")
+        self.assertEqual(self.reglages("jeu")["model"], "sonnet"); self.assertEqual(self.reglages("jeu")["effortLevel"], "high")
+        # restaurer retire aussi ce qui a été reposé
+        self.assertEqual(self.lance("outils/config/restaurer.py").returncode, 0)
+        self.assertNotIn("model", self.reglages("jeu")); self.assertNotIn("effortLevel", self.reglages("jeu"))
+
+    def test_choix_du_projet_respecte_mais_ecart_affiche(self):
+        json.dump({"model": "opus", "effortLevel": "xhigh"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
+        r = self.hook("jeu")
+        self.assertNotIn("model", self.reglages("jeu")); self.assertNotIn("effortLevel", self.reglages("jeu"))
+        self.assertIn("modèle opus (réglage projet), effort xhigh (réglage projet)", r["systemMessage"])
+        self.assertIn("/model sonnet", r["systemMessage"]); self.assertIn("/effort high", r["systemMessage"])
+
+    def test_effort_variable_et_reglage_utilisateur(self):
+        self.hook("jeu")
+        # effortLevel utilisateur ignoré pour les modèles 5.5 ; modelSettings utilisateur compte
+        os.makedirs(os.path.join(self.home, ".claude"))
+        json.dump({"effortLevel": "low", "modelSettings": {"claude-sonnet-5-5": {"effortLevel": "medium"}}},
+                  open(os.path.join(self.home, ".claude", "settings.json"), "w"))
+        loc = self.reglages("jeu"); loc.pop("effortLevel")
+        json.dump(loc, open(os.path.join(self.racine, "jeu", ".claude", "settings.local.json"), "w"))
+        self.env["AIGUILLEUR_OFF"] = ""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("al", os.path.join(self.depot, "plugins/aiguilleur/aiguilleur_lib.py"))
+        A = importlib.util.module_from_spec(spec); spec.loader.exec_module(A)
+        ancien = dict(os.environ)
+        try:
+            os.environ.update(HOME=self.home, USERPROFILE=self.home); os.environ.pop("CLAUDE_CONFIG_DIR", None)
+            os.environ.pop("CLAUDE_CODE_EFFORT_LEVEL", None); os.environ.pop("ANTHROPIC_MODEL", None)
+            jeu = os.path.join(self.racine, "jeu")
+            self.assertEqual(A.modele_effort(jeu, {"model": "claude-sonnet-5-5"})[2:], ("medium", "réglage utilisateur (par modèle)"))
+            os.environ["CLAUDE_CODE_EFFORT_LEVEL"] = "max"
+            self.assertEqual(A.modele_effort(jeu, {})[2], "max")
+            os.environ["ANTHROPIC_MODEL"] = "haiku"
+            self.assertEqual(A.modele_effort(jeu, {})[:2], ("haiku", "ANTHROPIC_MODEL"))
+        finally:
+            os.environ.clear(); os.environ.update(ancien)
+
+    def test_remote_control_ligne_dans_le_contexte(self):
+        self.hook("jeu")
+        self.env["CLAUDE_CODE_BRIDGE_SESSION_ID"] = "x"
+        self.env["CLAUDE_CONFIG_DIR"] = os.path.join(self.home, ".claude-gmod")
+        r = self.hook("jeu", model="claude-sonnet-5-5")
+        self.assertIn("Remote Control", r["systemMessage"]); self.assertIn("config .claude-gmod", r["systemMessage"])
+        self.assertIn("première réponse", r["hookSpecificOutput"]["additionalContext"])
+
+    def test_journal_de_session(self):
+        jeu = os.path.join(self.racine, "jeu")
+        tr = os.path.join(self.t, "t.jsonl")
+        def msg(i, mid, modele, ecrit, lu, sortie, outils=()):
+            return json.dumps({"type": "assistant", "timestamp": "2026-12-08T01:%02d:00Z" % i, "message": {
+                "id": mid, "model": modele, "usage": {"input_tokens": 3, "cache_creation_input_tokens": ecrit,
+                                                      "cache_read_input_tokens": lu, "output_tokens": sortie},
+                "content": [{"type": "tool_use", "name": n, "input": inp} for n, inp in outils]}})
+        lignes = [json.dumps({"type": "user", "timestamp": "2026-12-08T01:00:00Z", "message": {"content": "go"}}),
+                  msg(1, "a", "claude-sonnet-5-5", 30000, 0, 200),
+                  msg(1, "a", "claude-sonnet-5-5", 30000, 0, 200),   # doublon : compté une fois
+                  msg(30, "b", "claude-opus-5-5", 2000, 30000, 500,
+                      [("Skill", {"skill": "anthropic-skills:passation-saint-seiya"})])]
+        open(tr, "w").write("\n".join(lignes) + "\n")
+        self.env["CLAUDE_PROJECT_DIR"] = jeu
+        r = self.lance("plugins/aiguilleur/hooks/journal.py", cwd=jeu,
+                       entree=json.dumps({"session_id": "s1", "transcript_path": tr, "cwd": jeu, "reason": "prompt_input_exit"}))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        j = [json.loads(l) for l in open(os.path.join(self.home, ".aiguilleur", "journal.jsonl"), encoding="utf-8")]
+        self.assertEqual(len(j), 1); j = j[0]
+        self.assertEqual(j["appels"], 2); self.assertEqual(j["modeles"], {"sonnet": 1, "opus": 1})
+        self.assertEqual(j["jetons"], {"entree": 6, "cache_ecrit": 32000, "cache_lu": 30000, "sortie": 700})
+        self.assertEqual(j["duree_min"], 30.0); self.assertTrue(j["passation"]); self.assertEqual(j["fin_par"], "prompt_input_exit")
+        self.assertEqual(j["contexte_fin"], 32003)
+        self.assertTrue(os.path.exists(os.path.join(jeu, ".claude", "aiguilleur", "sessions.jsonl")))
+        self.assertIn(".claude/aiguilleur/", open(os.path.join(jeu, ".git", "info", "exclude")).read())
+        # session sans passation ni transcript : ligne quand même, passation à NON dans le tableau
+        self.lance("plugins/aiguilleur/hooks/journal.py", cwd=jeu, entree=json.dumps({"session_id": "s2", "cwd": jeu, "reason": "other"}))
+        r = self.lance("plugins/aiguilleur/skills/journal/journal.py", "--projet", "jeu")
+        self.assertIn("| oui |", r.stdout); self.assertIn("| NON |", r.stdout); self.assertIn("sonnet 1, opus 1", r.stdout)
+        # entrée illisible : ne bloque jamais
+        self.assertEqual(self.lance("plugins/aiguilleur/hooks/journal.py", entree="x").returncode, 0)
 
     def test_hook_ne_bloque_jamais(self):
         r = self.lance("plugins/aiguilleur/hooks/aiguiller.py", entree="pas du json")

@@ -1,8 +1,9 @@
-"""Hook SessionStart : pose le profil d'outils d'un projet à sa première ouverture.
+"""Hook SessionStart : profil d'outils, modèle et effort du projet, bandeau de démarrage.
 
-Silencieux et sans effet si le projet est déjà connu. N'écrit rien dans le
-contexte du modèle (systemMessage seulement, visible par Adrien). Ne bloque
-jamais : toute erreur est avalée.
+1re ouverture d'un dossier : pose son profil (plugins, réglages). À chaque démarrage
+d'un dossier profilé : repose modèle et effort s'ils manquent, puis affiche une ligne
+(modèle, effort, plugins, config) pour Adrien. Le contexte du modèle ne reçoit cette
+ligne qu'en cas d'écart avec le profil ou en Remote Control. Ne bloque jamais.
 """
 import json
 import os
@@ -22,15 +23,23 @@ def rappel_conseiller():
     return ""
 
 
-def profil(entree):
-    """Pose le profil du projet à sa première ouverture ; rend le message à afficher ou ''."""
+def profil(entree, sortie):
+    """Pose le profil à la 1re ouverture, impose modèle et effort ensuite ; rend le message ou ''."""
     import aiguilleur_lib as A
 
     projet = os.environ.get("CLAUDE_PROJECT_DIR") or entree.get("cwd") or os.getcwd()
     etat = A.lire_etat()
-    if A.cle(projet) in etat:
-        return ""
     c = A.conf()
+    if A.cle(projet) in etat:
+        noms = etat[A.cle(projet)].get("profils") or []
+        if not noms:
+            return ""
+        avant = A.modele_effort(projet, entree)
+        poses = A.imposer(projet, noms, etat, c)
+        if poses:
+            A.ecrire_etat(etat)
+        sortie["bandeau"] = A.bandeau(projet, entree, noms, c, poses, avant)
+        return ""
     if not A.est_eligible(projet, c):
         return ""
     noms = A.choisir_profils(projet, c)
@@ -39,9 +48,11 @@ def profil(entree):
         fiche["profils"] = []
         A.ecrire_etat(etat)
         return ""
+    avant = A.modele_effort(projet, entree)
     # Pas de MCP ici : la session qui démarre écrit aussi ~/.claude.json.
     faits, mcp_proposes = A.appliquer_profils(projet, noms, etat, c, avec_mcp=False)
     A.ecrire_etat(etat)
+    sortie["bandeau"] = A.bandeau(projet, entree, noms, c, faits, avant)
     if not faits and not mcp_proposes:
         return ""
     msg = "Aiguilleur : profil %s pour ce dossier." % "+".join(noms)
@@ -65,16 +76,23 @@ def main():
         entree = {}
     if entree.get("source") not in (None, "startup") or os.environ.get("AIGUILLEUR_OFF"):
         return
-    morceaux = []
-    for f in (profil, lambda e: rappel_conseiller()):
+    sortie, morceaux = {}, []
+    for f in (lambda e: profil(e, sortie), lambda e: rappel_conseiller()):
         try:
             m = f(entree)
         except Exception:
             m = ""
         if m:
             morceaux.append(m)
-    if morceaux:
-        print(json.dumps({"systemMessage": " ".join(morceaux)}))
+    ligne, contexte = sortie.get("bandeau") or ("", "")
+    if ligne:
+        morceaux.insert(0, ligne)
+    if not morceaux:
+        return
+    rendu = {"systemMessage": " ".join(morceaux)}
+    if contexte:
+        rendu["hookSpecificOutput"] = {"hookEventName": "SessionStart", "additionalContext": contexte}
+    print(json.dumps(rendu, ensure_ascii=False))
 
 
 if __name__ == "__main__":

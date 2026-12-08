@@ -58,6 +58,20 @@ class GardeBanc(unittest.TestCase):
         self.assertIsNone(banc("Get-Process gmod"))
         self.assertIsNone(banc("python atelier.py build lac_noir"))
 
+    def test_mot_gmod_seul_ne_bloque_pas(self):
+        # faux positifs relevés le 08/12/2026 en Remote Control : le mot seul, sans lancement
+        self.assertIsNone(banc('& "C:\\Python\\python.exe" outils/x.py --jeu gmod', "PowerShell"))
+        self.assertIsNone(banc('python -c "import os; gmod = 1; print(gmod)"'))
+        self.assertIsNone(banc("cat > x.py <<'EOF'\ngmod = 1\nstart = gmod\nhl2\nEOF\npython x.py"))
+        self.assertIsNone(banc("cmd /c dir C:\\Steam\\GarrysMod\\gmod"))
+        self.assertIsNone(banc('git commit -m "garde gmod; start gmod corrigé"'))
+        self.assertIsNone(banc('cd "$HOME/mnt/SaintSeiya_GMod" && ls gmod', "mcp__remote-devices__device_bash"))
+        # toujours bloqués
+        self.assertEqual(banc("start gmod"), "deny")
+        self.assertEqual(banc('cmd /c "C:\\Steam\\GarrysMod\\gmod.exe" -noworkshop'), "deny")
+        self.assertEqual(banc("cat > x <<EOF\nrien\nEOF\nstart hl2.exe"), "deny")
+        self.assertEqual(banc("gmod -game garrysmod"), "deny")
+
     def test_lancement_direct_interdit(self):
         self.assertEqual(banc('"C:\\SteamLibrary\\steamapps\\common\\GarrysMod\\gmod.exe" -hijack +map gm_flatgrass'), "deny")
         self.assertEqual(banc('Start-Process "C:/SteamLibrary/steamapps/common/GarrysMod/gmod.exe" -ArgumentList "-noworkshop"', "PowerShell"), "deny")

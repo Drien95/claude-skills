@@ -6,6 +6,19 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [builds-evo 0.3.17] - 2026-12-08
+
+- `garde_banc` : faux positifs relevés en Remote Control le 08/12/2026 (commande refusée parce qu'elle contenait juste le mot « gmod »). Le corps d'un heredoc n'est plus lu comme des commandes, la coupure sur `;` et `|` ignore les guillemets, et derrière un lanceur (`&`, `start`, `cmd`, `powershell`...) seul `gmod.exe` / `hl2.exe` nommé ou `gmod` juste après le lanceur bloque. Les lancements directs restent refusés. Test `test_mot_gmod_seul_ne_bloque_pas` (échoue sur 0.3.16).
+
+## [aiguilleur 0.2.0] - 2026-12-08
+
+- Modèle et effort automatiques (08/12/2026, demande d'Adrien « le but c'est que ce soit automatique » : une session Remote Control sur SaintSeiya_GMod a tourné sur Opus au lieu de Sonnet high). Profil `gmod` : `model` sonnet en plus d'`effortLevel` high. À chaque démarrage d'un dossier profilé (plus seulement le 1er), modèle et effort sont reposés dans `.claude/settings.local.json` s'ils manquent ; un choix écrit dans le projet n'est jamais écrasé ; `restaurer.cmd` les retire.
+- Bandeau de démarrage pour Adrien : modèle, effort (avec leur source : session, variable, réglage projet ou local, défaut du compte), conseiller (`advisorModel`, tout niveau), plugins actifs, dossier de config (`.claude` ou `.claude-gmod`), Remote Control. En cas d'écart avec le profil : « ÉCART », commande `/model` ou `/effort` à taper, et la ligne passe aussi au modèle pour qu'il la dise dans sa 1re réponse (aussi en Remote Control, où le message du hook n'est pas sûr d'être affiché). Sinon 0 jeton.
+- Hook SessionEnd `journal.py` : une ligne par session dans `~/.aiguilleur/journal.jsonl` et `.claude/aiguilleur/sessions.jsonl` (exclu de git) : jetons (entrée, cache écrit, lu, sortie), modèles, durée, contexte final, passation faite ou non, raison de fin, config, Remote Control. Skill `journal` (tableau, `--projet`, `--json` pour la page de suivi).
+- Profil `gmod` : `RTK_DISABLED=1` dans `env` (econome et RTK réécrivent tous deux les commandes Bash), effet sur le hook RTK à vérifier sur le PC.
+- Skill `concevoir` (`model: opus`, `effort: high`) : un tour sur Opus pour concevoir ou critiquer, lancé par Adrien en `/aiguilleur:concevoir`.
+- Vérifié avec Claude Code 2.1.339 (plugin installé depuis le dépôt) : 1re session Opus et écart affiché, 2e session sur `claude-sonnet-5-5` ; SessionEnd reçoit `transcript_path` et `reason`. Constaté : dans un dossier non approuvé (« trust »), Claude Code ignore `model` du projet. Tests : `test_modele_et_effort_imposes`, `test_choix_du_projet_respecte_mais_ecart_affiche`, `test_effort_variable_et_reglage_utilisateur`, `test_remote_control_ligne_dans_le_contexte`, `test_reglage_retire_repose_puis_restaure`, `test_journal_de_session`.
+
 ## [econome 0.2.0] - 2026-12-08
 
 - Skill `regles` (08/12/2026, demande d'Adrien « il faut corriger ») : dans un fil de projet cloud, les skills des plugins se chargent mais leurs hooks ne s'exécutent pas (vérifié : lecture de 58 Ko et sortie de 3 000 lignes passées avec econome activé). Le skill applique les 5 gardes en consignes (sortie résumée par `resume_sortie.py`, lecture par plage, modèle, contexte 180k/250k, sous-agents), avec un test de 30 s en début de fil pour savoir si les hooks tournent. README : section « Fils cloud ».
