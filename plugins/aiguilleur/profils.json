@@ -24,6 +24,7 @@
       "mcp": [],
       "reglages": {
         "model": "sonnet",
+        "advisorModel": "opus",
         "env": {
           "AGENTS_MAX": "3",
           "RTK_DISABLED": "1"

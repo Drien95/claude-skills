@@ -376,7 +376,7 @@ def claude(*args, verifier=False, cwd=None):
 
 # --- Modèle et effort imposés, bandeau de démarrage, journal des sessions ---
 
-IMPOSES = ("model", "effortLevel")
+IMPOSES = ("model", "effortLevel", "advisorModel")
 
 
 def reglages_des_profils(noms, c):
@@ -394,6 +394,10 @@ def cible(noms, c):
     """Modèle et effort voulus par les profils : (modele ou None, effort ou None)."""
     r = reglages_des_profils(noms, c)
     return r.get("model"), r.get("effortLevel")
+
+
+def cible_conseiller(noms, c):
+    return reglages_des_profils(noms, c).get("advisorModel")
 
 
 def imposer(projet, noms, etat, c):
@@ -493,7 +497,10 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
         ecarts.append("le profil demande le modèle %s : tape /model %s" % (v_modele, v_modele))
     if v_effort and effort != v_effort:
         ecarts.append("le profil demande l'effort %s : tape /effort %s" % (v_effort, v_effort))
-    if any(p.startswith(("model", "effortLevel")) for p in poses_maintenant):
+    v_conseil = cible_conseiller(noms, c)
+    if v_conseil and famille(conseiller(projet)) != famille(v_conseil):
+        ecarts.append("le profil demande le conseiller %s : tape /advisor %s" % (v_conseil, v_conseil))
+    if any(p.startswith(("model", "effortLevel", "advisorModel")) for p in poses_maintenant):
         ecarts.append("réglage posé à l'instant, il vaut dès la prochaine session")
     if ecarts:
         ligne += " ÉCART : " + " ; ".join(ecarts) + "."
@@ -510,6 +517,7 @@ def journal_session(entree):
     t = {"entree": 0, "cache_ecrit": 0, "cache_lu": 0, "sortie": 0}
     debut = fin = None
     passation, contexte_fin = False, 0
+    conseil_ids, conseil = set(), {"jetons": 0, "modeles": {}}
     chemin = entree.get("transcript_path")
     if chemin and os.path.exists(chemin):
         with open(chemin, encoding="utf-8", errors="replace") as f:
@@ -524,6 +532,9 @@ def journal_session(entree):
                     fin = ts
                 m = d.get("message") if isinstance(d.get("message"), dict) else {}
                 for bloc in m.get("content") or []:
+                    if isinstance(bloc, dict) and bloc.get("type") == "server_tool_use" and bloc.get("name") == "advisor":
+                        if bloc.get("id") not in conseil_ids:
+                            conseil_ids.add(bloc.get("id"))
                     if isinstance(bloc, dict) and bloc.get("type") == "tool_use":
                         e = json.dumps(bloc.get("input") or {}, ensure_ascii=False).lower()
                         if "passation" in e and (bloc.get("name") in ("Skill", "Edit", "Write", "MultiEdit")):
@@ -532,6 +543,12 @@ def journal_session(entree):
                     continue
                 vus.add(m.get("id"))
                 u = m["usage"]
+                for it in u.get("iterations") or []:
+                    if isinstance(it, dict) and it.get("type") == "advisor_message":
+                        fam_c = famille(it.get("model"))
+                        conseil["jetons"] += sum(it.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
+                                                                               "cache_read_input_tokens", "output_tokens"))
+                        conseil["modeles"][fam_c] = conseil["modeles"].get(fam_c, 0) + 1
                 for k, src in (("entree", "input_tokens"), ("cache_ecrit", "cache_creation_input_tokens"),
                                ("cache_lu", "cache_read_input_tokens"), ("sortie", "output_tokens")):
                     t[k] += u.get(src, 0) or 0
@@ -548,6 +565,7 @@ def journal_session(entree):
     return {"session": entree.get("session_id"), "projet": entree.get("cwd"), "debut": debut, "fin": fin,
             "duree_min": duree, "fin_par": entree.get("reason"), "appels": len(vus), "modeles": modeles,
             "jetons": t, "contexte_fin": contexte_fin, "passation": passation,
+            "conseiller": {"appels": len(conseil_ids), "jetons": conseil["jetons"], "modeles": conseil["modeles"]},
             "config": os.path.basename(os.path.normpath(dossier_config())),
             "remote_control": bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID"))}
 

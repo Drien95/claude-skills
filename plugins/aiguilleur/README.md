@@ -20,7 +20,7 @@ Profils, dossiers connus, détection et catalogue : `profils.json`. Un réglage 
 
 | Profil | Plugins | Serveurs MCP | Réglages |
 |---|---|---|---|
-| gmod | builds-evo, lua-lsp, econome | | `model` sonnet, `AGENTS_MAX=3`, `RTK_DISABLED=1` |
+| gmod | builds-evo, lua-lsp, econome | | `model` sonnet, `advisorModel` opus, `AGENTS_MAX=3`, `RTK_DISABLED=1` |
 | assets | | atelier, blender, vroid | |
 | 3d (dossier avec .blend, .fbx, .glb, .gltf, .vrm) | builds-evo (modele-3d, vues_modele, planche) | blender | |
 | optimus | optimus, econome | | |
@@ -52,7 +52,7 @@ Mesuré au banc du 06/12/2026 (97 essais, 5 tâches, tests cachés, revue à l'a
 | Travail courant | Sonnet, effort high (posé par profil) | 1x | 100 % des tests cachés, code 8,5/10 |
 | Code subtil, bug qui résiste | `/aiguilleur:fort <demande>` (xhigh pour ce tour) ou `/effort xhigh` | 1,65x | code 9/10, bug caché jamais raté |
 | Avant un commit critique | agent `relecteur` | un passage | non mesuré en agent |
-| Tâche longue et à enjeu | `/advisor opus` au début, `/advisor off` à la fin | 3,6x | bug caché jamais raté ; ne casse pas le cache |
+| Tâche longue et à enjeu (d'office en gmod) | conseiller Opus (`advisorModel`) ; `/advisor off` pour une tâche courte | 3,6x | bug caché jamais raté ; ne casse pas le cache |
 | Plan d'architecture, conception | `/aiguilleur:concevoir <demande>` (Opus pour ce tour) ou `/model opusplan` | non mesuré | non mesuré |
 | Fable en principal ou conseiller | à éviter en routine | 5 à 6x | même note que Sonnet high |
 | Jugement d'image (planche de build, de modèle 3D, de vidéo) | `critique-build` ou `critique-modele` (Sonnet) à chaque version, `critique-finale` (Opus) une fois | une planche ~2 à 3k jetons | non mesuré : banc vision à faire (défauts plantés, Sonnet high, xhigh, Opus) |

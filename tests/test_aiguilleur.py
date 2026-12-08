@@ -167,11 +167,17 @@ class Banc(unittest.TestCase):
         self.assertIn("modèle claude-sonnet-5-5 (session), effort high (réglage local)", r["systemMessage"])
         self.assertIn("builds-evo", r["systemMessage"]); self.assertIn("config .claude", r["systemMessage"])
         self.assertNotIn("ÉCART", r["systemMessage"]); self.assertNotIn("hookSpecificOutput", r)
-        self.assertIn("conseiller aucun", r["systemMessage"])
-        # conseiller réglé dans le projet : affiché
-        json.dump({"advisorModel": "opus"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
-        self.assertIn("conseiller opus", self.hook("jeu", model="claude-sonnet-5-5")["systemMessage"])
+        self.assertIn("conseiller opus", r["systemMessage"])
+        self.assertEqual(self.reglages("jeu")["advisorModel"], "opus")
+        # conseiller coupé dans le projet : respecté, mais écart signalé
+        json.dump({"advisorModel": "off"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
+        loc = self.reglages("jeu"); loc.pop("advisorModel")
+        json.dump(loc, open(os.path.join(self.racine, "jeu", ".claude", "settings.local.json"), "w"))
+        m = self.hook("jeu", model="claude-sonnet-5-5")["systemMessage"]
+        self.assertIn("conseiller aucun", m); self.assertIn("/advisor opus", m)
+        self.assertNotIn("advisorModel", self.reglages("jeu"))
         os.remove(os.path.join(self.racine, "jeu", ".claude", "settings.json"))
+        self.hook("jeu", model="claude-sonnet-5-5")
         # session lancée sur Opus (ex. Remote Control sur la config par défaut) : écart signalé à Adrien ET au modèle
         r = self.hook("jeu", model={"id": "claude-opus-5-5", "display_name": "Opus 5.5"})
         self.assertIn("ÉCART", r["systemMessage"]); self.assertIn("/model sonnet", r["systemMessage"])
@@ -242,6 +248,13 @@ class Banc(unittest.TestCase):
                   msg(1, "a", "claude-sonnet-5-5", 30000, 0, 200),   # doublon : compté une fois
                   msg(30, "b", "claude-opus-5-5", 2000, 30000, 500,
                       [("Skill", {"skill": "anthropic-skills:passation-saint-seiya"})])]
+        # appel au conseiller : bloc server_tool_use « advisor », jetons dans usage.iterations
+        conseil = json.loads(msg(31, "c", "claude-sonnet-5-5", 0, 32000, 100))
+        conseil["message"]["content"] = [{"type": "server_tool_use", "id": "srv1", "name": "advisor", "input": {}}]
+        conseil["message"]["usage"]["iterations"] = [
+            {"type": "message", "input_tokens": 3, "output_tokens": 50},
+            {"type": "advisor_message", "model": "claude-opus-5-5", "input_tokens": 32000, "output_tokens": 900}]
+        lignes.append(json.dumps(conseil))
         open(tr, "w").write("\n".join(lignes) + "\n")
         self.env["CLAUDE_PROJECT_DIR"] = jeu
         r = self.lance("plugins/aiguilleur/hooks/journal.py", cwd=jeu,
@@ -249,16 +262,17 @@ class Banc(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         j = [json.loads(l) for l in open(os.path.join(self.home, ".aiguilleur", "journal.jsonl"), encoding="utf-8")]
         self.assertEqual(len(j), 1); j = j[0]
-        self.assertEqual(j["appels"], 2); self.assertEqual(j["modeles"], {"sonnet": 1, "opus": 1})
-        self.assertEqual(j["jetons"], {"entree": 6, "cache_ecrit": 32000, "cache_lu": 30000, "sortie": 700})
-        self.assertEqual(j["duree_min"], 30.0); self.assertTrue(j["passation"]); self.assertEqual(j["fin_par"], "prompt_input_exit")
+        self.assertEqual(j["appels"], 3); self.assertEqual(j["modeles"], {"sonnet": 2, "opus": 1})
+        self.assertEqual(j["jetons"], {"entree": 9, "cache_ecrit": 32000, "cache_lu": 62000, "sortie": 800})
+        self.assertEqual(j["conseiller"], {"appels": 1, "jetons": 32900, "modeles": {"opus": 1}})
+        self.assertEqual(j["duree_min"], 31.0); self.assertTrue(j["passation"]); self.assertEqual(j["fin_par"], "prompt_input_exit")
         self.assertEqual(j["contexte_fin"], 32003)
         self.assertTrue(os.path.exists(os.path.join(jeu, ".claude", "aiguilleur", "sessions.jsonl")))
         self.assertIn(".claude/aiguilleur/", open(os.path.join(jeu, ".git", "info", "exclude")).read())
         # session sans passation ni transcript : ligne quand même, passation à NON dans le tableau
         self.lance("plugins/aiguilleur/hooks/journal.py", cwd=jeu, entree=json.dumps({"session_id": "s2", "cwd": jeu, "reason": "other"}))
         r = self.lance("plugins/aiguilleur/skills/journal/journal.py", "--projet", "jeu")
-        self.assertIn("| oui |", r.stdout); self.assertIn("| NON |", r.stdout); self.assertIn("sonnet 1, opus 1", r.stdout)
+        self.assertIn("| oui |", r.stdout); self.assertIn("| NON |", r.stdout); self.assertIn("sonnet 2, opus 1", r.stdout); self.assertIn("1 appels, 33k", r.stdout)
         # entrée illisible : ne bloque jamais
         self.assertEqual(self.lance("plugins/aiguilleur/hooks/journal.py", entree="x").returncode, 0)
 
