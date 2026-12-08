@@ -200,8 +200,52 @@ def args_mcp_add(nom, d, scope):
     return ["mcp", "add-json", "-s", scope, nom, json.dumps(d)]
 
 
+def chemin_claude_json():
+    base = os.environ.get("CLAUDE_CONFIG_DIR")
+    return os.path.join(base, ".claude.json") if base else os.path.join(os.path.expanduser("~"), ".claude.json")
+
+
+def _fiche_cj(cj, projet):
+    for chemin, f in (cj.get("projects") or {}).items():
+        if isinstance(f, dict) and cle(chemin) == cle(projet):
+            return f
+    return cj.setdefault("projects", {}).setdefault(os.path.abspath(projet).replace("\\", "/"), {})
+
+
+def mcp_hors_projet(projet):
+    """Serveurs MCP déclarés hors du projet (niveau utilisateur ou local dans .claude.json) : ceux que
+    disabledMcpjsonServers ne coupe pas."""
+    cj = lire_json(chemin_claude_json(), {}) or {}
+    noms = set((cj.get("mcpServers") or {}).keys()) | set((_fiche_cj(dict(cj), projet).get("mcpServers") or {}).keys())
+    return noms
+
+
+def desactiver_mcp_projet(projet, nom, oui):
+    """Bascule /mcp pour ce dossier : projects[dossier].disabledMcpServers dans .claude.json de la config."""
+    chemin = chemin_claude_json()
+    cj = lire_json(chemin, {}) or {}
+    f = _fiche_cj(cj, projet)
+    liste = f.setdefault("disabledMcpServers", [])
+    if oui == (nom in liste):
+        return False
+    if oui:
+        liste.append(nom)
+    else:
+        liste.remove(nom)
+    ecrire_json(chemin, cj)
+    return True
+
+
 def activer_mcp(projet, nom, etat, cat):
     """Ajoute le serveur au niveau local du projet (dans ~/.claude.json, rien dans le dépôt)."""
+    fiche = _fiche(etat, projet)
+    if nom in mcp_hors_projet(projet):
+        gardes = fiche.setdefault("mcp_gardes", [])
+        if nom not in gardes:
+            gardes.append(nom)  # voulu ici : nettoyer ne le recoupe pas
+        if nom in fiche.setdefault("mcp_desactives", []):
+            fiche["mcp_desactives"].remove(nom)
+        return desactiver_mcp_projet(projet, nom, False)
     if nom not in cat:
         raise KeyError("serveur MCP inconnu du catalogue : %s" % nom)
     fiche = _fiche(etat, projet)
@@ -230,6 +274,14 @@ def couper_mcp(projet, nom, etat):
         claude("mcp", "remove", nom, "-s", "local", cwd=projet)
         fiche["mcp"].remove(nom)
         return True
+    if nom in fiche.get("mcp_gardes", []):
+        fiche["mcp_gardes"].remove(nom)
+    if nom in mcp_hors_projet(projet):
+        # serveur utilisateur : disabledMcpjsonServers ne le touche pas (essai du 08/12), il faut le /mcp du dossier
+        if desactiver_mcp_projet(projet, nom, True):
+            fiche.setdefault("mcp_desactives", []).append(nom)
+            return True
+        return False
     reglages = os.path.join(projet, ".claude", "settings.local.json")
     r = lire_json(reglages, {})
     coupes = r.setdefault("disabledMcpjsonServers", [])
@@ -330,6 +382,8 @@ def retirer_tout(projet, etat):
         ecrire_json(reglages, r)
     for s in list(fiche["mcp"]):
         couper_mcp(projet, s, etat)
+    for s in list(fiche.get("mcp_desactives", [])):
+        desactiver_mcp_projet(projet, s, False)
     reglages = os.path.join(projet, ".claude", "settings.local.json")
     r = lire_json(reglages, {})
     coupes = r.get("disabledMcpjsonServers", [])
@@ -495,6 +549,9 @@ def mcp_actifs(projet):
     for _, r in couches(projet):
         coupes |= set(r.get("disabledMcpjsonServers") or [])
     noms |= set((lire_json(os.path.join(projet, ".mcp.json"), {}) or {}).get("mcpServers", {}).keys()) - coupes
+    for chemin, fiche in (cj.get("projects") or {}).items():
+        if isinstance(fiche, dict) and cle(chemin) == cle(projet):
+            noms -= set(fiche.get("disabledMcpServers") or [])
     return sorted(noms)
 
 
@@ -517,6 +574,10 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
     v_conseil = cible_conseiller(noms, c)
     if v_conseil and famille(conseiller(projet)) != famille(v_conseil):
         ecarts.append("le profil demande le conseiller %s : tape /advisor %s" % (v_conseil, v_conseil))
+    coupes = [p for p in poses_maintenant if p.startswith("coupé:")]
+    if coupes:
+        ecarts.append("hors profil, coupé pour ce dossier dès la prochaine session : %s (« active X » pour en garder un)"
+                      % ", ".join(p[6:] for p in coupes))
     if any(p.startswith(("model", "effortLevel", "advisorModel")) for p in poses_maintenant):
         ecarts.append("réglage posé à l'instant, il vaut dès la prochaine session")
     c_actif = conseiller(projet)
@@ -592,7 +653,11 @@ def journal_session(entree):
                 modeles[fam] = modeles.get(fam, 0) + 1
                 contexte_fin = sum(u.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
                 if contexte_debut is None:
-                    contexte_debut = contexte_fin
+                    premiere = next((it for it in (u.get("iterations") or [])
+                                     if isinstance(it, dict) and it.get("type") == "message"), None)
+                    src = premiere or u  # avec le conseiller, le 1er message additionne plusieurs passages
+                    contexte_debut = sum(src.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
+                                                                       "cache_read_input_tokens"))
     duree = None
     try:
         from datetime import datetime
@@ -619,3 +684,33 @@ def ecrire_journal(ligne, projet=None):
         with open(c, "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(ligne, ensure_ascii=False) + "\n")
     return cibles
+
+
+def hors_profil(projet, noms, c, etat):
+    """Plugins activés au niveau utilisateur et serveurs MCP utilisateur qui ne font pas partie du socle ni des
+    profils du dossier, et que le projet n'a pas choisis lui-même : ce qu'il faut couper pour un contexte léger."""
+    plugins, mcp = outils_des_profils(noms, c)
+    garder = set(plugins) | set(c.get("socle", []))
+    cs = couches(projet)
+    utilisateur = cs[0][1].get("enabledPlugins") or {}
+    choisis = set((cs[1][1].get("enabledPlugins") or {}).keys()) | set((cs[2][1].get("enabledPlugins") or {}).keys())
+    p_out = sorted(k for k, v in utilisateur.items() if v is True and k not in garder and k not in choisis)
+    fiche = etat.get(cle(projet), {})
+    cj = lire_json(chemin_claude_json(), {}) or {}
+    deja = set(_fiche_cj(dict(cj), projet).get("disabledMcpServers") or [])
+    m_out = sorted(n for n in mcp_hors_projet(projet)
+                   if n not in mcp and n not in deja and n not in fiche.get("mcp_gardes", []))
+    return p_out, m_out
+
+
+def nettoyer(projet, noms, etat, c):
+    """Coupe pour ce dossier ce qui est hors profil (réversible : restaurer.cmd ou outils activer)."""
+    p_out, m_out = hors_profil(projet, noms, c, etat)
+    faits = []
+    for p in p_out:
+        if couper_plugin(projet, p, etat):
+            faits.append(p.split("@")[0])
+    for m in m_out:
+        if couper_mcp(projet, m, etat):
+            faits.append("mcp:" + m)
+    return faits
