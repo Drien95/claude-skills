@@ -14,6 +14,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - `rangement.py` : CI Windows rouge après la PR 62 (la sortie de `ranger.py` sortait en cp1252 et était lue en UTF-8, accents perdus). Le hook lance maintenant le script avec `PYTHONIOENCODING=utf-8`. Reproduit avec `PYTHONIOENCODING=cp1252` (2 échecs avant, 0 après).
 
+## [aiguilleur 0.2.9] - 2026-12-08
+
+- Bandeau invisible dans l'app de bureau (Adrien, 08/12 : visible dans le terminal, pas sur le PC en app ; le hook a bien tourné, le journal et le bandeau existent dans le transcript) : l'app n'affiche pas le `systemMessage` d'un hook. Quand `CLAUDE_CODE_ENTRYPOINT` commence par `claude-desktop`, le bandeau part aussi dans le contexte du modèle, qui le dit en une phrase à la première réponse (comme en Remote Control). Coût : environ 150 jetons par session dans l'app.
+
 ## [aiguilleur 0.2.8] - 2026-12-08
 
 - Faux écart à la 1re ouverture (essai `claude -p --model claude-sonnet-5-5`, 08/12) : le démarrage ne donne pas toujours le modèle de la session, et le bandeau affirmait « Opus sur Max ». Il dit maintenant que le modèle n'est pas lu et de vérifier avec `/model`, sans l'affirmer.
