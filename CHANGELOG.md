@@ -4,9 +4,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- Dépôt : `outils/demarrer.py SUJET` (08/12/2026, demande d'Adrien : démarrer une session PC « en quelques secondes ») : en une commande, `git pull --ff-only` du dépôt castlevania-apprentissage puis `reprise.md` du sujet, 15 dernières lignes de `vie.txt` (avec l'âge du fichier), `LIRE_EN_PREMIER.md` et `<sujet>/LECONS.md`, plus une ligne de temps et de jetons. Pièce absente ou pull en échec : dit, la lecture continue. Mesuré sur un clone réel (jetable, sans le PC) : 0,9 s et ~2 600 jetons pour tout le démarrage, pull compris. Tests `tests/test_demarrer.py`.
+
 - Dépôt : `outils/serveurs_rc.py` et `outils/serveurs-rc.cmd` (08/12/2026, demande d'Adrien) : serveur `claude remote-control` en terminal pour RECHERCHE_GMOD et SaintSeiya_GMod, démarré à l'ouverture de session Windows (un .cmd par dossier dans Démarrage, fenêtre réduite), relancé s'il s'arrête, un seul par dossier. Raison : session lancée par l'app de bureau = ~90 000 jetons au départ, par le serveur terminal = ~58 000 (mesures du 08/12/2026). Tests `tests/test_serveurs_rc.py`.
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
+
+## [aiguilleur 0.5.0] - 2026-12-09
+
+- Hook Stop `poussee.py` : push automatique en fin de tour (demande d'Adrien, 08/12/2026 : le `main` local de SaintSeiya_GMod avait 17 commits jamais poussés et suivait `origin/claude/project-thread-9uu98g`). Pousse les commits en avance de la branche courante vers `origin/<même nom>` (`push -u`, jamais --force), corrige l'amont s'il est ailleurs, couvre le dépôt du projet et SaintSeiya_GMod, castlevania-apprentissage (main autorisé) et claude-skills (main refusé) via `poussee` dans `profils.json`. Prévient une fois par état au lieu de pousser : divergence, retard, commits sur un main interdit, fetch ou poussée en échec. Aucun accès réseau sans commit en avance. `AIGUILLEUR_POUSSEE=0` le coupe. Tests `tests/test_poussee.py` (17, origine nue jetable).
 
 ## [econome 0.3.0] - 2026-12-09
 

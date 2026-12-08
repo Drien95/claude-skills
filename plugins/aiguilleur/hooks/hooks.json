@@ -1,5 +1,5 @@
 {
-  "description": "Aiguilleur : profil d'outils, modèle et effort imposés, bandeau de démarrage, passation automatique en fin d'étape, journal des sessions.",
+  "description": "Aiguilleur : profil d'outils, modèle et effort imposés, bandeau de démarrage, passation et poussée automatiques en fin d'étape, journal des sessions.",
   "hooks": {
     "SessionStart": [
       {
@@ -31,6 +31,11 @@
             "type": "command",
             "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/passation.py\"",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/poussee.py\"",
+            "timeout": 130
           }
         ]
       }

@@ -262,6 +262,18 @@
       ]
     }
   ],
+  "poussee": {
+    "depots": {
+      "saintseiya_gmod": { "main": true },
+      "castlevania-apprentissage": { "main": true },
+      "claude-skills": { "main": false }
+    },
+    "dossiers": [
+      "C:\\Project\\SaintSeiya_GMod",
+      "C:\\Project\\castlevania-apprentissage",
+      "C:\\Project\\claude-skills"
+    ]
+  },
   "catalogue": {
     "econome@drien95": "gardes anti-gaspillage : sorties Bash résumées, gros fichiers par plage, contexte surveillé",
     "builds-evo@drien95": "builds GMod EVO : méthode, props, effets Lua, banc de test",

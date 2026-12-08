@@ -93,6 +93,10 @@ Double-clic sur `outils\maj-plugins.cmd` (Claude Code fermé de préférence), o
 
 Redémarrer Claude Code ensuite. Si `claude plugin list` échoue, Claude Code est trop ancien : `claude update`.
 
+### Démarrer une session PC en une commande
+
+`python C:\Project\claude-skills\outils\demarrer.py SUJET` (yeux, cheveux, visage...) : `git pull --ff-only` du dépôt d'apprentissage, puis imprime ensemble la `reprise.md` du sujet, les 15 dernières lignes de sa `vie.txt`, `LIRE_EN_PREMIER.md` et `<sujet>/LECONS.md`, avec une ligne de temps et de jetons. Un seul aller-retour au lieu de 5 ou 6. `--sans-pull`, `--vie N`, `--depot`, `--travail` (ou `DEMARRER_DEPOT`, `DEMARRER_TRAVAIL`).
+
 ## Amélioration continue (5 règles, validées le 26/11/2026)
 
 1. **Capturer chaque erreur tout de suite** : `/builds-evo:lecon` après chaque correction ; l'erreur devient une ligne dans le bon skill, sur une branche, pour la PR d'Adrien.
