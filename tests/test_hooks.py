@@ -166,5 +166,35 @@ class GardeLuaJIT(unittest.TestCase):
         self.assertEqual(self.ecrire("local x = = 1\n"), "remarque")
 
 
+class Rangement(unittest.TestCase):
+    def lancer_rangement(self, projet, **env):
+        import os
+        e = dict(os.environ, CLAUDE_PROJECT_DIR=str(projet), **env)
+        r = subprocess.run([sys.executable, str(HOOKS / "rangement.py")], input=b"{}", capture_output=True, timeout=20, env=e)
+        self.assertEqual(r.returncode, 0, r.stderr.decode())
+        return r.stdout.decode().strip()
+
+    def projet(self, sortie):
+        import tempfile
+        d = Path(tempfile.mkdtemp())
+        (d / "tools" / "rangement").mkdir(parents=True)
+        (d / "tools" / "rangement" / "ranger.py").write_text("print(%r)" % sortie, encoding="utf-8")
+        return d
+
+    def test_sans_script_rien(self):
+        import tempfile
+        self.assertEqual(self.lancer_rangement(tempfile.mkdtemp()), "")
+
+    def test_rapport_ajoute_au_contexte(self):
+        sortie = self.lancer_rangement(self.projet("rangé : a -> b"))
+        self.assertIn("rangé : a -> b", json.loads(sortie)["hookSpecificOutput"]["additionalContext"])
+
+    def test_rien_a_ranger_silencieux(self):
+        self.assertEqual(self.lancer_rangement(self.projet("refs : rien à ranger")), "")
+
+    def test_coupure(self):
+        self.assertEqual(self.lancer_rangement(self.projet("rangé : a -> b"), BUILDS_EVO_HOOKS_OFF="rangement"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

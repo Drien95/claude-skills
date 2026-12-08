@@ -6,6 +6,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [builds-evo 0.3.18] - 2026-12-08
+
+- Hook SessionStart `rangement.py` (08/12/2026, demande d'Adrien : tout automatisé). Si le projet a `tools/rangement/ranger.py` (SaintSeiya_GMod), il range les planches posées à la racine de `refs/<domaine>/` dans `courant/` et archive l'ancienne version ; rien n'est supprimé. Coupure : `BUILDS_EVO_HOOKS_OFF=rangement`. Tests dans `tests/test_hooks.py`.
+
 ## [aiguilleur 0.2.8] - 2026-12-08
 
 - Faux écart à la 1re ouverture (essai `claude -p --model claude-sonnet-5-5`, 08/12) : le démarrage ne donne pas toujours le modèle de la session, et le bandeau affirmait « Opus sur Max ». Il dit maintenant que le modèle n'est pas lu et de vérifier avec `/model`, sans l'affirmer.

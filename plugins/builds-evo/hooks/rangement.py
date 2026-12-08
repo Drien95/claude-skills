@@ -1,0 +1,37 @@
+"""Hook SessionStart : rangement automatique des planches du projet.
+
+Si le dossier du projet contient `tools/rangement/ranger.py` (SaintSeiya_GMod),
+lance `ranger.py refs --appliquer` : tout fichier posé à la racine de
+refs/<domaine>/ passe dans courant/, l'ancienne version va dans archives/.
+Rien n'est supprimé. Sans ce script, le hook ne fait rien.
+Python 3.8+, bibliothèque standard seulement.
+"""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import commun  # noqa: E402
+
+
+def main():
+    commun.lire_evenement()
+    if commun.desactive("rangement"):
+        return
+    racine = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    script = racine / "tools" / "rangement" / "ranger.py"
+    if not script.is_file():
+        return
+    try:
+        r = subprocess.run([sys.executable, str(script), "refs", "--appliquer"], capture_output=True,
+                           timeout=20, cwd=str(racine))
+    except (OSError, subprocess.TimeoutExpired):
+        return
+    sortie = r.stdout.decode("utf-8", errors="replace").strip()
+    if r.returncode == 0 and sortie and "rien à ranger" not in sortie:
+        commun.contexte("SessionStart", "Rangement automatique des planches de refs/ :\n" + sortie)
+
+
+if __name__ == "__main__":
+    main()
