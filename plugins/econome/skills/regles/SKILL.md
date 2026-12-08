@@ -31,4 +31,7 @@ Vérifier une fois en début de fil : écrire dans `/tmp` un fichier texte de 60
 - Jamais de sous-agent sur Opus ou Fable, sauf `builds-evo:critique-finale`. Utiliser Sonnet ou Haiku, ou faire le travail soi-même.
 - Au plus 3 sous-agents par fil dans un projet GMod. Un sous-agent recharge 30 à 46k jetons.
 
+## 6. Écrire du savoir
+- Avant de créer ou réorganiser de la documentation, des notes, des mesures, un journal ou des images de référence : charger `econome:organiser-savoir` (fiches sous 2 000 jetons, TSV, miniatures, SQLite pour le gros).
+
 Si une règle doit être levée (gros fichier nécessaire, critique sur Opus), le demander à Adrien et suivre sa réponse.

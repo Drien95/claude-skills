@@ -26,7 +26,7 @@
       "name": "econome",
       "source": "./plugins/econome",
       "description": "Gardes anti-gaspillage de jetons pour tout projet : sorties Bash longues résumées, gros fichiers lus par plage, changement de modèle et contexte surveillés, sous-agents chers refusés. Activé par profil de projet (aiguilleur : GMod, OPTIMUS).",
-      "version": "0.2.2",
+      "version": "0.3.0",
       "category": "productivity",
       "keywords": ["tokens", "economie", "hooks", "contexte"]
     },
