@@ -23,6 +23,7 @@
       ],
       "mcp": [],
       "reglages": {
+        "model": "sonnet",
         "env": {
           "AGENTS_MAX": "3"
         }

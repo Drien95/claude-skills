@@ -33,8 +33,8 @@
     {
       "name": "aiguilleur",
       "source": "./plugins/aiguilleur",
-      "description": "Profil d'outils, de modèle et d'effort par projet, posé sans modèle ; outils à la demande ; effort fort pour un tour ; relecteur.",
-      "version": "0.1.0",
+      "description": "Profil d'outils, de modèle et d'effort par projet, reposé à chaque démarrage sans modèle ; bandeau de démarrage (modèle, effort, plugins, config) ; journal des sessions ; outils à la demande ; effort fort ou Opus pour un tour ; relecteur.",
+      "version": "0.2.0",
       "category": "productivity",
       "keywords": ["outils", "profils", "modele", "effort"]
     }

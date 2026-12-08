@@ -4,7 +4,11 @@ Claude Code démarre léger partout. Chaque dossier reçoit son profil à la pre
 
 | Pièce | Rôle | Coût |
 |---|---|---|
-| Hook SessionStart | 1re ouverture d'un dossier : plugins du profil et réglages (`effortLevel`, `env`) dans `.claude/settings.local.json` ; serveurs MCP proposés | 0 jeton (message pour Adrien seulement) |
+| Hook SessionStart | 1re ouverture d'un dossier : plugins du profil et réglages (`model`, `effortLevel`, `env`) dans `.claude/settings.local.json` ; serveurs MCP proposés. À chaque démarrage : modèle et effort reposés s'ils manquent, puis bandeau | 0 jeton, sauf écart au profil ou Remote Control (une ligne) |
+| Bandeau de démarrage | « modèle, effort, plugins, config » ; « ÉCART » et la commande à taper si la session n'est pas sur le profil | idem |
+| Hook SessionEnd | Une ligne par session dans `~/.aiguilleur/journal.jsonl` et `.claude/aiguilleur/sessions.jsonl` : jetons, modèles, durée, contexte final, passation, raison de fin | 0 jeton |
+| Skill `journal` | Tableau des dernières sessions (`--projet`, `--json`) | description seulement, sauf usage |
+| Skill `concevoir` | Un tour sur Opus (plan, critique), tapé `/aiguilleur:concevoir` | description seulement, sauf usage |
 | Rappel conseiller | Prévient au démarrage si `/advisor` est resté actif | 0 jeton |
 | Skill `outils` | Ouvre ou coupe un plugin ou serveur MCP pour ce projet | description seulement, sauf usage |
 | Skill `fort` | Effort xhigh pour un tour | description seulement, sauf usage |
@@ -16,7 +20,7 @@ Profils, dossiers connus, détection et catalogue : `profils.json`. Un réglage 
 
 | Profil | Plugins | Serveurs MCP | Réglages |
 |---|---|---|---|
-| gmod | builds-evo, lua-lsp, econome | | `AGENTS_MAX=3` |
+| gmod | builds-evo, lua-lsp, econome | | `model` sonnet, `AGENTS_MAX=3` |
 | assets | | atelier, blender, vroid | |
 | 3d (dossier avec .blend, .fbx, .glb, .gltf, .vrm) | builds-evo (modele-3d, vues_modele, planche) | blender | |
 | optimus | optimus, econome | | |
@@ -26,6 +30,18 @@ Profils, dossiers connus, détection et catalogue : `profils.json`. Un réglage 
 | plugins-claude | skill-creator, claude-code-setup | | |
 
 Tous les profils posent `effortLevel` high s'il n'est pas déjà réglé dans le projet.
+
+## Ce qui est garanti, ce qui ne l'est pas (vérifié le 08/12/2026, Claude Code 2.1.339)
+
+| Point | État |
+|---|---|
+| `model` et `effortLevel` du projet (`settings.json` ou `settings.local.json`) choisissent le modèle et l'effort de toute session ouverte dans le dossier, quel que soit le lanceur (terminal, `lancer.cmd`, Remote Control, app) | garanti par la doc et vérifié (`claude-sonnet-5-5` au démarrage) |
+| `effortLevel` dans `~/.claude/settings.json` | ignoré par Claude Code pour les modèles 5.5 : seul le niveau projet compte |
+| Dossier non approuvé (« Do you trust this folder ? » jamais accepté dans CE dossier de config) | `model` du projet ignoré. `.claude` et `.claude-gmod` ont chacun leur liste de dossiers approuvés |
+| Plus fort que le projet | `/model` ou le choix de modèle de l'app pour la session, `--model`, `ANTHROPIC_MODEL`, `CLAUDE_CODE_EFFORT_LEVEL`. Le bandeau les montre et signale l'écart, il ne peut pas les annuler |
+| 1re ouverture d'un dossier | le réglage est posé pendant le démarrage : il vaut dès la session suivante ; le bandeau le dit |
+| Hooks (bandeau, journal) | tournent en local et en Remote Control ; pas dans les fils cloud de projet (constat du 08/12) |
+| Journal | rien si la session est tuée sans fin propre (fenêtre fermée de force, PC éteint) |
 
 ## Choisir modèle et effort
 
@@ -37,7 +53,7 @@ Mesuré au banc du 06/12/2026 (97 essais, 5 tâches, tests cachés, revue à l'a
 | Code subtil, bug qui résiste | `/aiguilleur:fort <demande>` (xhigh pour ce tour) ou `/effort xhigh` | 1,65x | code 9/10, bug caché jamais raté |
 | Avant un commit critique | agent `relecteur` | un passage | non mesuré en agent |
 | Tâche longue et à enjeu | `/advisor opus` au début, `/advisor off` à la fin | 3,6x | bug caché jamais raté ; ne casse pas le cache |
-| Plan d'architecture | `/model opusplan` (Opus en mode plan, Sonnet ensuite) | non mesuré | non mesuré |
+| Plan d'architecture, conception | `/aiguilleur:concevoir <demande>` (Opus pour ce tour) ou `/model opusplan` | non mesuré | non mesuré |
 | Fable en principal ou conseiller | à éviter en routine | 5 à 6x | même note que Sonnet high |
 | Jugement d'image (planche de build, de modèle 3D, de vidéo) | `critique-build` ou `critique-modele` (Sonnet) à chaque version, `critique-finale` (Opus) une fois | une planche ~2 à 3k jetons | non mesuré : banc vision à faire (défauts plantés, Sonnet high, xhigh, Opus) |
 

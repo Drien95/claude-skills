@@ -1,8 +1,11 @@
 {
-  "description": "Aiguilleur : profil d'outils posé à la première ouverture d'un projet.",
+  "description": "Aiguilleur : profil d'outils, modèle et effort imposés, bandeau de démarrage, journal des sessions.",
   "hooks": {
     "SessionStart": [
       { "matcher": "startup", "hooks": [ { "type": "command", "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/aiguiller.py\"", "timeout": 15 } ] }
+    ],
+    "SessionEnd": [
+      { "hooks": [ { "type": "command", "command": "python \"${CLAUDE_PLUGIN_ROOT}/hooks/journal.py\"", "timeout": 15 } ] }
     ]
   }
 }

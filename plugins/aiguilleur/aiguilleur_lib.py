@@ -300,14 +300,7 @@ def appliquer_profils(projet, noms, etat, c=None, cat=None, avec_mcp=True):
             continue
         if activer_plugin(projet, p, etat):
             faits.append(p.split("@")[0])
-    reglages = dict(c.get("reglages_communs", {}))
-    for n in noms:
-        for k, v in c.get("profils", {}).get(n, {}).get("reglages", {}).items():
-            if isinstance(v, dict):
-                reglages.setdefault(k, {}).update(v)
-            else:
-                reglages[k] = v
-    faits += poser_reglages(projet, reglages, etat)
+    faits += poser_reglages(projet, reglages_des_profils(noms, c), etat)
     for s in mcp:
         if not avec_mcp:
             manquants.append(s)
@@ -379,3 +372,183 @@ def claude(*args, verifier=False, cwd=None):
     if verifier and res.returncode != 0:
         raise RuntimeError("claude %s : %s" % (" ".join(args), (res.stderr or res.stdout).strip()))
     return res
+
+
+# --- Modèle et effort imposés, bandeau de démarrage, journal des sessions ---
+
+IMPOSES = ("model", "effortLevel")
+
+
+def reglages_des_profils(noms, c):
+    reglages = dict(c.get("reglages_communs", {}))
+    for n in noms:
+        for k, v in c.get("profils", {}).get(n, {}).get("reglages", {}).items():
+            if isinstance(v, dict):
+                reglages.setdefault(k, {}).update(v)
+            else:
+                reglages[k] = v
+    return reglages
+
+
+def cible(noms, c):
+    """Modèle et effort voulus par les profils : (modele ou None, effort ou None)."""
+    r = reglages_des_profils(noms, c)
+    return r.get("model"), r.get("effortLevel")
+
+
+def imposer(projet, noms, etat, c):
+    """À chaque démarrage : repose modèle et effort du profil s'ils manquent dans le projet."""
+    r = reglages_des_profils(noms, c)
+    voulu = {k: r[k] for k in IMPOSES if k in r}
+    return poser_reglages(projet, voulu, etat) if voulu else []
+
+
+def dossier_config():
+    return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+
+
+def couches(projet):
+    """Réglages du plus faible au plus fort : utilisateur, projet, local."""
+    return [("utilisateur", lire_json(os.path.join(dossier_config(), "settings.json"), {}) or {}),
+            ("projet", lire_json(os.path.join(projet, ".claude", "settings.json"), {}) or {}),
+            ("local", lire_json(os.path.join(projet, ".claude", "settings.local.json"), {}) or {})]
+
+
+def nom_modele(m):
+    if isinstance(m, dict):
+        m = m.get("id") or m.get("display_name") or m.get("name")
+    return str(m) if m else ""
+
+
+def famille(m):
+    m = (m or "").lower()
+    if m.startswith("opusplan"):
+        return "opusplan"
+    return next((k for k in ("fable", "opus", "sonnet", "haiku") if k in m), m)
+
+
+def modele_effort(projet, entree):
+    """Modèle et effort de la session qui démarre, avec leur source. Rien n'est inventé :
+    sans réglage, on dit « défaut du compte »."""
+    cs = couches(projet)
+    modele, source = nom_modele(entree.get("model")), "session"
+    if not modele and os.environ.get("ANTHROPIC_MODEL"):
+        modele, source = os.environ["ANTHROPIC_MODEL"], "ANTHROPIC_MODEL"
+    if not modele:
+        for nom, r in reversed(cs):
+            if r.get("model"):
+                modele, source = str(r["model"]), "réglage " + nom
+                break
+    if not modele:
+        modele, source = "", "par défaut du compte (Opus sur Max)"
+    effort, s_effort = os.environ.get("CLAUDE_CODE_EFFORT_LEVEL"), "CLAUDE_CODE_EFFORT_LEVEL"
+    if not effort:
+        fam = famille(modele) or "opus"
+        for nom, r in reversed(cs):
+            par_modele = [v.get("effortLevel") for k, v in (r.get("modelSettings") or {}).items()
+                          if isinstance(v, dict) and v.get("effortLevel") and (k == modele or famille(k) == fam)]
+            if par_modele:
+                effort, s_effort = par_modele[0], "réglage %s (par modèle)" % nom
+                break
+            # au niveau utilisateur, effortLevel est ignoré pour les modèles 5.5 et suivants
+            if r.get("effortLevel") and nom != "utilisateur":
+                effort, s_effort = r["effortLevel"], "réglage " + nom
+                break
+    if not effort:
+        effort, s_effort = "medium", "défaut du modèle"
+    return modele, source, effort, s_effort
+
+
+def plugins_actifs(projet):
+    actifs = {}
+    for _, r in couches(projet):
+        for k, v in (r.get("enabledPlugins") or {}).items():
+            actifs[k] = v is True
+    return sorted(k.split("@")[0] for k, v in actifs.items() if v)
+
+
+def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
+    """(ligne pour Adrien, contexte pour le modèle ou '') ; contexte seulement en cas d'écart ou à distance.
+    avant : modèle et effort lus AVANT d'écrire les réglages (la session en cours a démarré avec eux)."""
+    modele, src_m, effort, src_e = avant or modele_effort(projet, entree)
+    v_modele, v_effort = cible(noms, c)
+    config = os.path.basename(os.path.normpath(dossier_config()))
+    distance = bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID"))
+    ligne = "Aiguilleur : modèle %s, effort %s (%s), plugins : %s, config %s%s." % (
+        "%s (%s)" % (modele, src_m) if modele else src_m, effort, src_e, ", ".join(plugins_actifs(projet)) or "aucun",
+        config, ", Remote Control" if distance else "")
+    ecarts = []
+    if v_modele and famille(modele) != famille(v_modele):
+        ecarts.append("le profil demande le modèle %s : tape /model %s" % (v_modele, v_modele))
+    if v_effort and effort != v_effort:
+        ecarts.append("le profil demande l'effort %s : tape /effort %s" % (v_effort, v_effort))
+    if any(p.startswith(("model", "effortLevel")) for p in poses_maintenant):
+        ecarts.append("réglage posé à l'instant, il vaut dès la prochaine session")
+    if ecarts:
+        ligne += " ÉCART : " + " ; ".join(ecarts) + "."
+    contexte = ""
+    if ecarts or distance:
+        contexte = (ligne + " Dis cette ligne à Adrien en une phrase au début de ta première réponse"
+                    + (", et propose la commande." if ecarts else "."))
+    return ligne, contexte
+
+
+def journal_session(entree):
+    """Résumé d'une session lu dans son transcript (0 jeton) : jetons, modèles, durée, passation."""
+    vus, modeles = set(), {}
+    t = {"entree": 0, "cache_ecrit": 0, "cache_lu": 0, "sortie": 0}
+    debut = fin = None
+    passation, contexte_fin = False, 0
+    chemin = entree.get("transcript_path")
+    if chemin and os.path.exists(chemin):
+        with open(chemin, encoding="utf-8", errors="replace") as f:
+            for l in f:
+                try:
+                    d = json.loads(l)
+                except ValueError:
+                    continue
+                ts = d.get("timestamp")
+                if ts:
+                    debut = debut or ts
+                    fin = ts
+                m = d.get("message") if isinstance(d.get("message"), dict) else {}
+                for bloc in m.get("content") or []:
+                    if isinstance(bloc, dict) and bloc.get("type") == "tool_use":
+                        e = json.dumps(bloc.get("input") or {}, ensure_ascii=False).lower()
+                        if "passation" in e and (bloc.get("name") in ("Skill", "Edit", "Write", "MultiEdit")):
+                            passation = True
+                if d.get("type") != "assistant" or not m.get("usage") or m.get("id") in vus:
+                    continue
+                vus.add(m.get("id"))
+                u = m["usage"]
+                for k, src in (("entree", "input_tokens"), ("cache_ecrit", "cache_creation_input_tokens"),
+                               ("cache_lu", "cache_read_input_tokens"), ("sortie", "output_tokens")):
+                    t[k] += u.get(src, 0) or 0
+                fam = famille(m.get("model"))
+                modeles[fam] = modeles.get(fam, 0) + 1
+                contexte_fin = sum(u.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+    duree = None
+    try:
+        from datetime import datetime
+        f = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+        duree = round((f(fin) - f(debut)).total_seconds() / 60, 1)
+    except Exception:
+        pass
+    return {"session": entree.get("session_id"), "projet": entree.get("cwd"), "debut": debut, "fin": fin,
+            "duree_min": duree, "fin_par": entree.get("reason"), "appels": len(vus), "modeles": modeles,
+            "jetons": t, "contexte_fin": contexte_fin, "passation": passation,
+            "config": os.path.basename(os.path.normpath(dossier_config())),
+            "remote_control": bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID"))}
+
+
+def ecrire_journal(ligne, projet=None):
+    """Une ligne JSON par session : ~/.aiguilleur/journal.jsonl, et dans le projet s'il en a un."""
+    cibles = [os.path.join(dossier_etat(), "journal.jsonl")]
+    if projet and os.path.isdir(os.path.join(projet, ".claude")):
+        cibles.append(os.path.join(projet, ".claude", "aiguilleur", "sessions.jsonl"))
+        _exclure_de_git(projet, [".claude/aiguilleur/"])
+    for c in cibles:
+        os.makedirs(os.path.dirname(c), exist_ok=True)
+        with open(c, "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(ligne, ensure_ascii=False) + "\n")
+    return cibles
