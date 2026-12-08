@@ -8,6 +8,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [econome 0.3.0] - 2026-12-09
+
+- Norme de lecture économe (09/12/2026, demande d'Adrien : « ça doit être une norme ») : skill `organiser-savoir` + `outils/lecture.py` (jetons, quoi, tsv, mini, fiche) + `references/normes.md`. Norme tirée des mesures de `castlevania-apprentissage` et de SaintSeiya_GMod : entrée courte, fiches sous 2 000 jetons, un fait par ligne, TSV (-56 à -77 %), SQLite pour les gros JSON (400 000 -> 50-300 jetons la requête), miniatures (vue -70 %), description d'une ligne dérivée (identifier un script 1 400 -> 35) ; JSONL écarté (+46 %). `econome:regles` y renvoie (§6). Coût au démarrage : la description du skill (~75 jetons). Tests `tests/test_organiser_savoir.py`.
+
 ## [aiguilleur 0.4.4] - 2026-12-08
 
 - Profil `leger` (RECHERCHE_GMOD et SaintSeiya_GMod) : `skillOverrides` coupe les 14 skills claude.ai synchronisés (docx, pdf, pptx, xlsx, computer-use, navigateurs, google-workspace...) sauf `passation-saint-seiya`. Mesuré le 08/12/2026 sur le PC (`claude -p`, Claude Code 2.1.337) : 37 000 -> 33 860 jetons au départ (-3 150, -8,5 %). Clés préfixées `anthropic-skills:` (les clés courtes coupaient aussi le `deep-research` intégré). Posé à chaque démarrage s'il manque dans le projet (`skillOverrides` rejoint `IMPOSES`), réversible : supprimer la clé de `.claude/settings.local.json`. Ne touche pas aux skills de plugins (builds-evo : `skillOverrides` ne les couvre pas).
