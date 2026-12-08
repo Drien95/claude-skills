@@ -6,6 +6,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.2.1] - 2026-12-08
+
+- Modes alignés sur le banc du 06/12/2026 (Adrien, 08/12/2026) : par défaut Sonnet high sans conseiller, contexte léger ; code subtil `/effort xhigh` ; longue tâche à enjeu `/advisor opus` (×2 en contexte léger, ×3,6 en config complète) ; jamais Fable, advisor Fable ni Opus seul. Le bandeau dit le mode actif (courant, code subtil, grande tâche) et les commandes de bascule. Journal : contexte de départ (1er appel), appels au conseiller (`server_tool_use` « advisor ») et ses jetons (`usage.iterations`, `advisor_message`).
+- Outils dans le bandeau (profil, plugins actifs, serveurs MCP chargés : utilisateur, local, `.mcp.json`) et dans le journal (`outils.py activer | couper | profil` lancés pendant la session). Vérifié avec Claude Code 2.1.339 : `outils.py activer blender` puis session suivante avec le serveur `blender` chargé, `couper blender` puis session sans lui. Un serveur MCP activé vaut à la prochaine ouverture ; un plugin dès `/reload-plugins`.
+- SaintSeiya_GMod : profil `gmod` + `blender` au lieu de `gmod` + `assets` (VRoid retiré, 59 outils, « pas de VRoid » du 07/12). Un profil changé dans `profils.json` s'applique maintenant à un dossier déjà connu au démarrage suivant.
+- Windows : le hook de démarrage écrivait son JSON avec des accents dans l'encodage de la console (cp1252), illisible en UTF-8 : bandeau perdu sur le PC. JSON en ASCII échappé, `journal.py` en UTF-8. Vu sur la CI Windows de la PR 53 ; reproduit avec `PYTHONIOENCODING=cp1252` (9 erreurs avant, 0 après).
+
 ## [builds-evo 0.3.17] - 2026-12-08
 
 - `garde_banc` : faux positifs relevés en Remote Control le 08/12/2026 (commande refusée parce qu'elle contenait juste le mot « gmod »). Le corps d'un heredoc n'est plus lu comme des commandes, la coupure sur `;` et `|` ignore les guillemets, et derrière un lanceur (`&`, `start`, `cmd`, `powershell`...) seul `gmod.exe` / `hl2.exe` nommé ou `gmod` juste après le lanceur bloque. Les lancements directs restent refusés. Test `test_mot_gmod_seul_ne_bloque_pas` (échoue sur 0.3.16).

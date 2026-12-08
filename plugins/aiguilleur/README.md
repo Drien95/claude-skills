@@ -52,9 +52,9 @@ Mesuré au banc du 06/12/2026 (97 essais, 5 tâches, tests cachés, revue à l'a
 | Travail courant | Sonnet, effort high (posé par profil) | 1x | 100 % des tests cachés, code 8,5/10 |
 | Code subtil, bug qui résiste | `/aiguilleur:fort <demande>` (xhigh pour ce tour) ou `/effort xhigh` | 1,65x | code 9/10, bug caché jamais raté |
 | Avant un commit critique | agent `relecteur` | un passage | non mesuré en agent |
-| Tâche longue et à enjeu | `/advisor opus` au début, `/advisor off` à la fin | 3,6x | bug caché jamais raté ; ne casse pas le cache |
+| Tâche longue et à enjeu (DA, architecture) | `/advisor opus` au début, `/advisor off` à la fin, avec peu de plugins | 2x en contexte léger, 3,6x en config complète | bug caché jamais raté ; ne casse pas le cache |
 | Plan d'architecture, conception | `/aiguilleur:concevoir <demande>` (Opus pour ce tour) ou `/model opusplan` | non mesuré | non mesuré |
-| Fable en principal ou conseiller | à éviter en routine | 5 à 6x | même note que Sonnet high |
+| Fable, advisor Fable, Opus seul | jamais | 1,8 à 6,2x | pas mieux que Sonnet |
 | Jugement d'image (planche de build, de modèle 3D, de vidéo) | `critique-build` ou `critique-modele` (Sonnet) à chaque version, `critique-finale` (Opus) une fois | une planche ~2 à 3k jetons | non mesuré : banc vision à faire (défauts plantés, Sonnet high, xhigh, Opus) |
 
 Règles : décider en début de tâche ; changer de modèle en cours de session relit tout le contexte (la garde de modèle d'econome le bloque au-delà de 30k), activer ou couper le conseiller ne casse pas le cache ; `/advisor` est enregistré pour toutes les sessions, d'où le rappel au démarrage.

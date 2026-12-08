@@ -376,7 +376,7 @@ def claude(*args, verifier=False, cwd=None):
 
 # --- Modèle et effort imposés, bandeau de démarrage, journal des sessions ---
 
-IMPOSES = ("model", "effortLevel")
+IMPOSES = ("model", "effortLevel", "advisorModel")
 
 
 def reglages_des_profils(noms, c):
@@ -394,6 +394,10 @@ def cible(noms, c):
     """Modèle et effort voulus par les profils : (modele ou None, effort ou None)."""
     r = reglages_des_profils(noms, c)
     return r.get("model"), r.get("effortLevel")
+
+
+def cible_conseiller(noms, c):
+    return reglages_des_profils(noms, c).get("advisorModel")
 
 
 def imposer(projet, noms, etat, c):
@@ -478,6 +482,22 @@ def conseiller(projet):
     return "aucun"
 
 
+def mcp_actifs(projet):
+    """Serveurs MCP chargés dans ce dossier : utilisateur et local (.claude.json de la config), projet (.mcp.json),
+    moins ceux coupés par disabledMcpjsonServers."""
+    base = os.environ.get("CLAUDE_CONFIG_DIR")
+    cj = lire_json(os.path.join(base, ".claude.json") if base else os.path.join(os.path.expanduser("~"), ".claude.json"), {}) or {}
+    noms = set((cj.get("mcpServers") or {}).keys())
+    for chemin, fiche in (cj.get("projects") or {}).items():
+        if isinstance(fiche, dict) and cle(chemin) == cle(projet):
+            noms |= set((fiche.get("mcpServers") or {}).keys())
+    coupes = set()
+    for _, r in couches(projet):
+        coupes |= set(r.get("disabledMcpjsonServers") or [])
+    noms |= set((lire_json(os.path.join(projet, ".mcp.json"), {}) or {}).get("mcpServers", {}).keys()) - coupes
+    return sorted(noms)
+
+
 def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
     """(ligne pour Adrien, contexte pour le modèle ou '') ; contexte seulement en cas d'écart ou à distance.
     avant : modèle et effort lus AVANT d'écrire les réglages (la session en cours a démarré avec eux)."""
@@ -485,16 +505,31 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
     v_modele, v_effort = cible(noms, c)
     config = os.path.basename(os.path.normpath(dossier_config()))
     distance = bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID"))
-    ligne = "Aiguilleur : modèle %s, effort %s (%s), conseiller %s, plugins : %s, config %s%s." % (
-        "%s (%s)" % (modele, src_m) if modele else src_m, effort, src_e, conseiller(projet),
-        ", ".join(plugins_actifs(projet)) or "aucun", config, ", Remote Control" if distance else "")
+    ligne = "Aiguilleur : modèle %s, effort %s (%s), conseiller %s, profil %s, plugins : %s, MCP : %s, config %s%s." % (
+        "%s (%s)" % (modele, src_m) if modele else src_m, effort, src_e, conseiller(projet), "+".join(noms) or "aucun",
+        ", ".join(plugins_actifs(projet)) or "aucun", ", ".join(mcp_actifs(projet)) or "aucun",
+        config, ", Remote Control" if distance else "")
     ecarts = []
     if v_modele and famille(modele) != famille(v_modele):
         ecarts.append("le profil demande le modèle %s : tape /model %s" % (v_modele, v_modele))
     if v_effort and effort != v_effort:
         ecarts.append("le profil demande l'effort %s : tape /effort %s" % (v_effort, v_effort))
-    if any(p.startswith(("model", "effortLevel")) for p in poses_maintenant):
+    v_conseil = cible_conseiller(noms, c)
+    if v_conseil and famille(conseiller(projet)) != famille(v_conseil):
+        ecarts.append("le profil demande le conseiller %s : tape /advisor %s" % (v_conseil, v_conseil))
+    if any(p.startswith(("model", "effortLevel", "advisorModel")) for p in poses_maintenant):
         ecarts.append("réglage posé à l'instant, il vaut dès la prochaine session")
+    c_actif = conseiller(projet)
+    if effort in ("xhigh", "max"):
+        mode = "code subtil (%s)" % effort
+    elif c_actif not in ("aucun", "coupé"):
+        mode = "grande tâche (conseiller %s)" % c_actif
+    else:
+        mode = "courant"
+    ligne += (" Outils : « active blender » ou « coupe X » à Claude (skill outils)."
+              " Mode %s. Bascule : code subtil (calculs, collisions, équilibrage) /effort xhigh ; "
+              "longue tâche à enjeu (DA, architecture) /advisor opus ; retour /effort %s et /advisor off."
+              % (mode, v_effort or "high"))
     if ecarts:
         ligne += " ÉCART : " + " ; ".join(ecarts) + "."
     contexte = ""
@@ -510,6 +545,9 @@ def journal_session(entree):
     t = {"entree": 0, "cache_ecrit": 0, "cache_lu": 0, "sortie": 0}
     debut = fin = None
     passation, contexte_fin = False, 0
+    conseil_ids, conseil = set(), {"jetons": 0, "modeles": {}}
+    contexte_debut = None
+    outils = []
     chemin = entree.get("transcript_path")
     if chemin and os.path.exists(chemin):
         with open(chemin, encoding="utf-8", errors="replace") as f:
@@ -524,20 +562,37 @@ def journal_session(entree):
                     fin = ts
                 m = d.get("message") if isinstance(d.get("message"), dict) else {}
                 for bloc in m.get("content") or []:
+                    if isinstance(bloc, dict) and bloc.get("type") == "server_tool_use" and bloc.get("name") == "advisor":
+                        if bloc.get("id") not in conseil_ids:
+                            conseil_ids.add(bloc.get("id"))
                     if isinstance(bloc, dict) and bloc.get("type") == "tool_use":
                         e = json.dumps(bloc.get("input") or {}, ensure_ascii=False).lower()
                         if "passation" in e and (bloc.get("name") in ("Skill", "Edit", "Write", "MultiEdit")):
                             passation = True
+                        cmd = (bloc.get("input") or {}).get("command") if isinstance(bloc.get("input"), dict) else None
+                        if isinstance(cmd, str) and "outils.py" in cmd:
+                            import re as _re
+                            mo = _re.search(r"outils\.py\"?\s+(activer|couper|profil)\s+([^\n&|;]+)", cmd)
+                            if mo:
+                                outils.append("%s %s" % (mo.group(1), mo.group(2).strip()))
                 if d.get("type") != "assistant" or not m.get("usage") or m.get("id") in vus:
                     continue
                 vus.add(m.get("id"))
                 u = m["usage"]
+                for it in u.get("iterations") or []:
+                    if isinstance(it, dict) and it.get("type") == "advisor_message":
+                        fam_c = famille(it.get("model"))
+                        conseil["jetons"] += sum(it.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
+                                                                               "cache_read_input_tokens", "output_tokens"))
+                        conseil["modeles"][fam_c] = conseil["modeles"].get(fam_c, 0) + 1
                 for k, src in (("entree", "input_tokens"), ("cache_ecrit", "cache_creation_input_tokens"),
                                ("cache_lu", "cache_read_input_tokens"), ("sortie", "output_tokens")):
                     t[k] += u.get(src, 0) or 0
                 fam = famille(m.get("model"))
                 modeles[fam] = modeles.get(fam, 0) + 1
                 contexte_fin = sum(u.get(k, 0) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+                if contexte_debut is None:
+                    contexte_debut = contexte_fin
     duree = None
     try:
         from datetime import datetime
@@ -547,7 +602,8 @@ def journal_session(entree):
         pass
     return {"session": entree.get("session_id"), "projet": entree.get("cwd"), "debut": debut, "fin": fin,
             "duree_min": duree, "fin_par": entree.get("reason"), "appels": len(vus), "modeles": modeles,
-            "jetons": t, "contexte_fin": contexte_fin, "passation": passation,
+            "jetons": t, "contexte_debut": contexte_debut or 0, "contexte_fin": contexte_fin, "passation": passation,
+            "outils": outils, "conseiller": {"appels": len(conseil_ids), "jetons": conseil["jetons"], "modeles": conseil["modeles"]},
             "config": os.path.basename(os.path.normpath(dossier_config())),
             "remote_control": bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID"))}
 
