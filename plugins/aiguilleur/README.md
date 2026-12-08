@@ -43,6 +43,7 @@ Tous les profils posent `effortLevel` high s'il n'est pas déjà réglé dans le
 | Dossier non approuvé (« Do you trust this folder ? » jamais accepté dans CE dossier de config) | `model` du projet ignoré. `.claude` et `.claude-gmod` ont chacun leur liste de dossiers approuvés |
 | Plus fort que le projet | `/model` ou le choix de modèle de l'app pour la session, `--model`, `ANTHROPIC_MODEL`, `CLAUDE_CODE_EFFORT_LEVEL`. Le bandeau les montre et signale l'écart, il ne peut pas les annuler |
 | 1re ouverture d'un dossier | le réglage est posé pendant le démarrage : il vaut dès la session suivante ; le bandeau le dit |
+| Bandeau dans l'app de bureau | l'app n'affiche pas le `systemMessage` d'un hook (vu le 08/12) : le bandeau est donc aussi donné au modèle, qui le dit à sa 1re réponse (~150 jetons). Dans le terminal il s'affiche seul |
 | Hooks (bandeau, journal) | tournent en local et en Remote Control ; pas dans les fils cloud de projet (constat du 08/12) |
 | `RTK_DISABLED=1` | retiré du profil gmod : sans effet, ni sur le hook `rtk hook claude` ni à l'exécution de `rtk git status` (essai du 08/12, rtk 1.1.0). Le hook RTK est dans `~/.claude` seulement, pas dans `.claude-gmod` : le couper pour `.claude` = retirer ce hook de `~/.claude/settings.json` (tous les projets) |
 | Connecteurs claude.ai (`disableClaudeAiConnectors`) | coupés pour les sessions terminal et `lancer.cmd` ; l'app de bureau (et la Remote Control lancée depuis l'app) les fournit elle-même, aucun réglage ne les atteint : les déconnecter sur claude.ai/customize/connectors |

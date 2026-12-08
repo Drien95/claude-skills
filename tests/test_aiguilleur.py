@@ -235,6 +235,16 @@ class Banc(unittest.TestCase):
         r = self.lance("plugins/aiguilleur/skills/outils/outils.py", "couper", "vroid", cwd=jeu)
         self.assertIn("mcp:vroid", r.stdout, r.stderr)
 
+    def test_appli_de_bureau_recoit_le_bandeau_par_le_modele(self):
+        # essai du 08/12 : le bandeau (systemMessage) s'affiche dans le terminal, pas dans l'app de bureau
+        self.hook("jeu")
+        self.env["CLAUDE_CODE_ENTRYPOINT"] = "claude-desktop"
+        r = self.hook("jeu", model="claude-sonnet-5-5")
+        self.assertIn("Dis cette ligne à Adrien", r["hookSpecificOutput"]["additionalContext"])
+        self.env["CLAUDE_CODE_ENTRYPOINT"] = "cli"
+        r = self.hook("jeu", model="claude-sonnet-5-5")
+        self.assertNotIn("hookSpecificOutput", r)
+
     def test_profil_leger_coupe_le_socle_et_les_connecteurs(self):
         # 08/12 : SaintSeiya_GMod garde builds-evo, econome, aiguilleur, lua-lsp ; socle et connecteurs claude.ai coupés
         os.makedirs(os.path.join(self.home, ".claude"))

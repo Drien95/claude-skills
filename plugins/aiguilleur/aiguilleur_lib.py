@@ -603,6 +603,8 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
     if ecarts:
         ligne += " ÉCART : " + " ; ".join(ecarts) + "."
     contexte = ""
+    appli = (os.environ.get("CLAUDE_CODE_ENTRYPOINT") or "").startswith("claude-desktop")
+    distance = distance or appli  # l'app de bureau n'affiche pas le systemMessage des hooks : le modèle le dit
     if ecarts or distance:
         contexte = (ligne + " Dis cette ligne à Adrien en une phrase au début de ta première réponse"
                     + (", et propose la commande." if ecarts else "."))
