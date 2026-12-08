@@ -57,6 +57,17 @@ class CoupeSorties(Base):
         self.assertIn("resume_sortie.py", s["updatedInput"]["command"])
         self.assertIn("econome/sorties", s["updatedInput"]["command"])
 
+    def test_mode_auto_ne_reecrit_pas(self):
+        # le classifieur du mode auto refuse une commande changée par un hook sans décision de permission
+        ev = {"tool_name": "Bash", "permission_mode": "auto", "tool_input": {"command": "ls"}}
+        rc, s, _ = lancer("coupe_sorties.py", ev, **self.env)
+        self.assertEqual((rc, s), (0, ""))
+        for mode in ("default", "acceptEdits", "plan"):
+            rc, s, _ = lancer("coupe_sorties.py", dict(ev, permission_mode=mode), **self.env)
+            self.assertIn("updatedInput", s, mode)
+        rc, s, _ = lancer("coupe_sorties.py", ev, **dict(self.env, COUPE_SORTIES_AUTO="1"))
+        self.assertIn("updatedInput", s)
+
     def test_exceptions(self):
         for entree, env in (({"command": "#brut ls"}, {}), ({"command": "ls | head -3"}, {}),
                             ({"command": "ls", "run_in_background": True}, {}), ({"command": "ls"}, {"COUPE_SORTIES": "0"})):

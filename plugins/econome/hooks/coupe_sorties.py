@@ -8,7 +8,13 @@ Fichiers : <CLAUDE_CONFIG_DIR ou ~/.claude>/econome/sorties/ (hors des dépôts 
 les 200 plus récents sont gardés.
 
 Pas d'emballage si : commande lancée en arrière-plan, commande qui commence par "#brut",
-qui contient déjà "| head" ou "| tail", ou COUPE_SORTIES=0.
+qui contient déjà "| head" ou "| tail", COUPE_SORTIES=0, ou mode auto (voir ci-dessous).
+
+Mode auto : le classifieur contrôle la commande écrite par Claude, pas celle que renvoie un hook ;
+une réécriture sans décision de permission est refusée (« a hook changed this call's input after
+auto mode reviewed it », doc Claude Code, hooks, updatedInput in auto mode). On ne réécrit donc pas
+quand permission_mode vaut "auto" (COUPE_SORTIES_AUTO=1 pour le forcer). Répondre "allow" à la place
+sauterait le contrôle du classifieur : exclu.
 """
 import os
 import shlex
@@ -49,6 +55,8 @@ def main():
     if ev.get("tool_name") != "Bash":
         return 0
     entree = dict(ev.get("tool_input") or {})
+    if ev.get("permission_mode") == "auto" and os.environ.get("COUPE_SORTIES_AUTO") != "1":
+        return 0
     if not a_emballer(entree):
         return 0
     fichier = "%s/%s-%d.log" % (dossier_sorties(), time.strftime("%Y%m%d-%H%M%S"), os.getpid())
