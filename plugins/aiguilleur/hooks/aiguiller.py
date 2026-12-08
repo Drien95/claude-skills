@@ -45,7 +45,7 @@ def profil(entree, sortie):
         poses += ["coupé:" + x for x in A.nettoyer(projet, noms, etat, c)]
         if poses:
             A.ecrire_etat(etat)
-        sortie["bandeau"] = A.bandeau(projet, entree, noms, c, poses, avant)
+        sortie["bandeau"] = A.bandeau(projet, entree, noms, c, poses, avant, sortie.setdefault("carte", {}))
         return ""
     if not A.est_eligible(projet, c):
         return ""
@@ -60,7 +60,7 @@ def profil(entree, sortie):
     faits, mcp_proposes = A.appliquer_profils(projet, noms, etat, c, avec_mcp=False)
     faits += ["coupé:" + x for x in A.nettoyer(projet, noms, etat, c)]
     A.ecrire_etat(etat)
-    sortie["bandeau"] = A.bandeau(projet, entree, noms, c, faits, avant)
+    sortie["bandeau"] = A.bandeau(projet, entree, noms, c, faits, avant, sortie.setdefault("carte", {}))
     if not faits and not mcp_proposes:
         return ""
     msg = "Aiguilleur : profil %s pour ce dossier." % "+".join(noms)
@@ -93,6 +93,11 @@ def main():
             m = ""
         if m:
             morceaux.append(m)
+    try:
+        import carte
+        carte.montrer(sortie.get("carte"))
+    except Exception:
+        pass  # la carte est un confort : jamais bloquer le démarrage
     ligne, contexte = sortie.get("bandeau") or ("", "")
     if ligne:
         morceaux.insert(0, ligne)
