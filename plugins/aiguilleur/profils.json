@@ -109,7 +109,8 @@
   },
   "dossiers": {
     "RECHERCHE_GMOD": [
-      "gmod"
+      "gmod",
+      "leger"
     ],
     "RECHERCHE_GMOD_bench": [
       "gmod"

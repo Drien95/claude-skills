@@ -7,6 +7,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.4.2] - 2026-12-08
+
+- Profil du dossier RECHERCHE_GMOD : `gmod` + `leger` (comme SaintSeiya_GMod). Le bandeau y montrait encore code-review, security-guidance et claude-md-management, qui font partie du socle et que seul `leger` coupe. `leger` coupe aussi les connecteurs claude.ai pour le terminal (l'app de bureau et la Remote Control lancée depuis l'app les gardent).
+
 ## [aiguilleur 0.4.1] - 2026-12-08
 
 - Effort : le profil pose `effortLevel` high dans `settings.local.json` même si `settings.json` du projet en fixe un autre (le local passe avant le projet). Cause trouvée sur le PC : `RECHERCHE_GMOD/.claude/settings.json` (suivi par git) fixe `effortLevel` medium, et l'aiguilleur ne posait rien « s'il existe déjà dans le projet » : les sessions Remote Control de ce dossier tournaient en medium. `model` et `advisorModel` restent respectés tels quels.
