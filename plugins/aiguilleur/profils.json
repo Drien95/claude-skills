@@ -103,7 +103,23 @@
         "claude-md-management@claude-plugins-official"
       ],
       "reglages": {
-        "disableClaudeAiConnectors": true
+        "disableClaudeAiConnectors": true,
+        "skillOverrides": {
+          "anthropic-skills:docx": "off",
+          "anthropic-skills:pdf": "off",
+          "anthropic-skills:pptx": "off",
+          "anthropic-skills:xlsx": "off",
+          "anthropic-skills:computer-use": "off",
+          "anthropic-skills:chrome-browser": "off",
+          "anthropic-skills:built-in-browser": "off",
+          "anthropic-skills:deep-research": "off",
+          "anthropic-skills:import-memory": "off",
+          "anthropic-skills:morning": "off",
+          "anthropic-skills:skill-creator": "off",
+          "anthropic-skills:google-workspace": "off",
+          "anthropic-skills:docs": "off",
+          "anthropic-skills:artifact-emulator": "off"
+        }
       }
     }
   },

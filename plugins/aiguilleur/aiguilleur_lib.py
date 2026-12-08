@@ -436,7 +436,7 @@ def claude(*args, verifier=False, cwd=None):
 
 # --- Modèle et effort imposés, bandeau de démarrage, journal des sessions ---
 
-IMPOSES = ("model", "effortLevel", "advisorModel")
+IMPOSES = ("model", "effortLevel", "advisorModel", "skillOverrides")
 
 
 def reglages_des_profils(noms, c):

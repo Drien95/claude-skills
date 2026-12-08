@@ -8,6 +8,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.4.4] - 2026-12-08
+
+- Profil `leger` (RECHERCHE_GMOD et SaintSeiya_GMod) : `skillOverrides` coupe les 14 skills claude.ai synchronisés (docx, pdf, pptx, xlsx, computer-use, navigateurs, google-workspace...) sauf `passation-saint-seiya`. Mesuré le 08/12/2026 sur le PC (`claude -p`, Claude Code 2.1.337) : 37 000 -> 33 860 jetons au départ (-3 150, -8,5 %). Clés préfixées `anthropic-skills:` (les clés courtes coupaient aussi le `deep-research` intégré). Posé à chaque démarrage s'il manque dans le projet (`skillOverrides` rejoint `IMPOSES`), réversible : supprimer la clé de `.claude/settings.local.json`. Ne touche pas aux skills de plugins (builds-evo : `skillOverrides` ne les couvre pas).
+
 ## [aiguilleur 0.4.3] - 2026-12-08
 
 - Sessions lancées par `claude remote-control` (serveur terminal, entrypoint `sdk-cli`, sans pont) : reconnues comme distantes. Le bandeau passait seulement par le systemMessage, que ces clients n'affichent pas : il arrive maintenant au modèle (« Dis cette ligne à Adrien »), et le journal marque `remote_control` vrai et note l'`entrypoint`. Remarque : `claude -p` a aussi l'entrypoint `sdk-cli` et reçoit donc cette ligne en plus. Cause trouvée le 08/12/2026 par le fil des yeux (session sans bandeau, départ 65k).
