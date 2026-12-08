@@ -25,3 +25,6 @@ Les JSON restent la source ; le script construit la base au besoin (`.cache/`, i
 
 ## À ne jamais lire en entier
 Index complet, synthèses de plusieurs dizaines de milliers de jetons, JSON de mesures brutes, images originales de plus de 1 500 px quand la miniature suffit. Les écrire dans l'entrée avec leur prix.
+
+## Garder les vues à jour
+Une vue dérivée (TSV, index, miniatures) qu'on oublie de régénérer ment. Règle : la source reste la seule chose qu'on édite ; un hook `pre-commit` versionné (`.githooks/`, `core.hooksPath` posé par un script d'installation que l'outil d'écriture appelle seul) régénère les vues, les ajoute au commit et refuse le commit si l'index ou une fiche est incohérent. Modèle : `tools/precommit.py` et `tools/installer_hooks.py` de `castlevania-apprentissage`. Là où il n'y a pas de hook, un test qui compare la vue à sa régénération (voir SaintSeiya_GMod `tests/docs`).
