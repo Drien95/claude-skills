@@ -20,7 +20,7 @@ Profils, dossiers connus, détection et catalogue : `profils.json`. Un réglage 
 
 | Profil | Plugins | Serveurs MCP | Réglages |
 |---|---|---|---|
-| gmod | builds-evo, lua-lsp, econome | | `model` sonnet, `AGENTS_MAX=3` |
+| gmod | builds-evo, lua-lsp, econome | | `model` sonnet, `AGENTS_MAX=3`, `RTK_DISABLED=1` |
 | assets | | atelier, blender, vroid | |
 | 3d (dossier avec .blend, .fbx, .glb, .gltf, .vrm) | builds-evo (modele-3d, vues_modele, planche) | blender | |
 | optimus | optimus, econome | | |

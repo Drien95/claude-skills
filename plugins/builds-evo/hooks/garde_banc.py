@@ -19,6 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import commun  # noqa: E402
 
 SEPARATEURS = re.compile(r"\|\||&&|[;|\n]")
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n.*?\n\s*\2\s*(?=\n|$)", re.S)
+EXE_EXPLICITE = re.compile(r"(^|[\\/\"'\s])(gmod|hl2)\.exe(?=$|[\"'\s])", re.I)
 LANCEURS = {"start", "start-process", "saps", "invoke-item", "ii", "explorer", "explorer.exe",
             "cmd", "cmd.exe", "powershell", "powershell.exe", "pwsh", "pwsh.exe", "&", "call", "nohup"}
 TUEURS = {"taskkill", "taskkill.exe", "stop-process", "spps", "kill", "pkill", "killall", "tskill"}
@@ -26,6 +28,33 @@ EXE_GMOD = re.compile(r"(^|[\\/\"'\s])(gmod|hl2)(\.exe)?(?=$|[\"'\s])", re.I)
 STEAM_4000 = re.compile(r"(-applaunch\s+4000\b|steam://(run|rungameid)/4000\b)", re.I)
 BANC = re.compile(r"\bbanc\.py\b", re.I)
 ATELIER_JEU = re.compile(r"\batelier(\.py)?\b[^\n]*?\bjeu\b", re.I)
+
+
+def segments(commande):
+    """Segments de la commande : corps des heredocs retirés (c'est du texte, pas des commandes),
+    coupure sur ; | && || et retour à la ligne seulement hors guillemets."""
+    texte = HEREDOC.sub("", commande or "")
+    morceaux, courant, quote, i = [], [], None, 0
+    while i < len(texte):
+        ch = texte[i]
+        if quote:
+            courant.append(ch)
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+            courant.append(ch)
+        else:
+            m = SEPARATEURS.match(texte, i)
+            if m:
+                morceaux.append("".join(courant))
+                courant = []
+                i = m.end()
+                continue
+            courant.append(ch)
+        i += 1
+    morceaux.append("".join(courant))
+    return morceaux
 
 
 def mots(segment):
@@ -42,7 +71,7 @@ def base(mot):
 def analyser(commande):
     """Renvoie (choix, raison) ou None. choix = 'deny' ou 'ask'."""
     demander = None
-    for segment in SEPARATEURS.split(commande or ""):
+    for segment in segments(commande):
         seg = segment.strip()
         if not seg:
             continue
@@ -65,8 +94,12 @@ def analyser(commande):
             if "--lancer" in options:
                 demander = ("ask", "Cette commande ouvre un nouveau GMod (mode éclair). Règle : jamais lancer GMod sans l'accord d'Adrien.")
             continue
+        # Avec un lanceur (start, cmd, &, powershell...) : seulement gmod.exe / hl2.exe nommé,
+        # ou gmod / hl2 juste après le lanceur ; un simple mot « gmod » en argument ne bloque pas.
+        suivant = base(m[1]) if len(m) > 1 else ""
+        lance_gmod = EXE_EXPLICITE.search(seg) or re.fullmatch(r"(gmod|hl2)(\.exe)?", suivant)
         lancement_direct = (EXE_GMOD.search(m[0]) is not None) or \
-            (premier in LANCEURS and (EXE_GMOD.search(seg) or STEAM_4000.search(seg))) or \
+            (premier in LANCEURS and (lance_gmod or STEAM_4000.search(seg))) or \
             (premier.startswith("steam") and STEAM_4000.search(seg)) or \
             (premier in LANCEURS and re.search(r"steam://(run|rungameid)/4000", seg, re.I))
         if lancement_direct:
