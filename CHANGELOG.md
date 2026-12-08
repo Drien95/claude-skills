@@ -6,6 +6,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.2.4] - 2026-12-08
+
+- Ligne d'état sous Windows : la ligne d'avant (builds-evo) ne s'affichait pas (CI Windows rouge après la PR 56). Échec écrit sur stderr pour le diagnostic ; correctif dans cette version.
+
 ## [aiguilleur 0.2.3] - 2026-12-08
 
 - Essai réel du 0.2.1 sur le PC (08/12/2026) : Sonnet high, bandeau Windows et conseiller Opus OK ; quatre défauts corrigés. (1) Contexte léger automatique : à chaque démarrage d'un dossier profilé, les plugins activés au niveau utilisateur hors socle et hors profil (figma, gitlab, superpowers...) sont coupés pour ce dossier (`enabledPlugins` false en local), et les serveurs MCP utilisateur hors profil (vroid, atelier...) aussi, par la liste `disabledMcpServers` du dossier dans `.claude.json` (celle de `/mcp`) : `disabledMcpjsonServers` ne vise que `.mcp.json` et ne coupait rien. Effet à la session suivante, signalé au bandeau ; « active X » le rallume et le garde. Commande `outils.py nettoyer`. Vérifié avec Claude Code 2.1.339 : `vroid` passe à « Disabled for this project » à la 2e session. (2) `outils.py couper vroid` sans catalogue : les serveurs déclarés dans `.claude.json` sont reconnus. (3) Ligne d'état : l'ancienne ligne (builds-evo) est lancée sans passer par cmd.exe, dont les guillemets la cassaient sous Windows (CI). (4) Journal : avec le conseiller, `contexte_debut` lit la 1re entrée de `usage.iterations` (128 736 affichés au lieu d'environ 64 000).

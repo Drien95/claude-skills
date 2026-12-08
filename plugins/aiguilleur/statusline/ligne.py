@@ -126,24 +126,30 @@ def ligne(entree):
 
 
 def precedente(brut):
-    """Sortie de la ligne d'état installée avant l'aiguilleur (builds-evo), gardée telle quelle."""
+    """Sortie de la ligne d'état installée avant l'aiguilleur (builds-evo), gardée telle quelle.
+    Un échec est écrit sur stderr (Claude Code ne l'affiche pas) pour pouvoir le diagnostiquer."""
     import aiguilleur_lib as A
     base = os.path.normcase(os.path.normpath(A.dossier_config()))
     lignes = A.lire_json(os.path.join(A.dossier_etat(), "lignes.json"), {}) or {}
     cmd = (lignes.get(base) or {}).get("command")
     if not cmd:
+        if lignes:
+            sys.stderr.write("ligne d'avant : aucune pour %s (connues : %s)\n" % (base, ", ".join(lignes)))
         return ""
     try:
         import shlex
         # sans cmd.exe : ses règles de guillemets cassent « "python.exe" "script.py" » sous Windows
         args = [a.strip('"') for a in shlex.split(cmd, posix=(os.name != "nt"))]
         r = subprocess.run(args, input=brut, capture_output=True, timeout=10)
-        try:
-            return r.stdout.decode("utf-8").strip()
-        except UnicodeDecodeError:  # ligne d'avant écrite dans l'encodage de la console Windows
-            return r.stdout.decode("cp1252", errors="replace").strip()
-    except Exception:
+    except Exception as e:
+        sys.stderr.write("ligne d'avant : %r\n" % e)
         return ""
+    if r.returncode != 0 or not r.stdout.strip():
+        sys.stderr.write("ligne d'avant : code %s, %s\n" % (r.returncode, r.stderr.decode("utf-8", "replace")[-500:]))
+    try:
+        return r.stdout.decode("utf-8").strip()
+    except UnicodeDecodeError:  # ligne d'avant écrite dans l'encodage de la console Windows
+        return r.stdout.decode("cp1252", errors="replace").strip()
 
 
 def main():
