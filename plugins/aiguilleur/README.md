@@ -72,6 +72,9 @@ Règles : décider en début de tâche ; changer de modèle en cours de session 
 - L'ouvrir au milieu d'une longue conversation : le cache est reconstruit une fois.
 - Fermer en fin de session : inutile, la suivante repart du profil.
 
+## Tableau de bord des sessions (Windows)
+`/aiguilleur:tableau`, ou « tableau de bord › » sur la carte de démarrage. Une ligne par session ouverte, relue toutes les 4 s dans `sessions/`, `projects/` et `subagents/` de chaque dossier `.claude*` (0 jeton). Pas de coût en euros (abonnement) : des jetons. Les fils cloud n'écrivent rien sur le PC et n'y figurent pas.
+
 ## Commandes
 - Mise en place : `git pull` dans `C:\Project\claude-skills`, puis double-clic sur `outils\config\alleger.cmd` (tests, simulation, allègement ; photo de la config avant).
 - Retour arrière : `outils\config\restaurer.cmd`.

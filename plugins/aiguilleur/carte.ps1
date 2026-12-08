@@ -25,6 +25,7 @@ $carte = @"
    <WrapPanel>$puces</WrapPanel>
    $etat
   </StackPanel>
+  <TextBlock Name='tableau' Text='tableau de bord  ›' Foreground='#E8C46A' FontSize='12' Padding='8,4' Cursor='Hand' Background='Transparent' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,6,34,0'/>
   <TextBlock Name='fermer' Text='✕' Foreground='#9AA0C8' FontSize='14' Padding='8,4' Cursor='Hand' Background='Transparent' HorizontalAlignment='Right' VerticalAlignment='Top' Margin='0,6,6,0'/>
  </Grid>
 </Border>
@@ -67,4 +68,10 @@ $w.Add_MouseLeftButtonDown({
 $w.Add_MouseEnter({ $min.Stop() })
 $w.Add_MouseLeave({ $min.Start() })
 $w.FindName('fermer').Add_MouseLeftButtonDown({ param($o, $e) $e.Handled = $true; $w.Close() })
+$w.FindName('tableau').Add_MouseLeftButtonDown({ param($o, $e)
+  $e.Handled = $true
+  $p = [Diagnostics.ProcessStartInfo]::new('powershell.exe', "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\tableau.ps1`"")
+  $p.UseShellExecute = $false; $p.CreateNoWindow = $true
+  [void][Diagnostics.Process]::Start($p); $w.Close()
+})
 [void]$w.ShowDialog()
