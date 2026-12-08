@@ -444,6 +444,11 @@ class PassationAuto(unittest.TestCase):
         self.ecrire("docs/passation.md", "# Passation 08/12\n"); self.commit("passation")
         self.assertIsNone(self.lancer(session="s3"))
 
+    def test_passation_trop_grosse_a_condenser(self):
+        self.ecrire("docs/passation.md", "# Passation\n" + "ligne\n" * 600); self.commit("passation grosse")
+        self.ecrire("code.lua", "print(1)"); self.commit("étape 1")
+        self.assertIn("condense-la", self.lancer()["reason"])
+
     def test_passation_modifiee_non_committee(self):
         self.ecrire("code.lua", "print(1)"); self.commit("étape 1")
         self.ecrire("docs/passation.md", "# Passation 08/12\n")
