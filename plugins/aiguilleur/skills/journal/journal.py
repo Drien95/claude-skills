@@ -27,18 +27,18 @@ def k(n):
 
 
 def tableau(sessions):
-    tete = "| Début | Projet | Durée | Modèles | Écrit | Lu | Sortie | Conseiller | Départ | Contexte fin | Passation | Fin | Config |"
-    out = [tete, "|" + "---|" * 13]
+    tete = "| Début | Projet | Durée | Modèles | Écrit | Lu | Sortie | Conseiller | Départ | Contexte fin | Passation | Outils | Fin | Config |"
+    out = [tete, "|" + "---|" * 14]
     for s in sessions:
         j = s.get("jetons") or {}
         cs = s.get("conseiller") or {}
-        out.append("| %s | %s | %s min | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s%s |" % (
+        out.append("| %s | %s | %s min | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s%s |" % (
             (s.get("debut") or "?")[:16].replace("T", " "), os.path.basename(s.get("projet") or "?"),
             s.get("duree_min", "?"), ", ".join("%s %d" % kv for kv in (s.get("modeles") or {}).items()) or "?",
             k(j.get("cache_ecrit")), k(j.get("cache_lu")), k(j.get("sortie")),
             "%d appels, %s" % (cs.get("appels", 0), k(cs.get("jetons"))) if cs.get("appels") or cs.get("jetons") else "aucun",
             k(s.get("contexte_debut")), k(s.get("contexte_fin")),
-            "oui" if s.get("passation") else "NON", s.get("fin_par") or "?", s.get("config") or "?",
+            "oui" if s.get("passation") else "NON", "; ".join(s.get("outils") or []) or "-", s.get("fin_par") or "?", s.get("config") or "?",
             ", RC" if s.get("remote_control") else ""))
     return "\n".join(out)
 

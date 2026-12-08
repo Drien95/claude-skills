@@ -169,6 +169,7 @@ class Banc(unittest.TestCase):
         self.assertNotIn("ÉCART", r["systemMessage"]); self.assertNotIn("hookSpecificOutput", r)
         # banc du 06/12 : par défaut Sonnet high sans conseiller ; le bandeau dit le mode et comment basculer
         self.assertIn("conseiller aucun", r["systemMessage"]); self.assertIn("Mode courant", r["systemMessage"])
+        self.assertIn("profil gmod+assets", r["systemMessage"]); self.assertIn("MCP : blender, vroid", r["systemMessage"])
         self.assertIn("/advisor opus", r["systemMessage"]); self.assertIn("/effort xhigh", r["systemMessage"])
         self.assertNotIn("advisorModel", self.reglages("jeu"))
         # conseiller mis pour une longue tâche : mode affiché, pas un écart
@@ -264,6 +265,8 @@ class Banc(unittest.TestCase):
             {"type": "message", "input_tokens": 3, "output_tokens": 50},
             {"type": "advisor_message", "model": "claude-opus-5-5", "input_tokens": 32000, "output_tokens": 900}]
         lignes.append(json.dumps(conseil))
+        lignes.append(msg(32, "d", "claude-sonnet-5-5", 0, 33000, 10, [("Bash", {"command": 'python "C:/x/outils.py" activer blender'})]))
+        lignes.append(msg(40, "e", "claude-sonnet-5-5", 0, 33000, 10, [("Bash", {"command": 'python "C:/x/outils.py" couper blender && echo ok'})]))
         open(tr, "w").write("\n".join(lignes) + "\n")
         self.env["CLAUDE_PROJECT_DIR"] = jeu
         r = self.lance("plugins/aiguilleur/hooks/journal.py", cwd=jeu,
@@ -271,18 +274,19 @@ class Banc(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         j = [json.loads(l) for l in open(os.path.join(self.home, ".aiguilleur", "journal.jsonl"), encoding="utf-8")]
         self.assertEqual(len(j), 1); j = j[0]
-        self.assertEqual(j["appels"], 3); self.assertEqual(j["modeles"], {"sonnet": 2, "opus": 1})
-        self.assertEqual(j["jetons"], {"entree": 9, "cache_ecrit": 32000, "cache_lu": 62000, "sortie": 800})
+        self.assertEqual(j["appels"], 5); self.assertEqual(j["modeles"], {"sonnet": 4, "opus": 1})
+        self.assertEqual(j["jetons"], {"entree": 15, "cache_ecrit": 32000, "cache_lu": 128000, "sortie": 820})
+        self.assertEqual(j["outils"], ["activer blender", "couper blender"])
         self.assertEqual(j["conseiller"], {"appels": 1, "jetons": 32900, "modeles": {"opus": 1}})
         self.assertEqual(j["contexte_debut"], 30003)
-        self.assertEqual(j["duree_min"], 31.0); self.assertTrue(j["passation"]); self.assertEqual(j["fin_par"], "prompt_input_exit")
-        self.assertEqual(j["contexte_fin"], 32003)
+        self.assertEqual(j["duree_min"], 40.0); self.assertTrue(j["passation"]); self.assertEqual(j["fin_par"], "prompt_input_exit")
+        self.assertEqual(j["contexte_fin"], 33003)
         self.assertTrue(os.path.exists(os.path.join(jeu, ".claude", "aiguilleur", "sessions.jsonl")))
         self.assertIn(".claude/aiguilleur/", open(os.path.join(jeu, ".git", "info", "exclude")).read())
         # session sans passation ni transcript : ligne quand même, passation à NON dans le tableau
         self.lance("plugins/aiguilleur/hooks/journal.py", cwd=jeu, entree=json.dumps({"session_id": "s2", "cwd": jeu, "reason": "other"}))
         r = self.lance("plugins/aiguilleur/skills/journal/journal.py", "--projet", "jeu")
-        self.assertIn("| oui |", r.stdout); self.assertIn("| NON |", r.stdout); self.assertIn("sonnet 2, opus 1", r.stdout); self.assertIn("1 appels, 33k", r.stdout)
+        self.assertIn("| oui |", r.stdout); self.assertIn("| NON |", r.stdout); self.assertIn("sonnet 4, opus 1", r.stdout); self.assertIn("activer blender; couper blender", r.stdout); self.assertIn("1 appels, 33k", r.stdout)
         # entrée illisible : ne bloque jamais
         self.assertEqual(self.lance("plugins/aiguilleur/hooks/journal.py", entree="x").returncode, 0)
 
