@@ -498,7 +498,7 @@ def modele_effort(projet, entree):
                 modele, source = str(r["model"]), "réglage " + nom
                 break
     if not modele:
-        modele, source = "", "par défaut du compte (Opus sur Max)"
+        modele, source = "", "par défaut du compte (Opus sur Max) si tu n'as pas choisi --model ou /model"
     effort, s_effort = os.environ.get("CLAUDE_CODE_EFFORT_LEVEL"), "CLAUDE_CODE_EFFORT_LEVEL"
     if not effort:
         fam = famille(modele) or "opus"
@@ -568,7 +568,9 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
         config, ", Remote Control" if distance else "")
     ecarts = []
     if v_modele and famille(modele) != famille(v_modele):
-        ecarts.append("le profil demande le modèle %s : tape /model %s" % (v_modele, v_modele))
+        ecarts.append("le profil demande le modèle %s : %s" % (v_modele, (
+            "le démarrage ne dit pas le modèle de la session ; si /model n'affiche pas %s, tape /model %s" % (v_modele, v_modele)
+            if not modele else "tape /model %s" % v_modele)))
     if v_effort and effort != v_effort:
         ecarts.append("le profil demande l'effort %s : tape /effort %s" % (v_effort, v_effort))
     v_conseil = cible_conseiller(noms, c)
