@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- Dépôt : `outils/serveurs_rc.py` et `outils/serveurs-rc.cmd` (08/12/2026, demande d'Adrien) : serveur `claude remote-control` en terminal pour RECHERCHE_GMOD et SaintSeiya_GMod, démarré à l'ouverture de session Windows (un .cmd par dossier dans Démarrage, fenêtre réduite), relancé s'il s'arrête, un seul par dossier. Raison : session lancée par l'app de bureau = ~90 000 jetons au départ, par le serveur terminal = ~58 000 (mesures du 08/12/2026). Tests `tests/test_serveurs_rc.py`.
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
