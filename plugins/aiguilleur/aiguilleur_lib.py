@@ -561,13 +561,20 @@ def mcp_actifs(projet):
     return sorted(noms)
 
 
+def session_distante():
+    """Session pilotée à distance : pont Remote Control, app de bureau, ou serveur `claude remote-control` du terminal
+    (entrypoint sdk-cli, constaté le 08/12/2026 : sans pont ni claude-desktop, d'où un bandeau jamais montré)."""
+    ep = os.environ.get("CLAUDE_CODE_ENTRYPOINT") or ""
+    return bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID")) or ep.startswith("claude-desktop") or ep == "sdk-cli"
+
+
 def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None, carte=None):
     """(ligne pour Adrien, contexte pour le modèle ou '') ; contexte seulement en cas d'écart ou à distance.
     avant : modèle et effort lus AVANT d'écrire les réglages (la session en cours a démarré avec eux)."""
     modele, src_m, effort, src_e = avant or modele_effort(projet, entree)
     v_modele, v_effort = cible(noms, c)
     config = os.path.basename(os.path.normpath(dossier_config()))
-    distance = bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID"))
+    distance = session_distante()
     ligne = "Aiguilleur : modèle %s, effort %s (%s), conseiller %s, profil %s, plugins : %s, MCP : %s, config %s%s." % (
         "%s (%s)" % (modele, src_m) if modele else src_m, effort, src_e, conseiller(projet), "+".join(noms) or "aucun",
         ", ".join(plugins_actifs(projet)) or "aucun", ", ".join(mcp_actifs(projet)) or "aucun",
@@ -617,8 +624,7 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None, carte=None
     if ecarts:
         ligne += " ÉCART : " + " ; ".join(ecarts) + "."
     contexte = ""
-    appli = (os.environ.get("CLAUDE_CODE_ENTRYPOINT") or "").startswith("claude-desktop")
-    distance = distance or appli  # l'app de bureau n'affiche pas le systemMessage des hooks : le modèle le dit
+    # l'app de bureau et le serveur terminal n'affichent pas le systemMessage des hooks : le modèle le dit
     if ecarts or distance:
         contexte = (ligne + " Dis cette ligne à Adrien en une phrase au début de ta première réponse"
                     + (", et propose la commande." if ecarts else "."))
@@ -696,7 +702,7 @@ def journal_session(entree):
             "passation_retard": _retard_nb(entree.get("cwd")),
             "outils": outils, "conseiller": {"appels": len(conseil_ids), "jetons": conseil["jetons"], "modeles": conseil["modeles"]},
             "config": os.path.basename(os.path.normpath(dossier_config())),
-            "remote_control": bool(os.environ.get("CLAUDE_CODE_BRIDGE_SESSION_ID"))}
+            "remote_control": session_distante(), "entrypoint": os.environ.get("CLAUDE_CODE_ENTRYPOINT") or "?"}
 
 
 def _retard_nb(projet):
