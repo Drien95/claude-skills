@@ -6,6 +6,13 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.2.5] - 2026-12-08
+
+- Passation automatique (Adrien, 08/12/2026 : « faire automatiquement la passation ») : hook Stop `hooks/passation.py`. Après un commit qui ne met pas à jour `docs/passation.md` (ou `PASSATION.md`), la fin de la réponse est refusée une fois avec la consigne de mettre la passation à jour (date, fait, reste, prochaine étape, 2 Ko) et de la committer ; une seule demande par session et par HEAD, jamais quand `stop_hook_active`. Le bandeau de démarrage signale une passation en retard, le journal note `passation_retard` (commits non couverts à la fin). `AIGUILLEUR_PASSATION=0` coupe, `=chemin` choisit le fichier. Tests `PassationAuto`.
+- Profil `leger` et clé `sans` (inventaire du 08/12 sur le PC : 12 plugins dont 5 intégrés, 14 MCP dont 7 connecteurs claude.ai) : SaintSeiya_GMod coupe security-guidance (9 hooks), code-review et claude-md-management du socle, et pose `disableClaudeAiConnectors` (Gmail, Drive, Docs, Sheets, Slides, Calendar, Claude Docs). Sans effet sur les connecteurs dans l'app de bureau (doc Claude Code).
+- Ligne d'état : la ligne de builds-evo répétait modèle, contexte et coût ; ces morceaux sont retirés, le reste (scène, pièces posées) est gardé.
+- README : `RTK_DISABLED=1` ne coupe pas la réécriture du hook RTK (essai réel rtk 1.1.0) ; « RC » absent en Remote Control lancée depuis l'app.
+
 ## [aiguilleur 0.2.4] - 2026-12-08
 
 - CI Windows rouge après la PR 56 : le test écrivait sa fausse ligne d'avant en cp1252 (Python la refusait), le code n'était pas en cause. Test corrigé ; un échec de la ligne d'avant est maintenant écrit sur stderr pour le diagnostic.

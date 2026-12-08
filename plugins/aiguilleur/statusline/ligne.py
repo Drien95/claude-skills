@@ -125,6 +125,19 @@ def ligne(entree):
     return " · ".join(m)
 
 
+def sans_doublons(avant, entree):
+    """Retire de la ligne d'avant ce que la nôtre affiche déjà (modèle, contexte, coût) ; '' s'il ne reste rien."""
+    modele = (entree.get("model") or {})
+    noms = {x for x in (modele.get("display_name"), modele.get("id")) if x}
+    gardes = []
+    for l in avant.splitlines():
+        morceaux = [m for m in l.split(" · ") if m.strip() and m.strip() not in noms
+                    and not m.strip().startswith("contexte ") and "éq. API" not in m]
+        if morceaux:
+            gardes.append(" · ".join(morceaux))
+    return "\n".join(gardes)
+
+
 def precedente(brut):
     """Sortie de la ligne d'état installée avant l'aiguilleur (builds-evo), gardée telle quelle.
     Un échec est écrit sur stderr (Claude Code ne l'affiche pas) pour pouvoir le diagnostiquer."""
@@ -163,6 +176,8 @@ def main():
     except Exception as e:  # une ligne d'état ne doit jamais planter
         texte = "aiguilleur : %s" % e
     avant = precedente(brut)
+    if avant:
+        avant = sans_doublons(avant, entree)
     sys.stdout.buffer.write(((avant + "\n") if avant else "").encode("utf-8") + texte.encode("utf-8"))
 
 

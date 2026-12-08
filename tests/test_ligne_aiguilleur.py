@@ -77,3 +77,14 @@ class Ligne(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SansDoublons(unittest.TestCase):
+    """Essai du 08/12 sur le PC : la ligne de builds-evo répétait modèle, contexte et coût."""
+    def test_doublons_retires(self):
+        sys.path.insert(0, os.path.dirname(LIGNE)); sys.path.insert(0, os.path.dirname(os.path.dirname(LIGNE)))
+        import ligne as L
+        e = {"model": {"display_name": "Sonnet 5.5"}}
+        self.assertEqual(L.sans_doublons("Sonnet 5.5 · contexte 30 % · ~0,42 $ éq. API", e), "")
+        self.assertEqual(L.sans_doublons("Lac noir · 218/400 posés · Sonnet 5.5 · contexte 30 %", e),
+                         "Lac noir · 218/400 posés")

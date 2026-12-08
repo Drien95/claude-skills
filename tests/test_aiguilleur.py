@@ -235,6 +235,23 @@ class Banc(unittest.TestCase):
         r = self.lance("plugins/aiguilleur/skills/outils/outils.py", "couper", "vroid", cwd=jeu)
         self.assertIn("mcp:vroid", r.stdout, r.stderr)
 
+    def test_profil_leger_coupe_le_socle_et_les_connecteurs(self):
+        # 08/12 : SaintSeiya_GMod garde builds-evo, econome, aiguilleur, lua-lsp ; socle et connecteurs claude.ai coupés
+        os.makedirs(os.path.join(self.home, ".claude"))
+        json.dump({"enabledPlugins": {"code-review@claude-plugins-official": True, "builds-evo@drien95": True,
+                                      "security-guidance@claude-plugins-official": True}},
+                  open(os.path.join(self.home, ".claude", "settings.json"), "w"))
+        conf_p = os.path.join(self.depot, "plugins/aiguilleur/profils.json")
+        conf = json.load(open(conf_p, encoding="utf-8")); conf["dossiers"]["jeu"] = ["gmod", "blender", "leger"]
+        json.dump(conf, open(conf_p, "w", encoding="utf-8"))
+        r = self.hook("jeu")
+        loc = self.reglages("jeu")
+        self.assertFalse(loc["enabledPlugins"]["code-review@claude-plugins-official"])
+        self.assertFalse(loc["enabledPlugins"]["security-guidance@claude-plugins-official"])
+        self.assertNotEqual(loc["enabledPlugins"].get("builds-evo@drien95"), False)
+        self.assertIs(loc["disableClaudeAiConnectors"], True)
+        self.assertIn("code-review", r["systemMessage"])
+
     def test_choix_du_projet_respecte_mais_ecart_affiche(self):
         json.dump({"model": "opus", "effortLevel": "xhigh"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
         r = self.hook("jeu")
@@ -375,3 +392,74 @@ class ContexteDepart(unittest.TestCase):
             j = A.journal_session({"transcript_path": tr})
         self.assertEqual(j["contexte_debut"], 64003)
         self.assertEqual(j["conseiller"]["jetons"], 66564)
+
+
+class PassationAuto(unittest.TestCase):
+    """Hook Stop : la passation est demandée une fois après un commit qui ne la met pas à jour."""
+    HOOK = os.path.join(RACINE, "plugins", "aiguilleur", "hooks", "passation.py")
+
+    def setUp(self):
+        self.t = tempfile.mkdtemp()
+        self.p = os.path.join(self.t, "projet")
+        os.makedirs(os.path.join(self.p, "docs"))
+        self.env = dict(os.environ, AIGUILLEUR_ETAT=os.path.join(self.t, "etat"), CLAUDE_PROJECT_DIR=self.p,
+                        GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+        self.env.pop("AIGUILLEUR_OFF", None); self.env.pop("AIGUILLEUR_PASSATION", None)
+        self.git("init", "-q")
+        self.ecrire("docs/passation.md", "# Passation 07/12\n")
+        self.commit("passation")
+
+    def tearDown(self):
+        shutil.rmtree(self.t, ignore_errors=True)
+
+    def git(self, *a):
+        subprocess.run(["git", "-C", self.p] + list(a), check=True, env=self.env, capture_output=True)
+
+    def ecrire(self, rel, texte):
+        with open(os.path.join(self.p, rel), "w", encoding="utf-8") as f:
+            f.write(texte)
+
+    def commit(self, msg):
+        self.git("add", "-A"); self.git("commit", "-q", "-m", msg)
+
+    def lancer(self, session="s1", actif=False, **env):
+        r = subprocess.run([sys.executable, self.HOOK], input=json.dumps({"session_id": session, "cwd": self.p,
+                           "stop_hook_active": actif}), capture_output=True, text=True, env=dict(self.env, **env))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout) if r.stdout.strip() else None
+
+    def test_a_jour_rien(self):
+        self.assertIsNone(self.lancer())
+
+    def test_commit_sans_passation_demande_une_fois(self):
+        self.ecrire("code.lua", "print(1)"); self.commit("étape 1")
+        d = self.lancer()
+        self.assertEqual(d["decision"], "block")
+        self.assertIn("docs/passation.md", d["reason"]); self.assertIn("étape 1", d["reason"])
+        self.assertIsNone(self.lancer())                      # même session, même HEAD : pas de boucle
+        self.assertIsNone(self.lancer(session="s2", actif=True))  # relance du hook Stop : jamais
+        self.ecrire("code.lua", "print(2)"); self.commit("étape 2")
+        self.assertEqual(self.lancer()["decision"], "block")  # nouvelle étape : nouvelle demande
+        self.ecrire("docs/passation.md", "# Passation 08/12\n"); self.commit("passation")
+        self.assertIsNone(self.lancer(session="s3"))
+
+    def test_passation_modifiee_non_committee(self):
+        self.ecrire("code.lua", "print(1)"); self.commit("étape 1")
+        self.ecrire("docs/passation.md", "# Passation 08/12\n")
+        self.assertIn("pas committée", self.lancer()["reason"])
+
+    def test_coupee_ou_absente(self):
+        self.ecrire("code.lua", "print(1)"); self.commit("étape 1")
+        self.assertIsNone(self.lancer(AIGUILLEUR_PASSATION="0"))
+        self.assertIsNone(self.lancer(AIGUILLEUR_OFF="1"))
+        os.remove(os.path.join(self.p, "docs", "passation.md")); self.commit("retrait")
+        self.assertIsNone(self.lancer(session="s9"))
+
+    def test_bandeau_et_journal_signalent_le_retard(self):
+        sys.path.insert(0, os.path.join(RACINE, "plugins", "aiguilleur"))
+        import aiguilleur_lib as A
+        self.ecrire("code.lua", "print(1)"); self.commit("étape 1")
+        rel, commits, sale = A.retard_passation(self.p)
+        self.assertEqual((rel, len(commits), sale), ("docs/passation.md", 1, False))
+        self.assertEqual(A._retard_nb(self.p), 1)
+        self.assertIsNone(A._retard_nb(self.t))  # pas un dépôt
