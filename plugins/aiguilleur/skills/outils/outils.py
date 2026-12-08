@@ -4,6 +4,7 @@
   python outils.py activer <nom> [<nom>...]
   python outils.py couper  <nom> [<nom>...]
   python outils.py profil  <profil> [<profil>...]
+  python outils.py nettoyer      (coupe ici ce qui est hors profil : plugins et serveurs MCP utilisateur)
 
 <nom> : nom court de plugin (builds-evo), identifiant complet (builds-evo@drien95)
 ou serveur MCP (mcp:blender ou blender).
@@ -36,7 +37,7 @@ def resoudre(nom, c, cat):
     trouves = [k for k in connus if k.split("@")[0] == nom]
     if len(trouves) == 1:
         return "plugin", trouves[0]
-    if nom in cat:
+    if nom in cat or nom in A.mcp_hors_projet(projet()):
         return "mcp", nom
     raise SystemExit("Inconnu : %s. Lance `liste` pour voir le catalogue." % nom)
 
@@ -60,13 +61,21 @@ def liste(c, cat, etat):
 
 
 def main(argv):
-    if not argv or argv[0] not in ("liste", "activer", "couper", "profil"):
+    if not argv or argv[0] not in ("liste", "activer", "couper", "profil", "nettoyer"):
         print(__doc__)
         return 2
     c, cat, etat = A.conf(), A.catalogue_mcp(), A.lire_etat()
     action, noms = argv[0], argv[1:]
     if action == "liste":
         liste(c, cat, etat)
+        return 0
+    if action == "nettoyer":
+        noms_p = etat.get(A.cle(projet()), {}).get("profils") or A.choisir_profils(projet(), c)
+        faits = A.nettoyer(projet(), noms_p, etat, c)
+        A.ecrire_etat(etat)
+        print("Coupé pour ce projet : %s" % (", ".join(faits) or "rien, tout est déjà dans le profil"))
+        if faits:
+            print("Pris en compte à la prochaine ouverture (plugins : /reload-plugins tout de suite).")
         return 0
     if not noms:
         print("Il manque le nom de l'outil.")

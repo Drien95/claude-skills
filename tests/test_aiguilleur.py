@@ -205,6 +205,36 @@ class Banc(unittest.TestCase):
         self.assertEqual(list(etat.values())[0]["profils"], ["gmod", "web"])
         self.assertTrue(self.reglages("jeu")["enabledPlugins"]["frontend-design@claude-plugins-official"])
 
+    def test_hors_profil_coupe_puis_active(self):
+        # essai du 08/12 sur le PC : plugins utilisateur (figma, superpowers...) et serveurs MCP utilisateur (vroid,
+        # atelier) chargés partout ; disabledMcpjsonServers ne coupe pas un serveur utilisateur
+        os.makedirs(os.path.join(self.home, ".claude"))
+        json.dump({"enabledPlugins": {"figma@claude-plugins-official": True, "builds-evo@drien95": True,
+                                      "code-review@claude-plugins-official": True}},
+                  open(os.path.join(self.home, ".claude", "settings.json"), "w"))
+        conf_p = os.path.join(self.depot, "plugins/aiguilleur/profils.json")
+        conf = json.load(open(conf_p, encoding="utf-8")); conf["dossiers"]["jeu"] = ["gmod", "blender"]
+        json.dump(conf, open(conf_p, "w", encoding="utf-8"))
+        jeu = os.path.join(self.racine, "jeu")
+        r = self.hook("jeu")
+        self.assertIn("coupé pour ce dossier dès la prochaine session : figma, mcp:vroid", r["systemMessage"])
+        self.assertNotIn("coupé:", r["systemMessage"])
+        self.assertFalse(self.reglages("jeu")["enabledPlugins"]["figma@claude-plugins-official"])
+        self.assertNotIn("code-review@claude-plugins-official", self.reglages("jeu")["enabledPlugins"])  # socle
+        cj = json.load(open(self.cj))
+        fiche = [f for k, f in cj["projects"].items() if os.path.normcase(os.path.normpath(k)) == os.path.normcase(jeu)][0]
+        self.assertEqual(fiche["disabledMcpServers"], ["vroid"])  # blender est dans le profil
+        self.assertEqual(cj["autre"], 1)
+        # « active vroid » : rallumé et gardé, le démarrage suivant ne le recoupe pas
+        r = self.lance("plugins/aiguilleur/skills/outils/outils.py", "activer", "vroid", cwd=jeu)
+        self.assertIn("mcp:vroid", r.stdout, r.stderr)
+        self.hook("jeu", model="claude-sonnet-5-5")
+        fiche = [f for k, f in json.load(open(self.cj))["projects"].items() if os.path.normcase(os.path.normpath(k)) == os.path.normcase(jeu)][0]
+        self.assertNotIn("vroid", fiche["disabledMcpServers"])
+        # couper par son nom, sans catalogue
+        r = self.lance("plugins/aiguilleur/skills/outils/outils.py", "couper", "vroid", cwd=jeu)
+        self.assertIn("mcp:vroid", r.stdout, r.stderr)
+
     def test_choix_du_projet_respecte_mais_ecart_affiche(self):
         json.dump({"model": "opus", "effortLevel": "xhigh"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
         r = self.hook("jeu")
@@ -323,3 +353,25 @@ class Banc(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ContexteDepart(unittest.TestCase):
+    def test_premier_message_avec_conseiller(self):
+        # essai du 08/12 : le 1er message additionnait ses passages Sonnet (128 736 au lieu d'environ 64 000)
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("al", os.path.join(RACINE, "plugins/aiguilleur/aiguilleur_lib.py"))
+        A = importlib.util.module_from_spec(spec); spec.loader.exec_module(A)
+        with tempfile.TemporaryDirectory() as d:
+            tr = os.path.join(d, "t.jsonl")
+            with open(tr, "w") as f:
+                f.write(json.dumps({"type": "assistant", "timestamp": "2026-12-08T01:18:00Z", "message": {
+                    "id": "a", "model": "claude-sonnet-5-5",
+                    "usage": {"input_tokens": 6, "cache_creation_input_tokens": 64000, "cache_read_input_tokens": 64730,
+                              "output_tokens": 200, "iterations": [
+                                  {"type": "message", "input_tokens": 3, "cache_creation_input_tokens": 64000,
+                                   "cache_read_input_tokens": 0, "output_tokens": 50},
+                                  {"type": "advisor_message", "model": "claude-opus-5-5", "input_tokens": 65624, "output_tokens": 940},
+                                  {"type": "message", "input_tokens": 3, "cache_read_input_tokens": 64730, "output_tokens": 150}]}}}) + "\n")
+            j = A.journal_session({"transcript_path": tr})
+        self.assertEqual(j["contexte_debut"], 64003)
+        self.assertEqual(j["conseiller"]["jetons"], 66564)

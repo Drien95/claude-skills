@@ -42,6 +42,7 @@ def profil(entree, sortie):
             return ""
         avant = A.modele_effort(projet, entree)
         poses = A.imposer(projet, noms, etat, c)
+        poses += ["coupé:" + x for x in A.nettoyer(projet, noms, etat, c)]
         if poses:
             A.ecrire_etat(etat)
         sortie["bandeau"] = A.bandeau(projet, entree, noms, c, poses, avant)
@@ -57,14 +58,16 @@ def profil(entree, sortie):
     avant = A.modele_effort(projet, entree)
     # Pas de MCP ici : la session qui démarre écrit aussi ~/.claude.json.
     faits, mcp_proposes = A.appliquer_profils(projet, noms, etat, c, avec_mcp=False)
+    faits += ["coupé:" + x for x in A.nettoyer(projet, noms, etat, c)]
     A.ecrire_etat(etat)
     sortie["bandeau"] = A.bandeau(projet, entree, noms, c, faits, avant)
     if not faits and not mcp_proposes:
         return ""
     msg = "Aiguilleur : profil %s pour ce dossier." % "+".join(noms)
-    if faits:
+    poses_vus = [f for f in faits if not f.startswith("coupé:")]
+    if poses_vus:
         msg += (" Posé : %s. Tape /reload-plugins maintenant : avant ton premier message"
-                " ça ne coûte rien." % ", ".join(faits))
+                " ça ne coûte rien." % ", ".join(poses_vus))
     serveurs = [m for m in mcp_proposes if "(" not in m]
     absents = [m for m in mcp_proposes if "(" in m]
     if serveurs:
