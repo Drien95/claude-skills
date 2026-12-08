@@ -19,9 +19,9 @@ def entier_env(nom, defaut):
         return int(defaut)
 
 
-def taille_contexte(chemin_journal):
-    """Contexte de la dernière réponse du journal = entrée + cache lu + cache écrit (0 si inconnu)."""
-    dernier = 0
+def tailles_contexte(chemin_journal):
+    """(contexte de la 1re réponse, contexte de la dernière) du journal ; entrée + cache lu + cache écrit ; (0, 0) si inconnu."""
+    premier = dernier = 0
     try:
         with open(chemin_journal, encoding="utf-8", errors="replace") as f:
             for ligne in f:
@@ -35,9 +35,15 @@ def taille_contexte(chemin_journal):
                 if isinstance(u, dict):
                     dernier = ((u.get("input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0)
                                + (u.get("cache_creation_input_tokens") or 0))
+                    premier = premier or dernier
     except (OSError, TypeError):
-        return 0
-    return dernier
+        return 0, 0
+    return premier, dernier
+
+
+def taille_contexte(chemin_journal):
+    """Contexte de la dernière réponse du journal (0 si inconnu)."""
+    return tailles_contexte(chemin_journal)[1]
 
 
 def dire(texte, erreur=False):
