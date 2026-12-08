@@ -68,7 +68,7 @@ class Banc(unittest.TestCase):
         self.assertTrue(actifs["aiguilleur@drien95"])
         self.assertFalse(actifs["econome@drien95"])  # installé, coupé par défaut
         self.assertEqual(self.reglages("jeu").get("effortLevel"), "high")
-        self.assertEqual(self.reglages("jeu")["env"], {"AGENTS_MAX": "3"})
+        self.assertEqual(self.reglages("jeu")["env"], {"AGENTS_MAX": "3", "RTK_DISABLED": "1"})
         self.assertTrue(self.reglages("jeu")["enabledPlugins"]["econome@drien95"])
         self.assertEqual(e["mcp"]["user"], {})
         jeu = self.reglages("jeu")
