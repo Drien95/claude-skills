@@ -580,6 +580,9 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None):
                       % ", ".join(p[6:] for p in coupes))
     if any(p.startswith(("model", "effortLevel", "advisorModel")) for p in poses_maintenant):
         ecarts.append("réglage posé à l'instant, il vaut dès la prochaine session")
+    if any(p.startswith("disableClaudeAiConnectors") for p in poses_maintenant):
+        ecarts.append("connecteurs claude.ai (Gmail, Drive, Docs...) coupés pour ce dossier dès la prochaine session "
+                      "(terminal ; l'app de bureau les garde)")
     retard = retard_passation(projet)
     if retard and retard[1]:
         ecarts.append("passation en retard : %d commit(s) depuis la dernière mise à jour de %s, la faire avant de "

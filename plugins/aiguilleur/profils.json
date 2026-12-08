@@ -25,8 +25,7 @@
       "reglages": {
         "model": "sonnet",
         "env": {
-          "AGENTS_MAX": "3",
-          "RTK_DISABLED": "1"
+          "AGENTS_MAX": "3"
         }
       }
     },

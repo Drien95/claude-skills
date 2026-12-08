@@ -22,7 +22,7 @@ Profils, dossiers connus, détection et catalogue : `profils.json`. Un réglage 
 
 | Profil | Plugins | Serveurs MCP | Réglages |
 |---|---|---|---|
-| gmod | builds-evo, lua-lsp, econome | | `model` sonnet, `AGENTS_MAX=3`, `RTK_DISABLED=1` |
+| gmod | builds-evo, lua-lsp, econome | | `model` sonnet, `AGENTS_MAX=3` |
 | assets | | atelier, blender, vroid | |
 | 3d (dossier avec .blend, .fbx, .glb, .gltf, .vrm) | builds-evo (modele-3d, vues_modele, planche) | blender | |
 | optimus | optimus, econome | | |
@@ -44,7 +44,7 @@ Tous les profils posent `effortLevel` high s'il n'est pas déjà réglé dans le
 | Plus fort que le projet | `/model` ou le choix de modèle de l'app pour la session, `--model`, `ANTHROPIC_MODEL`, `CLAUDE_CODE_EFFORT_LEVEL`. Le bandeau les montre et signale l'écart, il ne peut pas les annuler |
 | 1re ouverture d'un dossier | le réglage est posé pendant le démarrage : il vaut dès la session suivante ; le bandeau le dit |
 | Hooks (bandeau, journal) | tournent en local et en Remote Control ; pas dans les fils cloud de projet (constat du 08/12) |
-| `RTK_DISABLED=1` | n'empêche PAS le hook `rtk hook claude` de réécrire `git status` en `rtk git status` (essai du 08/12, rtk 1.1.0). Le hook RTK est dans `~/.claude` seulement, pas dans `.claude-gmod` |
+| `RTK_DISABLED=1` | retiré du profil gmod : sans effet, ni sur le hook `rtk hook claude` ni à l'exécution de `rtk git status` (essai du 08/12, rtk 1.1.0). Le hook RTK est dans `~/.claude` seulement, pas dans `.claude-gmod` : le couper pour `.claude` = retirer ce hook de `~/.claude/settings.json` (tous les projets) |
 | Connecteurs claude.ai (`disableClaudeAiConnectors`) | coupés pour les sessions terminal et `lancer.cmd` ; l'app de bureau (et la Remote Control lancée depuis l'app) les fournit elle-même, aucun réglage ne les atteint : les déconnecter sur claude.ai/customize/connectors |
 | « RC » dans la ligne d'état | absent quand la Remote Control vient de l'app de bureau (`CLAUDE_CODE_BRIDGE_SESSION_ID` non posé) ; le point d'entrée `claude-desktop` s'affiche |
 | Passation automatique | le hook ne voit que git : rien sans commit. Ne tourne pas dans les fils cloud de projet (skill `passation-saint-seiya` là-bas) |
