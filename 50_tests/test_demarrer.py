@@ -116,6 +116,16 @@ class Effort(unittest.TestCase):
             reglages.write_text('{"effortLevel": "xhigh"}', encoding="utf-8")
             self.assertEqual(dm.poser_effort("rangement", d), "")
 
+    def test_ecart_avec_la_session(self):
+        for session in ("high", None):  # None : PowerShell ne reçoit pas CLAUDE_EFFORT
+            self.assertIn("aiguilleur:moyen", dm.ecart_effort("rangement", session))
+        for sujet, session in (("rangement", "medium"), ("rangement", "xhigh"), ("yeux", "high"), ("yeux", None)):
+            self.assertEqual(dm.ecart_effort(sujet, session), "", (sujet, session))
+
+    def test_skill_moyen_porte_son_effort(self):
+        skill = dm.PROFILS.parent / "skills" / "moyen" / "SKILL.md"
+        self.assertIn("\neffort: medium\n", skill.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

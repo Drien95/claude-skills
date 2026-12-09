@@ -164,6 +164,21 @@ def poser_effort(sujet, projet, profils=PROFILS):
             "sinon /effort %s ===" % (sujet, voulu, avant, voulu))
 
 
+def ecart_effort(sujet, session, profils=PROFILS):
+    """Ligne à suivre quand le sujet veut medium et que la session n'y est pas, sinon ''.
+
+    `--effort` au lancement passe devant les réglages : poser_effort ne change rien à une telle session.
+    `session` = CLAUDE_EFFORT, que seul l'outil Bash reçoit (pas PowerShell) : inconnu, la ligne sort aussi."""
+    try:
+        voulu = json.loads(Path(profils).read_text(encoding="utf-8")).get("efforts_sujets", {}).get(sujet)
+    except (OSError, ValueError):
+        return ""
+    if voulu != "medium" or session not in ("high", None, ""):
+        return ""
+    return ("=== ÉCART effort : le sujet %s veut medium : charge le skill aiguilleur:moyen maintenant "
+            "(vaut pour ce tour ; sauf effort monté à la main) ===" % sujet)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Démarrage d'une session PC en une commande")
     ap.add_argument("sujet")
@@ -179,8 +194,9 @@ def main(argv=None):
             pass
     print(demarrer(a.sujet, a.depot, a.travail, a.vie, not a.sans_pull))
     effort = poser_effort(a.sujet, Path(a.travail).parent)
-    if effort:
-        print(effort)
+    for ligne in (effort, ecart_effort(a.sujet, os.environ.get("CLAUDE_EFFORT"))):
+        if ligne:
+            print(ligne)
     return 0
 
 
