@@ -31,7 +31,7 @@ jobs:
         run: |
           git fetch --depth=1 origin "${{ github.base_ref }}"
           changes=$(git diff --name-only "origin/${{ github.base_ref }}" HEAD)
-          if echo "$changes" | grep -q '^plugins/' && ! echo "$changes" | grep -q '^CHANGELOG.md$'; then
-            echo "::error::Un plugin a changé sans ligne dans CHANGELOG.md (section Non publié)."
+          if echo "$changes" | grep -q '^plugins/' && ! echo "$changes" | grep -qE '^(CHANGELOG\.md$|changelog\.d/)'; then
+            echo "::error::Un plugin a changé sans fragment dans changelog.d/."
             exit 1
           fi

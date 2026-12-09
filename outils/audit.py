@@ -5,7 +5,7 @@
 
 Statut de chaque fichier : généré (par quoi), vérifié (syntaxe ou encodage seulement, jamais le fond), non vérifié.
 Trous : fichier invalide, non vérifié, dérivé périmé ou sans régénération automatique, lien mort, chemin en dur,
-étape manuelle, audit absent du pre-commit ou de la CI. Un dossier sans git est signalé, jamais bloquant.
+étape manuelle, audit absent du pre-commit ou de la CI, dossier hors du gabarit (si `[gabarit]` est déclaré). Un dossier sans git est signalé, jamais bloquant.
 
 Déclarations dans `audit.toml` à la racine du dépôt :
   ci = "fichier qui lance l'audit en CI"          chemins_toleres = ["tests/**"]
@@ -24,6 +24,9 @@ import tomllib
 import zipfile
 from collections import Counter
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import normaliser  # noqa: E402
 
 DONNEES = {".md", ".toml", ".tsv", ".jsonl", ".json", ".sqlite", ".db", ".npz", ".yml", ".yaml",
            ".txt", ".csv", ".html", ".cfg", ".ini", ".xml"}
@@ -203,6 +206,8 @@ def auditer(racine: Path) -> dict:
                 trous.append(("chemin en dur", f"{chemin} : {n}"))
     acceptees = [m for m in decl.get("manuel", []) if m.get("accepte")]
     trous += [("étape manuelle", m["etape"]) for m in decl.get("manuel", []) if not m.get("accepte")]
+    if git and "gabarit" in decl:
+        trous += normaliser.hors_gabarit(liste, decl["gabarit"], normaliser.lire_gabarit()[1])
     if git:
         trous += _derives(racine, decl.get("genere", [])) + accrochage(racine, decl)
     return {"racine": racine, "git": git, "lignes": lignes, "trous": trous, "acceptees": acceptees}

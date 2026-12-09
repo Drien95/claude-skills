@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Garde de contexte (UserPromptSubmit). Repris du projet GMod (R002), 01/12/2026.
 
-- contexte >= GARDE_ALERTE (240 000) : rappel ajouté au message (préparer la passation).
+- contexte >= GARDE_ALERTE (280 000) : rappel ajouté au message (préparer la passation).
 - contexte >= GARDE_BLOCAGE (300 000) : message bloqué ; faire la passation puis /clear.
 - Un message qui commence par "!force" passe toujours (pour demander la passation).
 0 = garde coupée.
@@ -20,7 +20,7 @@ def main():
     ev = commun.lire_evenement()
     if (ev.get("prompt") or "").lstrip().startswith("!force"):
         return 0
-    alerte = commun.entier_env("GARDE_ALERTE", 240000)
+    alerte = commun.entier_env("GARDE_ALERTE", 280000)
     blocage = commun.entier_env("GARDE_BLOCAGE", 300000)
     depart, taille = commun.tailles_contexte(ev.get("transcript_path") or "")
     if 0 < blocage <= taille:

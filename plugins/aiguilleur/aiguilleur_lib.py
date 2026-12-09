@@ -458,11 +458,11 @@ def claude(*args, verifier=False, cwd=None):
 
 # --- Modèle et effort imposés, bandeau de démarrage, journal des sessions ---
 
-IMPOSES = ("model", "effortLevel", "advisorModel", "skillOverrides", "permissions")
+IMPOSES = ("model", "effortLevel", "advisorModel", "skillOverrides", "permissions", "env")
 
 
 def reglages_des_profils(noms, c):
-    reglages = dict(c.get("reglages_communs", {}))
+    reglages = {k: dict(v) if isinstance(v, dict) else v for k, v in c.get("reglages_communs", {}).items()}
     for n in noms:
         for k, v in c.get("profils", {}).get(n, {}).get("reglages", {}).items():
             if isinstance(v, dict):

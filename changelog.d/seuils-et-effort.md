@@ -1,0 +1,3 @@
+- [econome 0.8.0] Seuils (Adrien, 09/12) : auto-compactage vers 262 144 (8^6) ; filets au-dessus : rappel 280k, passation forcée 285k, blocage 300k.
+- [aiguilleur 0.8.0] Effort medium pour les sujets rangement et refactoring (`efforts_sujets`, posé par `demarrer.py`), high ailleurs. `CLAUDE_CODE_AUTO_COMPACT_WINDOW=262144` posé dans les dossiers profilés.
+- outils : un fragment par PR dans `changelog.d/` (`outils/changelog.py` les assemble), `outils/pr_prete.py`.

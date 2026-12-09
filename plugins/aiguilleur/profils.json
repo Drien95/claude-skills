@@ -9,7 +9,10 @@
     "aiguilleur@drien95"
   ],
   "reglages_communs": {
-    "effortLevel": "high"
+    "effortLevel": "high",
+    "env": {
+      "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "262144"
+    }
   },
   "efforts_sujets": {
     "rangement": "medium",

@@ -29,5 +29,5 @@ Une demi-page (2 200 caractères). `## Auto` est écrit par le hook à chaque fi
 | Quoi | Automatique |
 |---|---|
 | Passation et noms écrits par Write ou Edit | `hooks/controle_norme.py` |
-| Section Auto, version git `refs/passations/<sujet>` (locale), passation forcée à 262k | `hooks/passation.py` (Stop) |
+| Section Auto, version git `refs/passations/<sujet>` (locale), passation forcée à 285k | `hooks/passation.py` (Stop) |
 | Fichiers créés par un script, renommages | `python hooks/norme.py renommages <dossier>` (à la main) |

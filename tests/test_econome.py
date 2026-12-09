@@ -173,7 +173,7 @@ class Contexte(Base):
         g = lambda ctx, depart=42000, prompt="go", **env: lancer(
             "garde_contexte.py", {"prompt": prompt, "transcript_path": self.journal(ctx, depart)}, **env)
         self.assertEqual(g(159000)[:2], (0, ""))
-        rc, s, _ = g(240000)
+        rc, s, _ = g(280000)
         self.assertEqual(rc, 0)
         self.assertIn("garde de contexte", s)
         self.assertEqual(g(300000)[0], 2)

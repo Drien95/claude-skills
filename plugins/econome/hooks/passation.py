@@ -3,7 +3,7 @@
 
 À chaque fin de tour : écrit la section « ## Auto » de travail/<sujet>/reprise.md (fichiers touchés, PR,
 dernière commande) et garde une version dans git (refs/passations/<sujet>, sans toucher branche ni index).
-Au-delà de PASSATION_SEUIL jetons (262144 = 8^6, puis tous les 20000) : refuse l'arrêt une fois pour faire écrire
+Au-delà de PASSATION_SEUIL jetons (285000, filet après l'auto-compactage à 262144, puis tous les 20000) : refuse l'arrêt une fois pour faire écrire
 la partie manuelle au modèle (norme.py).
 """
 import json
@@ -79,7 +79,7 @@ def versionner(fichier, sujet):
 
 def a_forcer(ev, sujet):
     """Vrai une fois par tranche de 20000 jetons au-delà du seuil."""
-    seuil = commun.entier_env("PASSATION_SEUIL", 262144)
+    seuil = commun.entier_env("PASSATION_SEUIL", 285000)
     contexte = commun.taille_contexte(ev.get("transcript_path"))
     if seuil <= 0 or contexte < seuil or ev.get("stop_hook_active"):
         return False
