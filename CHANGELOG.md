@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- Dépôt : `outils/sauvegarder.py` (09/12/2026, demande d'Adrien : ne rien perdre) : copie additive vers D: des dossiers de travail Saint Seiya seulement : miroir git (branches, tags, stash), instantané versionné du non commité (dont atelier_tete, sans git), dossiers lourds hors git et conversations Claude (effacées après 30 jours par défaut). Tests `tests/test_sauvegarder.py`.
+
 - Dépôt : `outils/demarrer.py SUJET` (08/12/2026, demande d'Adrien : démarrer une session PC « en quelques secondes ») : en une commande, `git pull --ff-only` du dépôt castlevania-apprentissage puis `reprise.md` du sujet, 15 dernières lignes de `vie.txt` (avec l'âge du fichier), `LIRE_EN_PREMIER.md` et `<sujet>/LECONS.md`, plus une ligne de temps et de jetons. Pièce absente ou pull en échec : dit, la lecture continue. Mesuré sur un clone réel (jetable, sans le PC) : 0,9 s et ~2 600 jetons pour tout le démarrage, pull compris. Tests `tests/test_demarrer.py`.
 
 - Dépôt : `outils/serveurs_rc.py` et `outils/serveurs-rc.cmd` (08/12/2026, demande d'Adrien) : serveur `claude remote-control` en terminal pour RECHERCHE_GMOD et SaintSeiya_GMod, démarré à l'ouverture de session Windows (un .cmd par dossier dans Démarrage, fenêtre réduite), relancé s'il s'arrête, un seul par dossier. Raison : session lancée par l'app de bureau = ~90 000 jetons au départ, par le serveur terminal = ~58 000 (mesures du 08/12/2026). Tests `tests/test_serveurs_rc.py`.
