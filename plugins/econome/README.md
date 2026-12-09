@@ -8,7 +8,7 @@ Activé **par profil de projet** : l'aiguilleur l'allume dans les dossiers GMod 
 | Coupe-sorties | PreToolUse Bash | sortie > 6 000 caractères : début, erreurs, fin ; complète dans `<config>/econome/sorties/` | `RESUME_SEUIL`, `COUPE_SORTIES=0`, `#brut` en tête de commande |
 | Garde de lecture | PreToolUse Read | refuse la lecture entière d'un texte > 50 Ko (images, PDF libres) | `LECTURE_MAX_KO` (0 = coupé) |
 | Garde de modèle | PreModelSwitch | bloque un changement de modèle au-delà de 30k de contexte | `MODELE_SEUIL`, `MODELE_LIBRE=1` |
-| Garde de contexte | UserPromptSubmit | rappel à 100k, blocage à 150k, seuils décalés du poids de départ au-delà de `GARDE_BASE` (voir ci-dessous) ; `!force` passe | `GARDE_ALERTE`, `GARDE_BLOCAGE` (0 = coupé), `GARDE_BASE` (45000) |
+| Garde de contexte | UserPromptSubmit | rappel à 160k, blocage à 190k (fixes), passation forcée à 150k ; `!force` passe | `GARDE_ALERTE`, `GARDE_BLOCAGE`, `PASSATION_SEUIL` (0 = coupé) |
 | Garde d'agents | PreToolUse Agent/Task | refuse model opus/fable demandé dans l'appel (sauf `builds-evo:critique-finale`) ; plafond par session | `AGENTS_MAX` (défaut 0 = sans plafond), `AGENTS_CHERS_OK=1` |
 
 `<config>` = `CLAUDE_CONFIG_DIR` s'il est défini, sinon `~/.claude` : rien n'est écrit dans les dépôts.
@@ -28,12 +28,8 @@ En mode auto de Claude Code, le coupe-sorties ne réécrit plus les commandes : 
 ## Conflit connu
 RTK (`rtk hook claude`) réécrit aussi les commandes Bash : ne pas activer econome dans un environnement qui a RTK.
 
-## Seuils décalés par le contexte de départ (0.2.2)
-Les seuils valent pour une session qui démarre vers `GARDE_BASE` (45 000, mesure du 08/12/2026 en terminal : 42k). Une session lancée depuis l'app de bureau démarre vers 90 000 (mesure du 08/12/2026) : ses seuils sont décalés de l'écart (45k), plafonné à 60 000. Avec 100k/150k, l'alerte tombe alors à 145k et le blocage à 195k, soit 55k puis 105k de travail. Sans ce décalage, la garde sonnait dès le premier message et bloquait après 1 ou 2 tours. Le départ est le contexte de la 1re réponse du journal.
-
-## Seuils conseillés par environnement
-- Fil cloud OPTIMUS (socle ~95-102k mesuré le 30/11/2026) : défauts depuis 0.2.2 (décalage automatique) ; avant : `GARDE_ALERTE=180000`, `GARDE_BLOCAGE=250000`.
-- Session locale (socle ~42k) et projet GMod : défauts ; projet GMod `AGENTS_MAX=3`.
+## Seuils de contexte (0.6.0)
+Fixes : passation forcée à 150k, rappel à 160k, blocage à 190k (demande d'Adrien, 09/12/2026). Fenêtre mesurée des modèles actuels : 1 000 000 ; ces seuils limitent le coût de relecture. Projet GMod : `AGENTS_MAX=3`. Un `GARDE_*` posé dans les réglages d'un dossier reste prioritaire.
 
 ## Banc de non-régression
 `python banc/diff_econome.py <hooks d'origine> <hooks modifiés> <dossier de travail>` lance 35 commandes comme Claude Code (`eval <commande> && pwd -P`) sans hook, avec l'origine et avec la version modifiée, et compare la sortie vue par Claude, le code de retour et le dossier retenu. À passer avant toute PR qui touche `coupe_sorties.py` ou `resume_sortie.py` (bash requis : Git Bash sous Windows).

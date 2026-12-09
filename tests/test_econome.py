@@ -24,7 +24,7 @@ HOOKS = Path(__file__).resolve().parents[1] / "plugins" / "econome" / "hooks"
 def lancer(script, ev, **env):
     e = dict(os.environ)
     for k in ("COUPE_SORTIES", "AGENTS_CHERS_OK", "AGENTS_MAX", "MODELE_LIBRE", "GARDE_ALERTE", "GARDE_BLOCAGE",
-              "LECTURE_MAX_KO", "MODELE_SEUIL", "GARDE_BASE"):
+              "LECTURE_MAX_KO", "MODELE_SEUIL"):
         e.pop(k, None)
     e.update(env)
     r = subprocess.run([sys.executable, str(HOOKS / script)], input=json.dumps(ev).encode("utf-8"),
@@ -170,25 +170,20 @@ class Modele(Base):
 
 class Contexte(Base):
     def test_alerte_blocage_force(self):
-        self.assertEqual(lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(50000, 42000)})[:2], (0, ""))
-        rc, s, _ = lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(120000, 42000)})
+        g = lambda ctx, depart=42000, prompt="go", **env: lancer(
+            "garde_contexte.py", {"prompt": prompt, "transcript_path": self.journal(ctx, depart)}, **env)
+        self.assertEqual(g(159000)[:2], (0, ""))
+        rc, s, _ = g(160000)
         self.assertEqual(rc, 0)
         self.assertIn("garde de contexte", s)
-        self.assertEqual(lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(160000, 42000)})[0], 2)
-        self.assertEqual(lancer("garde_contexte.py", {"prompt": "!force relais", "transcript_path": self.journal(160000, 42000)})[0], 0)
-        self.assertEqual(lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(160000, 42000)},
-                                GARDE_BLOCAGE="250000")[0], 0)
+        self.assertEqual(g(190000)[0], 2)
+        self.assertEqual(g(190000, prompt="!force relais")[0], 0)
+        self.assertEqual(g(190000, GARDE_BLOCAGE="250000")[0], 0)
 
-    def test_seuils_decales_par_le_depart(self):
-        """App de bureau : départ ~90k. Les seuils 100k/150k deviennent 145k/195k (décalage 45k)."""
+    def test_seuils_fixes_quel_que_soit_le_depart(self):
         g = lambda ctx, depart: lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(ctx, depart)})
-        self.assertEqual(g(120000, 90000)[:2], (0, ""))           # avant : alerte dès le 1er message
-        self.assertEqual(g(160000, 90000)[0], 0)                  # avant : bloqué à 150k
-        self.assertIn("garde de contexte", g(150000, 90000)[1])   # alerte à 145k
-        self.assertEqual(g(196000, 90000)[0], 2)                  # blocage à 195k
-        self.assertEqual(g(160000, 42000)[0], 2)                  # terminal (départ 42k) : inchangé
-        self.assertEqual(g(160000, 200000)[0], 0)                 # décalage plafonné à 60k : 210k > 160k
-        self.assertEqual(g(215000, 200000)[0], 2)                 # 150k + 60k = 210k
+        self.assertEqual(g(159000, 90000)[:2], (0, ""))
+        self.assertEqual(g(190000, 90000)[0], 2)
 
 
 if __name__ == "__main__":
