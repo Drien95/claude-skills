@@ -479,7 +479,7 @@ def cible(noms, c):
 
 
 def effort_du_sujet(projet, c):
-    """Effort posé par tools/demarrer.py pour le sujet (profils.json, efforts_sujets) : pas un écart."""
+    """Effort posé par 40_outils/demarrer.py pour le sujet (profils.json, efforts_sujets) : pas un écart."""
     local = lire_json(os.path.join(projet, ".claude", "settings.local.json"), {}) or {}
     effort = local.get("effortLevel")
     return effort if effort in c.get("efforts_sujets", {}).values() else None
@@ -838,7 +838,7 @@ def nettoyer(projet, noms, etat, c):
 
 # --- Passation automatique -------------------------------------------------------------------------
 
-PASSATIONS = ("docs/passation.md", "PASSATION.md", "docs/PASSATION.md", "passation.md")
+PASSATIONS = ("00_lire/passation.md", "docs/passation.md", "PASSATION.md", "docs/PASSATION.md", "passation.md")
 
 
 def git(projet, *args):

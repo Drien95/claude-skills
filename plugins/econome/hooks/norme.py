@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Norme unique : passation (reprise.md, docs/passation.md) et noms de fichiers. Voir references/nommage.md.
+"""Norme unique : passation (reprise.md, 00_lire/passation.md) et noms de fichiers. Voir references/nommage.md.
 
   python norme.py passation <fichier.md> [...]   contrôle au modèle (code 1 si écart)
   python norme.py renommages <dossier>           renommages PROPOSÉS (TSV) ; ne renomme jamais rien
@@ -37,7 +37,7 @@ def verifier_passation(texte):
 
 def est_passation(chemin):
     c = chemin.replace("\\", "/")
-    return c.endswith("/docs/passation.md") or bool(re.search(r"/travail/[^/]+/reprise\.md$", c))
+    return c.endswith(("/00_lire/passation.md", "/docs/passation.md")) or bool(re.search(r"/travail/[^/]+/reprise\.md$", c))
 
 
 def nom_propose(nom):

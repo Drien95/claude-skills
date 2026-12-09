@@ -210,10 +210,13 @@ def auditer(racine: Path) -> dict:
         trous += normaliser.hors_gabarit(liste, decl["gabarit"], normaliser.lire_gabarit()[1])
         trous += [("nom", f"{f} : espace ou accent") for f in liste if " " in f or not f.isascii()]
     if git:
-        trous += _derives(racine, decl.get("genere", [])) + accrochage(racine, decl)
+        trous += _derives(racine, decl.get("genere", [])) + accrochage(racine, decl) + trous_workflows(liste, racine, decl)
     avis = (avis_formats(liste, racine, decl) + avis_numerotation(liste, racine, decl)) if git else []
     if decl.get("gabarit", {}).get("formats") == "bloquant":
         trous, avis = trous + avis, []
+    elif decl.get("gabarit", {}).get("numerotation") == "bloquant":
+        trous += [a for a in avis if a[0] == "non numéroté"]
+        avis = [a for a in avis if a[0] != "non numéroté"]
     return {"racine": racine, "git": git, "lignes": lignes, "trous": trous, "acceptees": acceptees, "avis": avis}
 
 
@@ -243,7 +246,7 @@ def avis_formats(liste: list[str], racine: Path, decl: dict) -> list[tuple[str, 
 def avis_numerotation(liste: list[str], racine: Path, decl: dict) -> list[tuple[str, str]]:
     """Avis : dossier racine encore à son ancien nom (gabarit 1.2.0) ; ignoré s'il est déclaré `hors` ou n'est plus
     qu'un relais laissé par le rangement."""
-    anciens, hors = normaliser.anciens_noms(), decl.get("hors", {})
+    anciens, hors = normaliser.anciens_noms(), decl.get("gabarit", {}).get("hors", {})
     avis = []
     for dossier in sorted({f.split("/")[0] for f in liste if "/" in f} & set(anciens)):
         fichiers = [f for f in liste if f.startswith(dossier + "/")]
@@ -251,6 +254,27 @@ def avis_numerotation(liste: list[str], racine: Path, decl: dict) -> list[tuple[
             continue
         avis.append(("non numéroté", f"{dossier}/ : à ranger en {anciens[dossier]}/ (ss normaliser)"))
     return avis
+
+
+def trous_workflows(liste: list[str], racine: Path, decl: dict) -> list[tuple[str, str]]:
+    """Les workflows GitHub qui citent encore un ancien nom de dossier racine (`natif/x`, `cmake -S natif`) : la CI
+    échoue sans que la CI locale le voie. Sans effet hors dépôt rangé en gabarit."""
+    hors = decl.get("gabarit", {}).get("hors", {})
+    anciens = [a for a in normaliser.anciens_noms() if a not in hors and not any(f.startswith(a + "/") for f in liste)]
+    if not anciens or "gabarit" not in decl:
+        return []
+    noms = "|".join(re.escape(a) for a in anciens)
+    motif = re.compile(rf"(?<![\w./\-])(?:({noms})/|(?:-S|-C|cd|working-directory:)\s+({noms})(?![\w/\-]))")
+    trous = []
+    for f in liste:
+        if f.startswith(".github/workflows/") and f.endswith((".yml", ".yaml")):
+            texte = (racine / f).read_text(encoding="utf-8")
+            crees = set(re.findall(r"mkdir\s+(?:-p\s+)?[\"']?([\w.\-]+)", texte))  # dossier créé par le job lui-même
+            for n, ligne in enumerate(texte.splitlines(), 1):
+                m = motif.search(ligne) if not ligne.lstrip().startswith("#") else None
+                if m and (m[1] or m[2]) not in crees:
+                    trous.append(("workflow", f"{f}:{n} : ancien dossier « {m[1] or m[2]} » (gabarit {normaliser.lire_gabarit()[0]})"))
+    return trous
 
 
 def rapport(a: dict, detail: int) -> None:

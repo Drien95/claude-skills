@@ -9,7 +9,7 @@ changelog.d	-	un fragment de journal par PR, assemblé à la version	md	non
 00_lire	00	savoir et documentation, passation : à lire d'abord	md tsv html	non	
 10_sources	10	sources du produit	tous	non	
 40_outils	40	outils et scripts du dépôt (paquet Python, lancement, CI)	py ps1 cmd sh mjs tsv toml	non	
-40_scripts	40	scripts de lancement et de CI (shell, PowerShell, node), séparés des outils Python pour ne pas changer leurs chemins relatifs	ps1 sh mjs cmd py	non	
+40_scripts	40	scripts de lancement et de CI (shell, PowerShell, node), séparés des outils Python pour ne pas changer leurs chemins relatifs	ps1 sh mjs cmd py lua yml conf cfg json exemple sql	non	
 50_tests	50	tests	py lua ts	non	
 60_travail	60	travail en cours sur le PC (chemin lu par ss.toml)	tous	non	
 70_site	70	gabarit du site, entrée de la génération	html	non	
