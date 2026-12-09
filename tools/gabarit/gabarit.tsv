@@ -23,4 +23,4 @@ types	-	déclarations de types pour l'éditeur	lua	non
 .github	-	nom imposé par GitHub	yml	non	
 .githooks	-	hooks git versionnés	sh	non	
 .claude	-	nom imposé par Claude Code	md json	non	
-.claude-plugin	-	nom imposé par Claude Code	json	oui	outils/derives.py
+.claude-plugin	-	nom imposé par Claude Code	json	oui	tools/derives.py

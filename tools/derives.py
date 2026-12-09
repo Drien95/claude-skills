@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fichiers dérivés du dépôt : la version d'un plugin s'écrit dans son plugin.json, le reste en découle.
 
-  python outils/derives.py               régénère marketplace.json et la colonne « État » du README
-  python outils/derives.py --verifier    échoue si l'un des deux est périmé (CI et tests)
-  python outils/derives.py --installer   pose le hook pre-commit de ce clone (une fois)
+  python tools/derives.py               régénère marketplace.json et la colonne « État » du README
+  python tools/derives.py --verifier    échoue si l'un des deux est périmé (CI et tests)
+  python tools/derives.py --installer   pose le hook pre-commit de ce clone (une fois)
 """
 import json
 import re

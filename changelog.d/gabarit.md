@@ -1,0 +1,1 @@
+- Dépôt rangé selon le gabarit commun 1.1.0 : `outils/` devient `tools/`, `journal/` devient `20_donnees/journal/`. `outils/` ne garde que des relais. [aiguilleur 0.8.1] [builds-evo 0.3.21] chemins mis à jour.

@@ -479,7 +479,7 @@ def cible(noms, c):
 
 
 def effort_du_sujet(projet, c):
-    """Effort posé par outils/demarrer.py pour le sujet (profils.json, efforts_sujets) : pas un écart."""
+    """Effort posé par tools/demarrer.py pour le sujet (profils.json, efforts_sujets) : pas un écart."""
     local = lire_json(os.path.join(projet, ".claude", "settings.local.json"), {}) or {}
     effort = local.get("effortLevel")
     return effort if effort in c.get("efforts_sujets", {}).values() else None

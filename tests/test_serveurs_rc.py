@@ -1,11 +1,11 @@
-"""Tests de outils/serveurs_rc.py : aucun vrai serveur, aucune vraie commande claude."""
+"""Tests de tools/serveurs_rc.py : aucun vrai serveur, aucune vraie commande claude."""
 import ntpath
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import serveurs_rc as sr  # noqa: E402
 
 

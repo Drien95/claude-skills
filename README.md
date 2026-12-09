@@ -7,7 +7,7 @@ Catalogue privé de plugins Claude Code d'Adrien (Drien95). Chaque plugin regrou
 | `builds-evo` | builds GMod pour le serveur EVO : 6 skills de méthode, 6 commandes, 4 agents, hooks des interdits du banc et des scripts, hook d'économie de jetons, contrôles gratuits, serveur MCP du banc, ligne d'état | 0.3.21 |
 | `optimus` | coffre OPTIMUS : `/optimus:passation <note>`, fin de fil contrôlée par le script du coffre (aucun hook) | 0.3.3 |
 | `econome` | gardes anti-gaspillage de jetons pour tout projet (sorties Bash résumées, gros fichiers par plage, modèle, contexte, sous-agents chers) ; activé par profil de projet (GMod, OPTIMUS) via l'aiguilleur ; voir `plugins/econome/README.md` ; skill `regles` pour les fils cloud, où les hooks ne tournent pas | 0.8.0 |
-| `aiguilleur` | profil d'outils, de modèle et d'effort par projet posé sans modèle, outils à la demande, effort fort pour un tour, relecteur, mise en place et retour arrière (`outils/config/`) ; voir `plugins/aiguilleur/README.md` | 0.8.0 |
+| `aiguilleur` | profil d'outils, de modèle et d'effort par projet posé sans modèle, outils à la demande, effort fort pour un tour, relecteur, mise en place et retour arrière (`tools/config/`) ; voir `plugins/aiguilleur/README.md` | 0.8.1 |
 | `mj-evo` | maîtrise MJ, personnage d'Adler, souffleur | prévu |
 
 ## Ce que fait `builds-evo`
@@ -86,7 +86,7 @@ Vérifier que tout est chargé : `/plugin` (onglet Installed), `/hooks` et `/mcp
 
 ### Mettre à jour après une PR mergée
 
-Double-clic sur `outils\maj-plugins.cmd` (Claude Code fermé de préférence), ou `python outils\maj_plugins.py [--depots] [--sans-git]` :
+Double-clic sur `tools\maj-plugins.cmd` (Claude Code fermé de préférence), ou `python tools\maj_plugins.py [--depots] [--sans-git]` :
 1. ramène le clone `C:\Project\claude-skills` sur la dernière version de main (`git fetch` + `merge --ff-only` ; le clone doit être sur main, sinon il est laissé tel quel) ;
 2. avec `--depots` (mis par le `.cmd`) : fait de même pour `C:\Project\OPTIMUS` et `C:\Project\banque-assets-evo` (autre liste : variable `MAJ_DEPOTS`, chemins séparés par `;`) ; un dépôt absent, hors de main ou avec des modifications qui bloquent est signalé et laissé tel quel ;
 3. pour Claude Code par défaut, puis pour `%USERPROFILE%\.claude-gmod` si le dossier existe : `claude plugin marketplace update drien95`, puis `claude plugin update` de chaque plugin drien95 installé (le `marketplace update` seul ne change pas la version installée), et affiche les versions avant -> après.
@@ -95,7 +95,7 @@ Redémarrer Claude Code ensuite. Si `claude plugin list` échoue, Claude Code es
 
 ### Démarrer une session PC en une commande
 
-`python C:\Project\claude-skills\outils\demarrer.py SUJET` (yeux, cheveux, visage...) : `git pull --ff-only` du dépôt d'apprentissage, puis imprime ensemble la `reprise.md` du sujet, les 15 dernières lignes de sa `vie.txt`, `LIRE_EN_PREMIER.md` et `<sujet>/LECONS.md`, avec une ligne de temps et de jetons. Un seul aller-retour au lieu de 5 ou 6. `--sans-pull`, `--vie N`, `--depot`, `--travail` (ou `DEMARRER_DEPOT`, `DEMARRER_TRAVAIL`).
+`python C:\Project\claude-skills\tools\demarrer.py SUJET` (yeux, cheveux, visage...) : `git pull --ff-only` du dépôt d'apprentissage, puis imprime ensemble la `reprise.md` du sujet, les 15 dernières lignes de sa `vie.txt`, `LIRE_EN_PREMIER.md` et `<sujet>/LECONS.md`, avec une ligne de temps et de jetons. Un seul aller-retour au lieu de 5 ou 6. `--sans-pull`, `--vie N`, `--depot`, `--travail` (ou `DEMARRER_DEPOT`, `DEMARRER_TRAVAIL`).
 
 ## Amélioration continue (5 règles, validées le 26/11/2026)
 
@@ -111,4 +111,4 @@ Voir [CONTRIBUTING.md](CONTRIBUTING.md) : branche + PR, Adrien merge, release + 
 
 ## Journal de mesure
 
-[`journal/mesures.md`](journal/mesures.md) : une ligne par pièce (versions, planches, heures, posés, note). Objectif : ≤ 10 versions et ≤ 3 planches par pièce, note ≥ 7,5.
+[`20_donnees/journal/mesures.md`](20_donnees/journal/mesures.md) : une ligne par pièce (versions, planches, heures, posés, note). Objectif : ≤ 10 versions et ≤ 3 planches par pièce, note ≥ 7,5.

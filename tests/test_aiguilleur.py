@@ -29,7 +29,7 @@ class Banc(unittest.TestCase):
         self.depot = os.path.join(self.t, "depot")
         ign = shutil.ignore_patterns("__pycache__")
         shutil.copytree(os.path.join(RACINE, "plugins", "aiguilleur"), os.path.join(self.depot, "plugins", "aiguilleur"), ignore=ign)
-        shutil.copytree(os.path.join(RACINE, "outils", "config"), os.path.join(self.depot, "outils", "config"), ignore=ign)
+        shutil.copytree(os.path.join(RACINE, "tools", "config"), os.path.join(self.depot, "tools", "config"), ignore=ign)
         conf = json.load(open(os.path.join(self.depot, "plugins/aiguilleur/profils.json"), encoding="utf-8"))
         conf["racines"] = [self.racine]
         conf["dossiers"] = {"jeu": ["gmod", "assets"], "site": ["web"]}
@@ -62,7 +62,7 @@ class Banc(unittest.TestCase):
 
     def test_aller_retour_exact(self):
         avant_jeu = open(os.path.join(self.racine, "jeu", ".claude", "settings.local.json")).read()
-        r = self.lance("outils/config/alleger.py"); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = self.lance("tools/config/alleger.py"); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         e = self.faux_etat()
         actifs = {p["id"]: p["enabled"] for p in e["plugins"]}
         self.assertFalse(actifs["builds-evo@drien95"]); self.assertFalse(actifs["superpowers@claude-plugins-official"])
@@ -82,9 +82,9 @@ class Banc(unittest.TestCase):
         self.assertEqual(local["blender"]["env"], {"A": "1"})
         self.assertIn(".claude/settings.local.json", open(os.path.join(self.racine, "jeu", ".git", "info", "exclude")).read())
         # deuxième passage refusé
-        self.assertEqual(self.lance("outils/config/alleger.py").returncode, 1)
+        self.assertEqual(self.lance("tools/config/alleger.py").returncode, 1)
         # retour
-        r = self.lance("outils/config/restaurer.py"); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = self.lance("tools/config/restaurer.py"); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         e = self.faux_etat()
         actifs = {p["id"]: p["enabled"] for p in e["plugins"]}
         for p in PLUGINS:
@@ -98,7 +98,7 @@ class Banc(unittest.TestCase):
         self.assertEqual(json.load(open(self.cj))["autre"], 1)
 
     def test_hook_dossier_nouveau_puis_silence(self):
-        self.lance("outils/config/alleger.py")
+        self.lance("tools/config/alleger.py")
         neuf = os.path.join(self.racine, "neuf")
         entree = json.dumps({"source": "startup", "cwd": neuf})
         r = self.lance("plugins/aiguilleur/hooks/aiguiller.py", cwd=neuf, entree=entree)
@@ -124,7 +124,7 @@ class Banc(unittest.TestCase):
         self.assertEqual(r.stdout.strip(), "")
 
     def test_hook_profil_web_propose_mcp_sans_lancer_claude(self):
-        self.lance("outils/config/alleger.py")
+        self.lance("tools/config/alleger.py")
         p = os.path.join(self.racine, "web2"); os.makedirs(p); open(os.path.join(p, "package.json"), "w").write("{}")
         n = len(self.faux_etat()["appels"])
         r = self.lance("plugins/aiguilleur/hooks/aiguiller.py", cwd=p, entree=json.dumps({"source": "startup", "cwd": p}))
@@ -135,7 +135,7 @@ class Banc(unittest.TestCase):
     def test_reglage_existant_jamais_ecrase(self):
         os.makedirs(os.path.join(self.racine, "site", ".claude"))
         json.dump({"effortLevel": "medium", "model": "opus"}, open(os.path.join(self.racine, "site", ".claude", "settings.json"), "w"))
-        self.lance("outils/config/alleger.py")
+        self.lance("tools/config/alleger.py")
         # le modèle du projet est respecté ; l'effort est posé en local (il passe avant settings.json : RECHERCHE_GMOD)
         self.assertNotIn("model", self.reglages("site"))
         self.assertEqual(self.reglages("site")["effortLevel"], "high")
@@ -190,7 +190,7 @@ class Banc(unittest.TestCase):
         self.assertIn("/model sonnet", r["hookSpecificOutput"]["additionalContext"])
 
     def test_reglage_retire_repose_puis_restaure(self):
-        self.lance("outils/config/alleger.py")
+        self.lance("tools/config/alleger.py")
         self.assertEqual(self.reglages("jeu")["model"], "sonnet")
         # réglage retiré à la main : reposé au démarrage suivant (dossier déjà connu)
         loc = self.reglages("jeu"); loc.pop("model"); loc.pop("effortLevel")
@@ -198,7 +198,7 @@ class Banc(unittest.TestCase):
         self.hook("jeu", model="claude-sonnet-5-5")
         self.assertEqual(self.reglages("jeu")["model"], "sonnet"); self.assertEqual(self.reglages("jeu")["effortLevel"], "high")
         # restaurer retire aussi ce qui a été reposé
-        self.assertEqual(self.lance("outils/config/restaurer.py").returncode, 0)
+        self.assertEqual(self.lance("tools/config/restaurer.py").returncode, 0)
         self.assertNotIn("model", self.reglages("jeu")); self.assertNotIn("effortLevel", self.reglages("jeu"))
 
     def test_profil_change_dans_profils_json(self):
@@ -380,7 +380,7 @@ class Banc(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
 
     def test_outils_activer_couper(self):
-        self.lance("outils/config/alleger.py")
+        self.lance("tools/config/alleger.py")
         site = os.path.join(self.racine, "site")
         o = "plugins/aiguilleur/skills/outils/outils.py"
         r = self.lance(o, "activer", "builds-evo", "blender", cwd=site); self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -395,11 +395,11 @@ class Banc(unittest.TestCase):
         r = self.lance(o, "liste", cwd=site); self.assertIn("| builds-evo |", r.stdout)
         r = self.lance(o, "activer", "inconnu", cwd=site); self.assertNotEqual(r.returncode, 0)
         # restaurer retire aussi ces ajouts
-        self.lance("outils/config/restaurer.py")
+        self.lance("tools/config/restaurer.py")
         self.assertFalse(os.path.exists(os.path.join(site, ".claude")))  # créé par l'aiguilleur, retiré
 
     def test_simulation_ne_change_rien(self):
-        r = self.lance("outils/config/alleger.py", "--simulation"); self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.lance("tools/config/alleger.py", "--simulation"); self.assertEqual(r.returncode, 0, r.stderr)
         e = self.faux_etat()
         self.assertTrue(all(p["enabled"] == q["enabled"] for p, q in zip(e["plugins"], PLUGINS)))
         self.assertEqual(e["mcp"]["user"], MCP)
