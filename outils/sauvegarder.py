@@ -20,7 +20,8 @@ DEPOTS = ["SaintSeiya_GMod", "RECHERCHE_GMOD", "claude-skills",
           "RECHERCHE_GMOD/depots/castlevania-apprentissage", "RECHERCHE_GMOD/travail/cheveux"]
 SANS_GIT = ["atelier_tete"]
 LOURDS = ["SaintSeiya_GMod/Assets", "SaintSeiya_GMod/refs", "SaintSeiya_GMod/blend",
-          "SaintSeiya_GMod/src", "atelier_tete", "RECHERCHE_GMOD/travail"]
+          "SaintSeiya_GMod/src", "SaintSeiya_GMod/modelsfinding", "atelier_tete",
+          "RECHERCHE_GMOD/travail", "RECHERCHE_GMOD/sources"]
 CONVERSATIONS = ["C--Project-SaintSeiya-GMod", "C--Project-RECHERCHE-GMOD",
                  "C--Project-atelier-tete", "C--Project-claude-skills"]
 MOTIFS = ["node_modules/", "__pycache__/", ".venv/", "_srcds/", "tuiles/", "tiers/", "*.zip", ".secrets/", ".env"]
