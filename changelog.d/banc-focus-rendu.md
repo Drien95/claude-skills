@@ -1,0 +1,1 @@
+- [builds-evo 0.3.20] Banc : `mat_queue_mode` et `r_shaderlib` posés au lancement de GMod, contre les vols de focus (hypothèse à confirmer au prochain essai).
