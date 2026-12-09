@@ -1,0 +1,17 @@
+outil	source	hook	mediane_ms	code_sortie
+Bash	utilisateur	gateguard	87	0
+Bash	utilisateur	secret-scan	89	0
+Bash	utilisateur	rtk hook claude	73	0
+Bash	builds-evo	garde_banc	150	0
+Bash	econome	coupe_sorties	126	0
+Bash	econome	garde_brut	141	0
+PowerShell	utilisateur	gateguard	83	0
+PowerShell	utilisateur	secret-scan	87	0
+PowerShell	builds-evo	garde_banc	160	0
+PowerShell	econome	garde_brut	141	0
+Read	builds-evo	budget	167	0
+Read	econome	garde_lecture	128	0
+Read	econome	garde_brut	125	0
+Edit	utilisateur	secret-scan	81	0
+Edit	builds-evo	garde_lua	178	0
+Edit	builds-evo	budget	142	0
