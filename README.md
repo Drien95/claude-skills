@@ -2,13 +2,13 @@
 
 Catalogue privé de plugins Claude Code d'Adrien (Drien95). Chaque plugin regroupe un domaine : on l'active ou on le coupe d'un clic, et ses hooks ne tournent que quand il est actif.
 
-| Plugin | Contenu | État |
-|---|---|---|
-| `builds-evo` | builds GMod pour le serveur EVO : 6 skills de méthode, 6 commandes, 4 agents, hooks des interdits du banc et des scripts, hook d'économie de jetons, contrôles gratuits, serveur MCP du banc, ligne d'état | 0.3.20 |
-| `optimus` | coffre OPTIMUS : `/optimus:passation <note>`, fin de fil contrôlée par le script du coffre (aucun hook) | 0.3.3 |
-| `econome` | gardes anti-gaspillage de jetons pour tout projet (sorties Bash résumées, gros fichiers par plage, modèle, contexte, sous-agents chers) ; activé par profil de projet (GMod, OPTIMUS) via l'aiguilleur ; voir `plugins/econome/README.md` ; skill `regles` pour les fils cloud, où les hooks ne tournent pas | 0.8.0 |
-| `aiguilleur` | profil d'outils, de modèle et d'effort par projet posé sans modèle, outils à la demande, effort fort pour un tour, relecteur, mise en place et retour arrière (`outils/config/`) ; voir `plugins/aiguilleur/README.md` | 0.8.0 |
-| `mj-evo` | maîtrise MJ, personnage d'Adler, souffleur | prévu |
+| Plugin | Contenu |
+|---|---|
+| `builds-evo` | builds GMod pour le serveur EVO : 6 skills de méthode, 6 commandes, 4 agents, hooks des interdits du banc et des scripts, hook d'économie de jetons, contrôles gratuits, serveur MCP du banc, ligne d'état |
+| `optimus` | coffre OPTIMUS : `/optimus:passation <note>`, fin de fil contrôlée par le script du coffre (aucun hook) |
+| `econome` | gardes anti-gaspillage de jetons pour tout projet (sorties Bash résumées, gros fichiers par plage, modèle, contexte, sous-agents chers) ; activé par profil de projet (GMod, OPTIMUS) via l'aiguilleur ; voir `plugins/econome/README.md` ; skill `regles` pour les fils cloud, où les hooks ne tournent pas |
+| `aiguilleur` | profil d'outils, de modèle et d'effort par projet posé sans modèle, outils à la demande, effort fort pour un tour, relecteur, mise en place et retour arrière (`outils/config/`) ; voir `plugins/aiguilleur/README.md` |
+| `mj-evo` | maîtrise MJ, personnage d'Adler, souffleur (prévu) |
 
 ## Ce que fait `builds-evo`
 
