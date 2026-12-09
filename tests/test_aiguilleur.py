@@ -41,7 +41,9 @@ class Banc(unittest.TestCase):
         json.dump({"permissions": {"allow": ["Bash(ls)"]}, "enabledPlugins": {"superpowers@claude-plugins-official": True}},
                   open(os.path.join(self.racine, "jeu", ".claude", "settings.local.json"), "w"))
         os.makedirs(os.path.join(self.racine, "jeu", ".git", "info"))
-        self.env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, AIGUILLEUR_ETAT=os.path.join(self.home, ".aiguilleur"),
+        # rien de la session Claude qui lance les tests (Remote Control, effort, modèle)
+        propre = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "ANTHROPIC"))}
+        self.env = dict(propre, HOME=self.home, USERPROFILE=self.home, AIGUILLEUR_ETAT=os.path.join(self.home, ".aiguilleur"),
                         AIGUILLEUR_CLAUDE=FAUX, FAUX_ETAT=self.faux, AIGUILLEUR_TEST="1")
         self.env.pop("CLAUDE_CONFIG_DIR", None)
 
