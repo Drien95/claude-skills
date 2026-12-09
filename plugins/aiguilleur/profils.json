@@ -264,15 +264,11 @@
   ],
   "poussee": {
     "depots": {
-      "saintseiya_gmod": { "main": true },
-      "castlevania-apprentissage": { "main": true },
-      "claude-skills": { "main": false }
+      "saintseiya_gmod": {},
+      "castlevania-apprentissage": {},
+      "claude-skills": {}
     },
-    "dossiers": [
-      "C:\\Project\\SaintSeiya_GMod",
-      "C:\\Project\\castlevania-apprentissage",
-      "C:\\Project\\claude-skills"
-    ]
+    "racines": ["C:\\Project"]
   },
   "catalogue": {
     "econome@drien95": "gardes anti-gaspillage : sorties Bash résumées, gros fichiers par plage, contexte surveillé",

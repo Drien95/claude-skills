@@ -10,6 +10,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [aiguilleur 0.6.0] - 2026-12-09
+
+- La poussée automatique manquait le clone castlevania-apprentissage (chemin codé en dur inexistant). Les clones sont maintenant cherchés sous `poussee.racines` et reconnus à leur origine.
+- Demande d'Adrien (09/12) : on travaille en branche et par PR. main et master ne sont plus jamais poussés ; la PR est ouverte avec `gh` ; contrôle des noms de branche et des commits (`hooks/norme_git.py`).
+- Les tests n'atteignent plus les vrais dépôts du PC.
+
+## [econome 0.4.0] - 2026-12-09
+
+- Skill `norme-git` (branches, commits, PR, versions) pour tous les dépôts ; renvoi depuis `regles`.
+
 ## [aiguilleur 0.5.0] - 2026-12-09
 
 - Hook Stop `poussee.py` : push automatique en fin de tour (demande d'Adrien, 08/12/2026 : le `main` local de SaintSeiya_GMod avait 17 commits jamais poussés et suivait `origin/claude/project-thread-9uu98g`). Pousse les commits en avance de la branche courante vers `origin/<même nom>` (`push -u`, jamais --force), corrige l'amont s'il est ailleurs, couvre le dépôt du projet et SaintSeiya_GMod, castlevania-apprentissage (main autorisé) et claude-skills (main refusé) via `poussee` dans `profils.json`. Prévient une fois par état au lieu de pousser : divergence, retard, commits sur un main interdit, fetch ou poussée en échec. Aucun accès réseau sans commit en avance. `AIGUILLEUR_POUSSEE=0` le coupe. Tests `tests/test_poussee.py` (17, origine nue jetable).
