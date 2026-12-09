@@ -47,6 +47,24 @@ class Selection(unittest.TestCase):
         self.assertTrue(ci_locale.verifier_changelog(etape, ["outils/a.py"])[0])
 
 
+class Repartition(unittest.TestCase):
+    def test_lots_de_poids_proches_et_complets(self):
+        with tempfile.TemporaryDirectory() as d:
+            racine = Path(d)
+            tailles = {"a": 100, "b": 90, "c": 10, "d": 10, "e": 5}
+            for nom, t in tailles.items():
+                (racine / nom).write_text("x" * t, encoding="utf-8")
+            lots = ci_locale.repartir(racine, list(tailles), 2)
+            self.assertEqual(sorted(f for lot in lots for f in lot), sorted(tailles))
+            poids = sorted(sum(tailles[f] for f in lot) for lot in lots)
+            self.assertLessEqual(poids[1] - poids[0], 15)
+
+    def test_plus_de_lots_que_de_fichiers(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "a").write_text("x", encoding="utf-8")
+            self.assertEqual(ci_locale.repartir(Path(d), ["a"], 4), [["a"]])
+
+
 class Parcours(unittest.TestCase):
     def lancer(self, racine, *options):
         sortie = io.StringIO()

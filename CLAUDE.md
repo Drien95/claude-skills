@@ -8,4 +8,5 @@ Repo privé d'Adrien : catalogue de plugins Claude Code (`.claude-plugin/marketp
 - `SKILL.md` = une page ; le détail dans `references/`. Ne pas renuméroter les fiches 01 à 21 (elles se citent par numéro).
 - Un hook = un script Python (bibliothèque standard, Windows) + ses tests dans `tests/`.
 - Avant chaque push : `python tools/ci_locale.py` (les étapes de `ci.toml`, les mêmes que la CI GitHub ; le hook `pre-push` la lance, `derives.py --installer` le pose). Fils cloud : le hook n'y tourne pas, la lancer à la main. Avant une PR : aussi `claude plugin validate plugins/builds-evo`.
+- Ouvrir une PR : `python tools/pr.py "titre" --corps corps.md --login Drien95 ...` fait tout en un appel (main fusionné, CI locale, commit, push, PR, assignation, attente de la CI, verdict PRÊTE ou PAS PRÊTE). `--a-jour` seul fusionne main : les fichiers générés en conflit sont régénérés (`[fusion]` de `ci.toml`).
 - Pas de secret ni de clé d'API.
