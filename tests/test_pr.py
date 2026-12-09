@@ -1,8 +1,10 @@
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
 import pr
@@ -36,6 +38,12 @@ class Fonctions(unittest.TestCase):
 
 
 class Fusion(unittest.TestCase):
+    def setUp(self):  # une CI n'a pas d'identité git : le commit de fusion de pr.py en a besoin
+        env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+        patch = mock.patch.dict(os.environ, env)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def monter(self, derives):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

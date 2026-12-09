@@ -77,9 +77,12 @@ def fusionner(racine: Path, base: str) -> tuple[bool, str]:
     fichier = racine / "ci.toml"
     reglage = tomllib.loads(fichier.read_text(encoding="utf-8")).get("fusion", {}) if fichier.is_file() else {}
     derives = set(reglage.get("derives", []))
-    if not conflits or not set(conflits) <= derives:
+    if not conflits:
         sh(racine, "git", "merge", "--abort")
-        return False, "conflit à arbitrer : " + ", ".join(sorted(set(conflits) - derives) or ["(inconnu)"])
+        return False, "fusion en échec : " + sortie[-300:]
+    if not set(conflits) <= derives:
+        sh(racine, "git", "merge", "--abort")
+        return False, "conflit à arbitrer : " + ", ".join(sorted(set(conflits) - derives))
     for f in conflits:
         sh(racine, "git", "checkout", "--theirs", "--", f)
     for cmd in reglage.get("regenerer", []):
