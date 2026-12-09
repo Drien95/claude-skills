@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- [aiguilleur 0.7.0] Départ allégé : le profil `leger` retire Artifact, Workflow, ScheduleWakeup, ReportFindings et ListAgents (« active Artifact » pour en reprendre un). Le bandeau donne la version de chaque plugin.
+
 - `outils/derives.py` : `marketplace.json` et les versions du README générés depuis les `plugin.json` (hook pre-commit, test en CI). Le README annonçait encore builds-evo 0.3.0 et econome 0.2.0.
 
 - Dépôt : `outils/maj_plugins.py` se relance quand sa propre mise à jour vient d'arriver (09/12/2026). Cause d'econome resté en 0.4.0 sur les portées project et local : le script ramenait le clone sur main mais continuait avec l'ancien code, qui ne traitait pas ces portées. Test `tests/test_maj_plugins.py`.

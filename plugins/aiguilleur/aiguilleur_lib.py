@@ -300,6 +300,17 @@ def couper_mcp(projet, nom, etat):
 LOCAUX_SEULS = ("effortLevel",)
 
 
+def _ajouter_a_la_liste(local, fiche, cle_r, k, valeurs):
+    """Listes (permissions.deny) : Claude Code les additionne entre fichiers, on ajoute ce qui manque au local,
+    sauf les outils qu'Adrien a repris (fiche « rendus »)."""
+    deja = local.get(cle_r, {}).get(k, [])
+    neufs = [v for v in valeurs if v not in deja and v not in fiche.get("rendus", [])]
+    if neufs:
+        local.setdefault(cle_r, {}).setdefault(k, []).extend(neufs)
+        fiche["reglages"] += [[cle_r, k, v] for v in neufs]
+    return ["%s=%s" % (k, v) for v in neufs]
+
+
 def poser_reglages(projet, reglages, etat):
     """Pose des réglages (model, env...) seulement s'ils manquent partout dans le projet ;
     effortLevel seulement s'il manque dans settings.local.json (il l'emporte sur settings.json)."""
@@ -313,6 +324,9 @@ def poser_reglages(projet, reglages, etat):
     for cle_r, valeur in reglages.items():
         if isinstance(valeur, dict):
             for k, v in valeur.items():
+                if isinstance(v, list):
+                    poses += _ajouter_a_la_liste(local, fiche, cle_r, k, v)
+                    continue
                 if k in partage.get(cle_r, {}) or k in local.get(cle_r, {}):
                     continue
                 local.setdefault(cle_r, {})[k] = v
@@ -334,7 +348,15 @@ def retirer_reglages(projet, fiche):
         return
     local = lire_json(chemin, {})
     for r in fiche["reglages"]:
-        if len(r) == 2:
+        if len(r) == 3:
+            liste = local.get(r[0], {}).get(r[1], [])
+            if r[2] in liste:
+                liste.remove(r[2])
+            if not liste:
+                local.get(r[0], {}).pop(r[1], None)
+            if r[0] in local and not local[r[0]]:
+                local.pop(r[0])
+        elif len(r) == 2:
             local.get(r[0], {}).pop(r[1], None)
             if r[0] in local and not local[r[0]]:
                 local.pop(r[0])
@@ -436,7 +458,7 @@ def claude(*args, verifier=False, cwd=None):
 
 # --- Modèle et effort imposés, bandeau de démarrage, journal des sessions ---
 
-IMPOSES = ("model", "effortLevel", "advisorModel", "skillOverrides")
+IMPOSES = ("model", "effortLevel", "advisorModel", "skillOverrides", "permissions")
 
 
 def reglages_des_profils(noms, c):
@@ -458,6 +480,50 @@ def cible(noms, c):
 
 def cible_conseiller(noms, c):
     return reglages_des_profils(noms, c).get("advisorModel")
+
+
+def outils_retirables(c):
+    """Outils intégrés qu'un profil retire du contexte (permissions.deny sans parenthèses)."""
+    return sorted({o for p in c.get("profils", {}).values()
+                   for o in p.get("reglages", {}).get("permissions", {}).get("deny", [])})
+
+
+def rendre_outil(projet, nom, etat):
+    """Redonne un outil retiré par le profil, pour ce dossier, jusqu'à « couper »."""
+    chemin = os.path.join(projet, ".claude", "settings.local.json")
+    local = lire_json(chemin, {})
+    refus = local.get("permissions", {}).get("deny", [])
+    if nom not in refus:
+        return False
+    refus.remove(nom)
+    ecrire_json(chemin, local)
+    fiche = _fiche(etat, projet)
+    fiche.setdefault("rendus", []).append(nom)
+    fiche["reglages"] = [r for r in fiche.get("reglages", []) if r != ["permissions", "deny", nom]]
+    return True
+
+
+def reprendre_outil(projet, nom, etat):
+    fiche = _fiche(etat, projet)
+    fiche["rendus"] = [o for o in fiche.get("rendus", []) if o != nom]
+    return bool(poser_reglages(projet, {"permissions": {"deny": [nom]}}, etat))
+
+
+def versions_plugins(projet):
+    """{nom court: version installée pour ce dossier, sinon pour l'utilisateur}."""
+    d = lire_json(os.path.join(dossier_config(), "plugins", "installed_plugins.json"), {}) or {}
+    versions = {}
+    for ident, entrees in (d.get("plugins") or {}).items():
+        ici = [e for e in entrees if e.get("projectPath") and _meme(e["projectPath"], projet)]
+        choix = ici or [e for e in entrees if e.get("scope") == "user"]
+        if choix and choix[-1].get("version") not in (None, "unknown"):
+            versions[ident.split("@")[0]] = choix[-1]["version"]
+    return versions
+
+
+def plugins_versionnes(projet):
+    versions = versions_plugins(projet)
+    return [("%s %s" % (p, versions[p])) if p in versions else p for p in plugins_actifs(projet)]
 
 
 def imposer(projet, noms, etat, c):
@@ -577,7 +643,7 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None, carte=None
     distance = session_distante()
     ligne = "Aiguilleur : modèle %s, effort %s (%s), conseiller %s, profil %s, plugins : %s, MCP : %s, config %s%s." % (
         "%s (%s)" % (modele, src_m) if modele else src_m, effort, src_e, conseiller(projet), "+".join(noms) or "aucun",
-        ", ".join(plugins_actifs(projet)) or "aucun", ", ".join(mcp_actifs(projet)) or "aucun",
+        ", ".join(plugins_versionnes(projet)) or "aucun", ", ".join(mcp_actifs(projet)) or "aucun",
         config, ", Remote Control" if distance else "")
     ecarts = []
     if v_modele and famille(modele) != famille(v_modele):
@@ -595,6 +661,10 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None, carte=None
                       % ", ".join(p[6:] for p in coupes))
     if any(p.startswith(("model", "effortLevel", "advisorModel")) for p in poses_maintenant):
         ecarts.append("réglage posé à l'instant, il vaut dès la prochaine session")
+    retires = [p[5:] for p in poses_maintenant if p.startswith("deny=")]
+    if retires:
+        ecarts.append("outils retirés pour alléger le contexte dès la prochaine session : %s (« active X » pour en "
+                      "reprendre un)" % ", ".join(retires))
     if any(p.startswith("disableClaudeAiConnectors") for p in poses_maintenant):
         ecarts.append("connecteurs claude.ai (Gmail, Drive, Docs...) coupés pour ce dossier dès la prochaine session "
                       "(terminal ; l'app de bureau les garde)")
@@ -606,7 +676,7 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None, carte=None
         carte.update(titre=os.path.basename(os.path.abspath(projet)).replace("_", " · ").upper(),
                      modele=(modele[:1].upper() + modele[1:]) if modele else "Modèle inconnu", effort=effort or "",
                      detail="conseiller %s · profil %s" % (conseiller(projet), " + ".join(noms) or "aucun"),
-                     puces=plugins_actifs(projet) + ["MCP " + m for m in mcp_actifs(projet)], ecarts=list(ecarts))
+                     puces=plugins_versionnes(projet) + ["MCP " + m for m in mcp_actifs(projet)], ecarts=list(ecarts))
     c_actif = conseiller(projet)
     if effort in ("xhigh", "max"):
         mode = "code subtil (%s)" % effort

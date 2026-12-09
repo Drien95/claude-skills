@@ -29,6 +29,9 @@ def resoudre(nom, c, cat):
     """Renvoie ('plugin', id) ou ('mcp', nom)."""
     if nom.startswith("mcp:"):
         return "mcp", nom[4:]
+    retirable = [o for o in A.outils_retirables(c) if o.lower() == nom.lower()]
+    if retirable:
+        return "outil", retirable[0]
     connus = [k for k in c.get("catalogue", {}) if not k.startswith("mcp:")] + list(c.get("socle", []))
     for p in c.get("profils", {}).values():
         connus += [x for x in p.get("plugins", []) if x not in connus]
@@ -80,7 +83,7 @@ def main(argv):
     if not noms:
         print("Il manque le nom de l'outil.")
         return 2
-    plugins, mcps = [], []
+    plugins, mcps, outils = [], [], []
     if action == "profil":
         inconnus = [n for n in noms if n not in c.get("profils", {})]
         if inconnus:
@@ -94,6 +97,10 @@ def main(argv):
     else:
         for n in noms:
             genre, ident = resoudre(n, c, cat)
+            if genre == "outil":
+                if (A.rendre_outil if action == "activer" else A.reprendre_outil)(projet(), ident, etat):
+                    outils.append(ident)
+                continue
             if genre == "plugin" and action == "activer":
                 installes = A.plugins_installes()
                 if installes is not None and ident not in installes:
@@ -113,10 +120,12 @@ def main(argv):
                     mcps.append("mcp:" + ident)
     A.ecrire_etat(etat)
     verbe = "coupé" if action == "couper" else "activé"
-    if not plugins and not mcps:
+    if not plugins and not mcps and not outils:
         print("Rien à faire : déjà dans cet état.")
         return 0
-    print("%s pour ce projet : %s" % (verbe.capitalize(), ", ".join(plugins + mcps)))
+    print("%s pour ce projet : %s" % (verbe.capitalize(), ", ".join(plugins + mcps + outils)))
+    if outils:
+        print("Outils intégrés : pris en compte à la prochaine ouverture (claude --continue garde la conversation).")
     if plugins:
         print("Plugins : /reload-plugins pour les prendre en compte maintenant.")
     if mcps:
