@@ -8,7 +8,7 @@ Activé **par profil de projet** : l'aiguilleur l'allume dans les dossiers GMod 
 | Coupe-sorties | PreToolUse Bash | sortie > 6 000 caractères : début, erreurs, fin ; complète dans `<config>/econome/sorties/` | `RESUME_SEUIL`, `COUPE_SORTIES=0`, `#brut` en tête de commande |
 | Garde de lecture | PreToolUse Read | refuse la lecture entière d'un texte > 50 Ko (images, PDF libres) | `LECTURE_MAX_KO` (0 = coupé) |
 | Garde de modèle | PreModelSwitch | bloque un changement de modèle au-delà de 30k de contexte | `MODELE_SEUIL`, `MODELE_LIBRE=1` |
-| Garde de contexte | UserPromptSubmit | auto-compactage à 262k, puis rappel à 280k, passation forcée à 285k, blocage à 300k ; `!force` passe | `GARDE_ALERTE`, `GARDE_BLOCAGE`, `PASSATION_SEUIL` (0 = coupé) |
+| Garde de contexte | UserPromptSubmit | rappel à 190k, passation forcée à 200k, blocage à 220k, sous l'auto-compactage (~230k) ; `!force` passe | `GARDE_ALERTE`, `GARDE_BLOCAGE`, `PASSATION_SEUIL` (0 = coupé) |
 | Garde d'agents | PreToolUse Agent/Task | refuse model opus/fable demandé dans l'appel (sauf `builds-evo:critique-finale`) ; plafond par session | `AGENTS_MAX` (défaut 0 = sans plafond), `AGENTS_CHERS_OK=1` |
 
 `<config>` = `CLAUDE_CONFIG_DIR` s'il est défini, sinon `~/.claude` : rien n'est écrit dans les dépôts.
@@ -29,7 +29,7 @@ En mode auto de Claude Code, le coupe-sorties ne réécrit plus les commandes : 
 RTK (`rtk hook claude`) réécrit aussi les commandes Bash : ne pas activer econome dans un environnement qui a RTK.
 
 ## Seuils de contexte (0.6.0)
-Fixes : auto-compactage à 262 144 (8^6) ; filets : rappel 280k, passation 285k, blocage 300k (demande d'Adrien, 09/12/2026). Fenêtre mesurée des modèles actuels : 1 000 000 ; ces seuils limitent le coût de relecture. Projet GMod : `AGENTS_MAX=3`. Un `GARDE_*` posé dans les réglages d'un dossier reste prioritaire.
+Fixes : auto-compactage à 262 144 (8^6) ; seuils : rappel 190k, passation 200k, blocage 220k, sous le compactage auto (demande d'Adrien, 09/12/2026). Fenêtre mesurée des modèles actuels : 1 000 000 ; ces seuils limitent le coût de relecture. Projet GMod : `AGENTS_MAX=3`. Un `GARDE_*` posé dans les réglages d'un dossier reste prioritaire.
 
 ## Banc de non-régression
 `python banc/diff_econome.py <hooks d'origine> <hooks modifiés> <dossier de travail>` lance 35 commandes comme Claude Code (`eval <commande> && pwd -P`) sans hook, avec l'origine et avec la version modifiée, et compare la sortie vue par Claude, le code de retour et le dossier retenu. À passer avant toute PR qui touche `coupe_sorties.py` ou `resume_sortie.py` (bash requis : Git Bash sous Windows).
