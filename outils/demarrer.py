@@ -85,6 +85,19 @@ def sujets(depot):
         return []
 
 
+def dependances(depot, sujet):
+    """Résumé court de chaque dépendance (sujets.tsv, colonne depend) : portée et décisions d'Adrien."""
+    table = lire(Path(depot) / "sujets.tsv") or ""
+    deps = next((l.split("\t")[3] for l in table.splitlines()[1:] if l.split("\t")[0] == sujet and l.count("\t") >= 3), "")
+    lignes = []
+    for d in [x for x in deps.split(",") if x][:6]:
+        fiche = lire(Path(depot) / d / "LECONS.md") or ""
+        portee = re.search(r"^portee: (.*)$", fiche, re.M)
+        lignes.append("%s : %s" % (d, portee.group(1)[:160] if portee else "pas de fiche"))
+        lignes += ["  " + l[:160] for l in fiche.splitlines() if "[DEC]" in l][:3]
+    return "\n".join(lignes)
+
+
 def valider_sujet(sujet):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", sujet or ""):
         raise SystemExit("sujet invalide : lettres, chiffres, _ et - seulement (reçu %r)" % sujet)
@@ -120,6 +133,9 @@ def demarrer(sujet, depot, travail, nb_vie=15, pull=True, sortie=None):
                 % (sujet, ", ".join(dispo) or "aucune lue"))
     else:
         ajouter("%s/LECONS.md" % sujet, texte)
+    resume = dependances(depot, sujet)
+    if resume:
+        ajouter("dépendances (résumé)", resume)
     corps = "\n\n".join(morceaux)
     t2 = time.time()
     pied = "=== démarrage : %s ; pull %.1f s, lecture %.2f s, total %.1f s, ~%d jetons lus ===" % (

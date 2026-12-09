@@ -27,10 +27,10 @@ REPO = Path(__file__).resolve().parents[1]
 DEPOTS_DEFAUT = [r"C:\Project\OPTIMUS", r"C:\Project\banque-assets-evo"]
 
 
-def lancer(cmd, env=None):
+def lancer(cmd, env=None, cwd=None):
     """Lance une commande, rend (code, sortie). Remplacée dans les tests."""
     try:
-        r = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = subprocess.run(cmd, env=env, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
         return r.returncode, (r.stdout + r.stderr).strip()
     except OSError as e:
         return 127, str(e)
@@ -68,6 +68,23 @@ def versions(claude, env, catalogue, run=lancer):
     except ValueError:
         return None
     return {p["id"]: p.get("version", "?") for p in liste if str(p.get("id", "")).endswith("@" + catalogue)}
+
+
+def maj_par_dossier(claude, env, catalogue, run=lancer):
+    """Installations « project » et « local » : update sans --scope ne touche que la portée user (constat 09/12)."""
+    code, out = run([claude, "plugin", "list", "--json"], env=env)
+    try:
+        liste = json.loads(out[out.index("["):]) if not code else []
+    except ValueError:
+        liste = []
+    lignes = []
+    for p in liste[:300]:
+        pid, portee, dossier = str(p.get("id", "")), p.get("scope"), p.get("projectPath")
+        if not pid.endswith("@" + catalogue) or portee not in ("project", "local") or not Path(dossier or "?").is_dir():
+            continue
+        code, out = run([claude, "plugin", "update", pid, "--scope", portee], env=env, cwd=dossier)
+        lignes.append("%s [%s] %s : %s" % (pid, portee, dossier, _derniere(out, code)[:90]))
+    return lignes
 
 
 def maj_installation(nom, env, claude, catalogue, run=lancer):
@@ -119,6 +136,7 @@ def main(argv=None, run=lancer, environ=None):
         lignes += ["== Dépôts =="] + [maj_depot(d, run) for d in depots]
     for nom, env in installations(environ):
         lignes += maj_installation(nom, env, claude, catalogue, run)
+        lignes += maj_par_dossier(claude, env, catalogue, run)
     lignes.append("Redémarrer Claude Code pour charger les nouvelles versions.")
     print("\n".join(lignes))
     return 0
