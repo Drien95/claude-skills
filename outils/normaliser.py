@@ -211,8 +211,9 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     racine, essai = Path(cibles[0]).resolve(), "--essai" in argv
-    if git(racine, "status", "--porcelain").strip():
-        raise SystemExit("dépôt modifié : commiter d'abord")
+    # l'index peut déjà porter la déclaration [gabarit] : seule, l'audit du pre-commit la refuserait
+    if git(racine, "diff", "--name-only").strip() or git(racine, "ls-files", "--others", "--exclude-standard").strip():
+        raise SystemExit("fichiers non indexés : git add ou nettoyer d'abord")
     if not essai:
         git(racine, "switch", "-q", "-C", f"chore/gabarit-{lire_gabarit()[0]}")
     code = appliquer(racine, essai)
