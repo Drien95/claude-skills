@@ -28,7 +28,8 @@ import sys
 import time
 from pathlib import Path
 
-DOSSIERS_DEFAUT = [r"C:\Project\RECHERCHE_GMOD", r"C:\Project\SaintSeiya_GMod"]
+PROJETS = Path(os.environ.get("SS_PROJETS") or Path(__file__).resolve().parents[2])
+DOSSIERS_DEFAUT = [str(PROJETS / nom) for nom in ("RECHERCHE_GMOD", "SaintSeiya_GMod")]
 CAPACITE_DEFAUT = 6
 ATTENTE_MIN, ATTENTE_MAX, MARCHE_OK = 5, 300, 120
 PREFIXE = "claude-rc-"

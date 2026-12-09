@@ -36,5 +36,9 @@ Vérifier une fois en début de fil : écrire dans `/tmp` un fichier texte de 60
 
 Si une règle doit être levée (gros fichier nécessaire, critique sur Opus), le demander à Adrien et suivre sa réponse.
 
-## 7. Git
+## 7. Des outils, pas à la main (règle d'Adrien, 09/12/2026)
+- Une correction qui se répète (plusieurs fichiers, plusieurs lignes semblables) ne se fait jamais à la main : écrire ou réutiliser un outil (script, `ss …`), l'appliquer en une passe, puis vérifier (audit, tests).
+- Un script par type de correction, et une PR par dépôt pour le lot.
+
+## 8. Git
 - Avant une branche, un commit ou une PR : charger `econome:norme-git`. Jamais de push sur main.

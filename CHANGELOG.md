@@ -4,6 +4,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- [econome 0.7.0] Règle d'Adrien « des outils, pas à la main » : dans `regles` et le modèle de passation ; hook de rappel au 5e fichier retouché par Edit.
+
+- Audit à 0 trou et bloquant au commit et en CI. Les outils déduisent le dossier des projets de leur place (`SS_PROJETS` pour forcer).
+
 - `outils/audit.py` : liste le statut de chaque fichier de savoir et de données (généré, vérifié, non vérifié) et échoue s'il reste un trou. Déclarations par dépôt dans `audit.toml` ; branchement au commit et en CI à suivre, dépôt par dépôt.
 
 - [aiguilleur 0.7.0] Départ allégé : le profil `leger` retire Artifact, Workflow, ScheduleWakeup, ReportFindings et ListAgents (« active Artifact » pour en reprendre un). Le bandeau donne la version de chaque plugin.

@@ -1,5 +1,16 @@
 # Lu par outils/audit.py.
-chemins_toleres = ["tests/*"]
+ci = ".github/workflows/verifier.yml"
+# Les plugins tournent depuis le cache de Claude Code : aucun chemin ne se déduit de leur place,
+# leurs valeurs par défaut sont celles du PC. Liste fichier par fichier : un nouveau chemin reste signalé.
+chemins_toleres = [
+    "tests/*",
+    "plugins/builds-evo/mcp/banc_mcp.py",
+    "plugins/builds-evo/mcp/etat_optimus.py",
+    "plugins/builds-evo/statusline/ligne_etat.py",
+    "plugins/econome/hooks/garde_brut.py",
+    "plugins/econome/hooks/passation.py",
+    "plugins/optimus/hooks/rappel_passation.py",
+]
 
 [[genere]]
 fichiers = [".claude-plugin/marketplace.json", "README.md"]
@@ -9,6 +20,8 @@ verifier = "python outils/derives.py --verifier"
 
 [[manuel]]
 etape = "poser le hook dans un clone neuf (python outils/derives.py --installer)"
+accepte = "git n'exécute rien d'un clone neuf sans ce geste ; l'audit signale « hook non posé »"
 
 [[manuel]]
 etape = "lancer maj-plugins.cmd puis redémarrer Claude Code après la fusion d'une PR de plugin"
+accepte = "le redémarrage de Claude Code est un geste d'Adrien"
