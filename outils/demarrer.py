@@ -159,8 +159,7 @@ def poser_effort(sujet, projet, profils=PROFILS):
     if not voulu or avant == voulu or avant not in ("medium", "high"):
         return ""  # xhigh ou autre choisi à la main : on le garde
     local["effortLevel"] = voulu
-    chemin.write_text(json.dumps(local, indent=2, ensure_ascii=False) + "
-", encoding="utf-8")
+    chemin.write_text(json.dumps(local, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return ("=== effort du sujet %s : %s posé (était %s), vaut au plus tard pour la session suivante ; "
             "sinon /effort %s ===" % (sujet, voulu, avant, voulu))
 

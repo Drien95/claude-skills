@@ -110,11 +110,11 @@ class Effort(unittest.TestCase):
             reglages = Path(d) / ".claude" / "settings.local.json"
             reglages.parent.mkdir()
             reglages.write_text('{"effortLevel": "high"}', encoding="utf-8")
-            self.assertIn("medium posé", demarrer.poser_effort("rangement", d))
-            self.assertEqual(demarrer.poser_effort("rangement", d), "")
-            self.assertIn("high posé", demarrer.poser_effort("yeux", d))
+            self.assertIn("medium posé", dm.poser_effort("rangement", d))
+            self.assertEqual(dm.poser_effort("rangement", d), "")
+            self.assertIn("high posé", dm.poser_effort("yeux", d))
             reglages.write_text('{"effortLevel": "xhigh"}', encoding="utf-8")
-            self.assertEqual(demarrer.poser_effort("rangement", d), "")
+            self.assertEqual(dm.poser_effort("rangement", d), "")
 
 
 if __name__ == "__main__":
