@@ -146,8 +146,17 @@ def demarrer(sujet, depot, travail, nb_vie=15, pull=True, sortie=None):
     return corps + "\n\n" + pied
 
 
-def poser_effort(sujet, projet, profils=PROFILS):
-    """Effort du sujet dans <projet>/.claude/settings.local.json ; rend la ligne à afficher, ou ''."""
+ENV_EFFORT = "CLAUDE_CODE_EFFORT_LEVEL"
+
+
+def poser_effort(sujet, projet, profils=PROFILS, libre=False):
+    """Effort du sujet dans <projet>/.claude/settings.local.json ; rend les lignes à afficher, ou ''.
+
+    `effortLevel` ne se lit qu'au démarrage et `--effort` des fils de projet passe devant. Pour qu'un sujet
+    medium tienne toute la session, on pose aussi `env.CLAUDE_CODE_EFFORT_LEVEL=medium` : relu à chaud
+    (pris en compte un tour plus tard), il passe devant `--effort`. Un retrait ne vaut qu'à la session
+    suivante : le hook SessionEnd `effort_fin.py` le retire en fin de session ; un autre sujet aussi.
+    `libre` le retire aussi, pour monter l'effort à la main (/effort xhigh) dans un sujet medium."""
     try:
         c = json.loads(Path(profils).read_text(encoding="utf-8"))
         chemin = Path(projet) / ".claude" / "settings.local.json"
@@ -155,13 +164,23 @@ def poser_effort(sujet, projet, profils=PROFILS):
     except (OSError, ValueError):
         return ""  # dossier sans réglages locaux : rien à poser
     voulu = c.get("efforts_sujets", {}).get(sujet) or c.get("reglages_communs", {}).get("effortLevel")
-    avant = local.get("effortLevel")
-    if not voulu or avant == voulu or avant not in ("medium", "high"):
-        return ""  # xhigh ou autre choisi à la main : on le garde
-    local["effortLevel"] = voulu
-    chemin.write_text(json.dumps(local, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return ("=== effort du sujet %s : %s posé (était %s), vaut au plus tard pour la session suivante ; "
-            "sinon /effort %s ===" % (sujet, voulu, avant, voulu))
+    avant, lignes = local.get("effortLevel"), []
+    if voulu and avant != voulu and avant in ("medium", "high"):  # xhigh choisi à la main : on le garde
+        local["effortLevel"] = voulu
+        lignes.append("=== effort du sujet %s : %s posé (était %s) ===" % (sujet, voulu, avant))
+    env = local.get("env") if isinstance(local.get("env"), dict) else {}
+    if voulu == "medium" and not libre and env.get(ENV_EFFORT) != "medium":
+        local["env"] = dict(env, **{ENV_EFFORT: "medium"})
+        lignes.append("=== effort medium tenu toute la session (env %s, pris en compte au tour suivant) ===" % ENV_EFFORT)
+    elif (voulu != "medium" or libre) and env.get(ENV_EFFORT) == "medium":
+        env.pop(ENV_EFFORT)
+        local["env"] = env
+        if not env:
+            del local["env"]
+        lignes.append("=== medium forcé retiré des réglages : la session en cours le garde, la prochaine reprend son effort normal ===")
+    if lignes:
+        chemin.write_text(json.dumps(local, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return "\n".join(lignes)
 
 
 def ecart_effort(sujet, session, profils=PROFILS):
@@ -175,8 +194,8 @@ def ecart_effort(sujet, session, profils=PROFILS):
         return ""
     if voulu != "medium" or session not in ("high", None, ""):
         return ""
-    return ("=== ÉCART effort : le sujet %s veut medium : charge le skill aiguilleur:moyen maintenant "
-            "(vaut pour ce tour ; sauf effort monté à la main) ===" % sujet)
+    return ("=== ÉCART effort : le sujet %s veut medium : charge le skill aiguilleur:moyen pour ce tour ; "
+            "medium tient ensuite tout seul dès le tour suivant ===" % sujet)
 
 
 def main(argv=None):
@@ -185,6 +204,7 @@ def main(argv=None):
     ap.add_argument("--sans-pull", action="store_true")
     ap.add_argument("--depot", default=os.environ.get("DEMARRER_DEPOT", DEPOT_DEFAUT))
     ap.add_argument("--travail", default=os.environ.get("DEMARRER_TRAVAIL", TRAVAIL_DEFAUT))
+    ap.add_argument("--effort-libre", action="store_true", help="retire le medium forcé (pour /effort xhigh)")
     ap.add_argument("--vie", type=int, default=15, help="nombre de lignes de vie.txt (15)")
     a = ap.parse_args(argv)
     for flux in (sys.stdout, sys.stderr):
@@ -193,7 +213,7 @@ def main(argv=None):
         except Exception:
             pass
     print(demarrer(a.sujet, a.depot, a.travail, a.vie, not a.sans_pull))
-    effort = poser_effort(a.sujet, Path(a.travail).parent)
+    effort = poser_effort(a.sujet, Path(a.travail).parent, libre=a.effort_libre)
     for ligne in (effort, ecart_effort(a.sujet, os.environ.get("CLAUDE_EFFORT"))):
         if ligne:
             print(ligne)

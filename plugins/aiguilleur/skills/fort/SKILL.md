@@ -14,3 +14,5 @@ Au banc du 06/12/2026, Sonnet en xhigh a donné la meilleure note de code (9 sur
 4. Si le changement touche de l'argent, des données de joueurs ou la sécurité, propose l'agent `relecteur` avant le commit.
 
 Au tour suivant, l'effort normal du projet revient tout seul.
+
+Dans une session d'un sujet medium (rangement, refactoring), `demarrer.py` force medium pour toute la session et ce skill n'y change rien. Pour du code subtil, ouvre une session sur un autre sujet ou lance `demarrer.py <sujet> --effort-libre` puis redémarre.
