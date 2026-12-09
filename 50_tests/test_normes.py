@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "40_outils"))
 import audit
 import changelog
 import ci_locale
@@ -103,6 +103,41 @@ class AvisAudit(unittest.TestCase):
         self.assertIn(".tsv", formats["20_donnees"])
         self.assertNotIn("tools", formats)  # nom imposé : non contrôlé
         self.assertIsNone(formats["90_archive"])
+
+
+class Numerotation(unittest.TestCase):
+    def test_anciens_noms_lus_dans_le_gabarit(self):
+        anciens = normaliser.anciens_noms()
+        self.assertEqual(anciens["tests"], "50_tests")
+        self.assertEqual(anciens["docs"], "00_lire")
+        self.assertNotIn("50_tests", anciens)
+        self.assertIn(".py", normaliser.formats_par_dossier()["50_tests"])
+        self.assertNotIn("tests", normaliser.formats_par_dossier())
+
+    def test_avis_dossier_non_numerote_sauf_hors_ou_relais(self):
+        with tempfile.TemporaryDirectory() as d:
+            racine = Path(d)
+            (racine / "tests").mkdir()
+            (racine / "tests" / "a.py").write_text("x", encoding="utf-8")
+            (racine / "tools").mkdir()
+            (racine / "tools" / "b.py").write_text('"""Relais gabarit : ce script est maintenant dans 40_outils/b.py."""\n', encoding="utf-8")
+            liste = ["tests/a.py", "tools/b.py"]
+            avis = audit.avis_numerotation(liste, racine, {})
+            self.assertEqual([m.split("/")[0] for _, m in avis], ["tests"])
+            self.assertEqual(audit.avis_numerotation(liste, racine, {"hors": {"tests": "pourquoi"}}), [])
+
+    def test_relais_laisses_aux_anciens_chemins(self):
+        with tempfile.TemporaryDirectory() as d:
+            racine = Path(d)
+            (racine / "40_outils").mkdir()
+            (racine / "40_outils" / "x.py").write_text("print('ok')\n", encoding="utf-8")
+            (racine / "40_outils" / "y.md").write_text("y", encoding="utf-8")
+            moves = {"tools/x.py": "40_outils/x.py", "tools/y.md": "40_outils/y.md"}
+            crees = normaliser.ecrire_relais(racine, moves, ["tools/*.py"])
+            self.assertEqual(crees, ["tools/x.py"])
+            self.assertTrue(normaliser.est_relais(racine / "tools" / "x.py"))
+            res = subprocess.run([sys.executable, str(racine / "tools" / "x.py")], capture_output=True, text=True, check=False)
+            self.assertEqual(res.stdout.strip(), "ok")
 
 
 if __name__ == "__main__":

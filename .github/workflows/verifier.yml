@@ -1,6 +1,6 @@
 name: Vérifier
 
-# Mêmes étapes qu'en local : ci.toml, lu par tools/ci_locale.py (python tools/ci_locale.py avant chaque push).
+# Mêmes étapes qu'en local : ci.toml, lu par 40_outils/ci_locale.py (python 40_outils/ci_locale.py avant chaque push).
 # Une PR est vérifiée sur Ubuntu seulement (le plus rapide) ; Windows, plateforme du PC, tourne sur main après la fusion.
 on:
   pull_request:
@@ -32,4 +32,4 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get install -y --no-install-recommends luajit
       - name: "CI (ci.toml) : audit, tests, CHANGELOG"
-        run: python tools/ci_locale.py --distant --base origin/${{ github.base_ref || 'main' }}
+        run: python 40_outils/ci_locale.py --distant --base origin/${{ github.base_ref || 'main' }}

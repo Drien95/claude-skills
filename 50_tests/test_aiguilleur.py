@@ -1,7 +1,7 @@
 import json, os, subprocess, sys, tempfile, unittest, shutil
 """Tests de l'aiguilleur (hook, skill outils, allègement et restauration) avec un faux claude."""
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FAUX = os.path.join(RACINE, "tests", "faux", "claude_aiguilleur.py")
+FAUX = os.path.join(RACINE, "50_tests", "faux", "claude_aiguilleur.py")
 
 PLUGINS = [
     {"id": "builds-evo@drien95", "scope": "user", "enabled": True},
@@ -29,7 +29,7 @@ class Banc(unittest.TestCase):
         self.depot = os.path.join(self.t, "depot")
         ign = shutil.ignore_patterns("__pycache__")
         shutil.copytree(os.path.join(RACINE, "plugins", "aiguilleur"), os.path.join(self.depot, "plugins", "aiguilleur"), ignore=ign)
-        shutil.copytree(os.path.join(RACINE, "tools", "config"), os.path.join(self.depot, "tools", "config"), ignore=ign)
+        shutil.copytree(os.path.join(RACINE, "40_outils", "config"), os.path.join(self.depot, "tools", "config"), ignore=ign)
         conf = json.load(open(os.path.join(self.depot, "plugins/aiguilleur/profils.json"), encoding="utf-8"))
         conf["racines"] = [self.racine]
         conf["dossiers"] = {"jeu": ["gmod", "assets"], "site": ["web"]}
