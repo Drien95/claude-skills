@@ -1,0 +1,1 @@
+- outils : `ci_locale.py` + `ci.toml` : la CI en une commande locale (audit, tests, CHANGELOG), tests limités aux fichiers modifiés, hook `pre-push` (saute si l'arbre a déjà passé). La CI GitHub lance le même fichier ; une PR n'est plus vérifiée que sur Ubuntu, Windows tourne sur main après la fusion.

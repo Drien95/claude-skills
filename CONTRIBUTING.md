@@ -12,11 +12,11 @@
 
 ## Avant chaque PR
 ```
-python -m unittest discover -s tests
+python outils/ci_locale.py          # ci.toml : audit, tests, CHANGELOG (aussi lancé par le hook pre-push)
 claude plugin validate plugins/builds-evo
 claude plugin validate .
 ```
-La vérification GitHub (`.github/workflows/verifier.yml`) relance les tests, la cohérence des versions et le CHANGELOG sur chaque PR.
+La vérification GitHub (`.github/workflows/verifier.yml`) lance le même `ci.toml` : sur Ubuntu pour une PR, sur Ubuntu et Windows après la fusion sur main.
 
 ## Versions et releases
 - Semver par plugin : `x.y.z` dans `plugins/<plugin>/.claude-plugin/plugin.json` **et** dans l'entrée du plugin de `.claude-plugin/marketplace.json` (les deux doivent être égales ; le test le vérifie). Écrire la version dans `plugin.json` seulement : `python outils/derives.py` reporte `marketplace.json` et le README, et le hook pre-commit le fait seul (une fois par clone : `python outils/derives.py --installer`).
