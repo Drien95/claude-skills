@@ -9,9 +9,13 @@ Activé **par profil de projet** : l'aiguilleur l'allume dans les dossiers GMod 
 | Garde de lecture | PreToolUse Read | refuse la lecture entière d'un texte > 50 Ko (images, PDF libres) | `LECTURE_MAX_KO` (0 = coupé) |
 | Garde de modèle | PreModelSwitch | bloque un changement de modèle au-delà de 30k de contexte | `MODELE_SEUIL`, `MODELE_LIBRE=1` |
 | Garde de contexte | UserPromptSubmit | rappel à 190k, passation forcée à 200k, blocage à 220k, sous l'auto-compactage (~230k) ; `!force` passe | `GARDE_ALERTE`, `GARDE_BLOCAGE`, `PASSATION_SEUIL` (0 = coupé) |
+| Jauge de contexte | PostToolUse, Stop | contexte réel lu dans le journal de la session (entrée + cache) : état dans `<config>/econome/etat/<session>.json`, message au modèle une fois par palier (190k, 200k, 220k, puis tous les 10k), une ligne de jauge à Adrien à chaque fin de tour, une ligne par tour dans `<config>/econome/tours.tsv` (durée, réponses, appels, jetons de début, de fin, ajoutés, lus) ; `python hooks/jauge.py --etat` affiche le dernier état | mêmes `GARDE_*` et `PASSATION_SEUIL`, `JAUGE_VISIBLE=0` |
 | Garde d'agents | PreToolUse Agent/Task | refuse model opus/fable demandé dans l'appel (sauf `builds-evo:critique-finale`) ; plafond par session | `AGENTS_MAX` (défaut 0 = sans plafond), `AGENTS_CHERS_OK=1` |
 
 `<config>` = `CLAUDE_CONFIG_DIR` s'il est défini, sinon `~/.claude` : rien n'est écrit dans les dépôts.
+
+## Jauge et banc par tour (0.10.0)
+Une session Remote Control n'a pas de ligne d'état : les jetons n'y étaient lisibles ni par Adrien ni par le modèle, et la passation forcée (`passation.py`) ne tourne que pour les sessions lancées par `demarrer.py`. `jauge.py` lit le journal (`transcript_path`) après chaque outil (fin du fichier seulement, < 50 ms sur 60 Mo) et à chaque fin de tour. `tours.tsv` remplit le banc par tour sans action : colonnes `debut fin session tour duree_s reponses appels_outils jetons_debut jetons_fin jetons_ajoutes jetons_lus modele` (heures UTC, `jetons_lus` = somme du contexte relu à chaque réponse). Les appels d'un sous-agent sont ignorés.
 
 ## Fils cloud (projets claude.ai)
 Dans un fil de projet cloud, les skills des plugins se chargent mais **les hooks ne s'exécutent pas** (constat du 08/12/2026). Le skill `econome:regles` y applique les 5 gardes en consignes, et il commence par un test qui dit si les hooks tournent. Pour installer les plugins avant chaque fil : environnement cloud avec un script de setup (`claude plugin marketplace add "$(pwd)/claude-skills"` puis `claude plugin install econome@drien95`). Pour que les hooks s'appliquent vraiment : Remote Control ou `lancer.cmd` sur le PC.

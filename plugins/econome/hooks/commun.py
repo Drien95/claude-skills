@@ -28,9 +28,12 @@ def tailles_contexte(chemin_journal):
                 if '"usage"' not in ligne:
                     continue
                 try:
-                    msg = json.loads(ligne).get("message") or {}
+                    entree = json.loads(ligne)
                 except ValueError:
                     continue
+                if entree.get("isSidechain"):
+                    continue  # sous-agent : son contexte n'est pas celui de la session
+                msg = entree.get("message") or {}
                 u = msg.get("usage") if isinstance(msg, dict) else None
                 if isinstance(u, dict):
                     dernier = ((u.get("input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0)
