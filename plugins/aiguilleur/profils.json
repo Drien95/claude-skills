@@ -11,6 +11,10 @@
   "reglages_communs": {
     "effortLevel": "high"
   },
+  "efforts_sujets": {
+    "rangement": "medium",
+    "refactoring": "medium"
+  },
   "a_installer": [
     "econome@drien95"
   ],

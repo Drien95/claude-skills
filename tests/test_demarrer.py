@@ -103,5 +103,19 @@ class Demarrer(unittest.TestCase):
         self.assertIn("é pupilles", r.stdout.decode("utf-8"))
 
 
+class Effort(unittest.TestCase):
+    def test_effort_par_sujet(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            reglages = Path(d) / ".claude" / "settings.local.json"
+            reglages.parent.mkdir()
+            reglages.write_text('{"effortLevel": "high"}', encoding="utf-8")
+            self.assertIn("medium posé", demarrer.poser_effort("rangement", d))
+            self.assertEqual(demarrer.poser_effort("rangement", d), "")
+            self.assertIn("high posé", demarrer.poser_effort("yeux", d))
+            reglages.write_text('{"effortLevel": "xhigh"}', encoding="utf-8")
+            self.assertEqual(demarrer.poser_effort("rangement", d), "")
+
+
 if __name__ == "__main__":
     unittest.main()

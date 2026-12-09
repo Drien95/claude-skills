@@ -478,6 +478,13 @@ def cible(noms, c):
     return r.get("model"), r.get("effortLevel")
 
 
+def effort_du_sujet(projet, c):
+    """Effort posé par outils/demarrer.py pour le sujet (profils.json, efforts_sujets) : pas un écart."""
+    local = lire_json(os.path.join(projet, ".claude", "settings.local.json"), {}) or {}
+    effort = local.get("effortLevel")
+    return effort if effort in c.get("efforts_sujets", {}).values() else None
+
+
 def cible_conseiller(noms, c):
     return reglages_des_profils(noms, c).get("advisorModel")
 
@@ -639,6 +646,7 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None, carte=None
     avant : modèle et effort lus AVANT d'écrire les réglages (la session en cours a démarré avec eux)."""
     modele, src_m, effort, src_e = avant or modele_effort(projet, entree)
     v_modele, v_effort = cible(noms, c)
+    v_effort = effort_du_sujet(projet, c) or v_effort
     config = os.path.basename(os.path.normpath(dossier_config()))
     distance = session_distante()
     ligne = "Aiguilleur : modèle %s, effort %s (%s), conseiller %s, profil %s, plugins : %s, MCP : %s, config %s%s." % (
