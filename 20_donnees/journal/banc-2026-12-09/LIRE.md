@@ -28,6 +28,7 @@ Rejouer : `python tools/banc_sessions.py SORTIE --depuis 2026-12-08T12:00` puis 
 - B11 CI GitHub claude-skills : médiane 84 s avant #93 (59 runs), 31 s après (7). recherche-gmod 14 s, castlevania 37 s, SaintSeiya_GMod sans workflow.
 - B12 PreToolUse par appel : Bash 6 hooks (150 ms le plus lent, 666 ms cumulés), PowerShell 4 (160, 471), Read 3 (167, 420), Edit 3 (178, 401). Les hooks tournent en parallèle selon la doc, non vérifié ici.
 - B13 Fin de tour : hook le plus lent 0,4 s avec 4 hooks (08/12 après-midi), 1,4 à 2,3 s avec 6 (09/12 vers 02:00).
+- B14 PR de bout en bout avec pr.py (claude-skills #96) : 129 s, dont CI locale 76 s et attente de la CI GitHub 41 s. Autre appel réel relevé dans appels.tsv : aucun exploitable.
 
 ## Leviers, par gain mesurable
 
