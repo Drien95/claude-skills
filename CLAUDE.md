@@ -9,4 +9,6 @@ Repo privé d'Adrien : catalogue de plugins Claude Code (`.claude-plugin/marketp
 - Un hook = un script Python (bibliothèque standard, Windows) + ses tests dans `tests/`.
 - Avant chaque push : `python tools/ci_locale.py` (les étapes de `ci.toml`, les mêmes que la CI GitHub ; le hook `pre-push` la lance, `derives.py --installer` le pose). Fils cloud : le hook n'y tourne pas, la lancer à la main. Avant une PR : aussi `claude plugin validate plugins/builds-evo`.
 - Ouvrir une PR : `python tools/pr.py "titre" --corps corps.md --login Drien95 ...` fait tout en un appel (main fusionné, CI locale, commit, push, PR, assignation, attente de la CI, verdict PRÊTE ou PAS PRÊTE). `--a-jour` seul fusionne main : les fichiers générés en conflit sont régénérés (`[fusion]` de `ci.toml`).
+- Messages de commit : `type(sujet): résumé`, 100 caractères au plus (norme `econome:norme-git`) ; le hook `commit-msg` refuse le reste et la CI contrôle les commits de la PR.
+- Une PR change `CHANGELOG.md` ou ajoute un fragment `changelog.d/` quand elle touche un plugin ; `tools/pr.py` écrit le fragment seul s'il manque (où `ci.toml` l'exige).
 - Pas de secret ni de clé d'API.

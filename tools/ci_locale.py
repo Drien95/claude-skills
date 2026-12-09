@@ -16,9 +16,12 @@ Format de ci.toml (à la racine du dépôt) :
   paralleles = 4                       # facultatif, avec selection : les fichiers de test en 4 processus
   [[etape]]
   nom = "changelog"
-  verif = "changelog"                  # un changement sous `si_modifie` exige un changement sous `exige`
-  si_modifie = "plugins/"
+  verif = "changelog"                  # un changement sous `si_modifie` (motif ou liste, "*" = tout, hors `sauf`)
+  si_modifie = "plugins/"              # exige un changement sous `exige`
   exige = ["CHANGELOG.md", "changelog.d/"]
+  [[etape]]
+  nom = "commits"
+  verif = "commits"                    # messages des commits de base..HEAD : type(sujet): résumé (tools/commit_msg.py)
 Une étape dont l'outil ou le dossier manque est SAUTÉE et signalée, jamais verte en silence.
 Sortie : une ligne par étape, les dernières lignes de la sortie seulement en cas d'échec."""
 import fnmatch
@@ -70,12 +73,28 @@ def selectionner(racine: Path, regle: dict, changes: list[str] | None) -> list[s
     return sorted(f for f in tests | {f"{dossier}/{t}" for t in regle.get("toujours", [])} if (racine / f).is_file())
 
 
+def _concerne(fichier: str, motif: str) -> bool:
+    return fnmatch.fnmatch(fichier, motif) or (motif.endswith("/") and fichier.startswith(motif))
+
+
 def verifier_changelog(etape: dict, changes: list[str] | None) -> tuple[bool, str]:
+    """Un changement sous `si_modifie` (motif ou liste ; "*" = tout), hors `sauf`, exige un changement sous `exige`."""
     if changes is None:
         return True, "SAUTÉ (base de comparaison introuvable)"
-    touche = [f for f in changes if f.startswith(etape["si_modifie"])]
-    ok = not touche or any(f == e or (e.endswith("/") and f.startswith(e)) for f in changes for e in etape["exige"])
-    return ok, "" if ok else f"{etape['si_modifie']} a changé sans {' ni '.join(etape['exige'])}"
+    declenche = etape["si_modifie"] if isinstance(etape["si_modifie"], list) else [etape["si_modifie"]]
+    ecartes = [*etape.get("sauf", []), *etape["exige"]]
+    touche = [f for f in changes if any(_concerne(f, d) for d in declenche) and not any(_concerne(f, e) for e in ecartes)]
+    ok = not touche or any(_concerne(f, e) for f in changes for e in etape["exige"])
+    return ok, "" if ok else f"{touche[0]} (et {len(touche) - 1} autre(s)) a changé sans {' ni '.join(etape['exige'])}"
+
+
+def verifier_commits(base: str, racine: Path) -> tuple[bool, str]:
+    """Les commits de base..HEAD respectent la norme de message (tools/commit_msg.py)."""
+    import commit_msg
+    if git(racine, "rev-parse", "--verify", "-q", base) is None:
+        return True, "SAUTÉ (base de comparaison introuvable)"
+    ecarts = commit_msg.controler_plage(f"{base}..HEAD", racine)
+    return not ecarts, "\n".join(ecarts)
 
 
 def commande(etape: dict, racine: Path, changes: list[str] | None, tout: bool) -> tuple[list[str] | None, str, list[str]]:
@@ -108,8 +127,11 @@ def repartir(racine: Path, fichiers: list[str], n: int) -> list[list[str]]:
 def lancer(etape: dict, racine: Path, changes, tout: bool) -> tuple[str, str, float]:
     """(statut, détail, secondes) : statut OK, ECHEC ou SAUTE."""
     debut = time.monotonic()
-    if etape.get("verif") == "changelog":
-        ok, note = verifier_changelog(etape, changes)
+    if etape.get("verif") in ("changelog", "commits"):
+        if etape["verif"] == "commits":
+            ok, note = verifier_commits(etape["_base"], racine)
+        else:
+            ok, note = verifier_changelog(etape, changes)
         return ("SAUTE" if note.startswith("SAUTÉ") else "OK" if ok else "ECHEC"), note, time.monotonic() - debut
     cmd, note, fichiers = commande(etape, racine, changes, tout)
     if cmd is None:
@@ -167,7 +189,7 @@ def main(argv: list[str]) -> int:
     tout = "--tout" in options or distant
     debut, echecs = time.monotonic(), []
     for etape in config.get("etape", []):
-        statut, detail, duree = lancer(etape, racine, changes, tout)
+        statut, detail, duree = lancer({**etape, "_base": base or config.get("base", "origin/main")}, racine, changes, tout)
         print(f"{statut:<5} {etape['nom']:<12} {duree:5.1f} s  {detail if statut != 'ECHEC' else ''}".rstrip())
         if statut == "ECHEC":
             echecs.append(etape["nom"])

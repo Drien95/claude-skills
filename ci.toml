@@ -18,6 +18,10 @@ verif = "changelog"
 si_modifie = "plugins/"
 exige = ["CHANGELOG.md", "changelog.d/"]
 
+[[etape]]
+nom = "commits"
+verif = "commits"
+
 # Fusion de main (tools/pr.py) : un conflit sur ces fichiers générés se résout en les régénérant.
 [fusion]
 derives = [".claude-plugin/marketplace.json"]
