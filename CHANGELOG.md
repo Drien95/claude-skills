@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- Dépôt : `outils/maj_plugins.py` se relance quand sa propre mise à jour vient d'arriver (09/12/2026). Cause d'econome resté en 0.4.0 sur les portées project et local : le script ramenait le clone sur main mais continuait avec l'ancien code, qui ne traitait pas ces portées. Test `tests/test_maj_plugins.py`.
+
 - Dépôt : `outils/sauvegarder.py` (09/12/2026, demande d'Adrien : ne rien perdre) : copie additive vers D: des dossiers de travail Saint Seiya seulement : miroir git (branches, tags, stash), instantané versionné du non commité (dont atelier_tete, sans git), dossiers lourds hors git et conversations Claude (effacées après 30 jours par défaut). Tests `tests/test_sauvegarder.py`.
 
 - Dépôt : `outils/demarrer.py SUJET` (08/12/2026, demande d'Adrien : démarrer une session PC « en quelques secondes ») : en une commande, `git pull --ff-only` du dépôt castlevania-apprentissage puis `reprise.md` du sujet, 15 dernières lignes de `vie.txt` (avec l'âge du fichier), `LIRE_EN_PREMIER.md` et `<sujet>/LECONS.md`, plus une ligne de temps et de jetons. Pièce absente ou pull en échec : dit, la lecture continue. Mesuré sur un clone réel (jetable, sans le PC) : 0,9 s et ~2 600 jetons pour tout le démarrage, pull compris. Tests `tests/test_demarrer.py`.
@@ -11,6 +13,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 - Dépôt : `outils/serveurs_rc.py` et `outils/serveurs-rc.cmd` (08/12/2026, demande d'Adrien) : serveur `claude remote-control` en terminal pour RECHERCHE_GMOD et SaintSeiya_GMod, démarré à l'ouverture de session Windows (un .cmd par dossier dans Démarrage, fenêtre réduite), relancé s'il s'arrête, un seul par dossier. Raison : session lancée par l'app de bureau = ~90 000 jetons au départ, par le serveur terminal = ~58 000 (mesures du 08/12/2026). Tests `tests/test_serveurs_rc.py`.
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
+
+## [econome 0.6.0] - 2026-12-09
+- Seuils de contexte relevés et fixes (demande d'Adrien) : passation forcée à 150k (avant 120k), rappel à 160k (avant 100k), blocage à 190k (avant 150k). Décalage selon le départ et `GARDE_BASE` retirés. Fenêtre des modèles actuels mesurée à 1 000 000. Test `test_econome_norme` : contexte simulé porté de 130k à 160k pour passer le seuil de passation de 150k.
+
+## [aiguilleur 0.6.1] - 2026-12-09
+- Journal : contexte final signalé au-dessus de 190k (avant 150k).
 
 ## [econome 0.5.0] - 2026-12-09
 - Garde des sources brutes ; passation automatique (Stop) et forcée à 120k ; norme des noms et des passations contrôlée après écriture.

@@ -49,7 +49,7 @@ class Norme(unittest.TestCase):
         reprise.parent.mkdir(parents=True)
         reprise.write_text("# Reprise : rig\n", encoding="utf-8")
         journal = self.t / "j.jsonl"
-        appel = {"message": {"usage": {"input_tokens": 130000}, "content": [
+        appel = {"message": {"usage": {"input_tokens": 160000}, "content": [
             {"type": "tool_use", "name": "Bash", "input": {"command": "python demarrer.py rig"}}]}}
         journal.write_text(json.dumps(appel) + "\n", encoding="utf-8")
         ev = {"transcript_path": str(journal), "session_id": "s1"}

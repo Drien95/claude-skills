@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Garde de contexte (UserPromptSubmit). Repris du projet GMod (R002), 01/12/2026.
 
-- contexte >= GARDE_ALERTE (100 000) : rappel ajouté au message (préparer la passation).
-- contexte >= GARDE_BLOCAGE (150 000) : message bloqué ; faire la passation puis /clear.
+- contexte >= GARDE_ALERTE (160 000) : rappel ajouté au message (préparer la passation).
+- contexte >= GARDE_BLOCAGE (190 000) : message bloqué ; faire la passation puis /clear.
 - Un message qui commence par "!force" passe toujours (pour demander la passation).
 0 = garde coupée.
-Les seuils sont ceux d'une session qui démarre vers GARDE_BASE (45 000, session en terminal). Une session qui démarre
-plus lourd (app de bureau : ~90 000) les voit décalés d'autant, plafonné à 60 000 : sinon la garde sonne dès le
-1er message et bloque après 1 ou 2 tours de travail (constat du 08/12/2026).
+Seuils fixes depuis 0.6.0 (demande d'Adrien, 09/12/2026) : plus de décalage selon le poids de départ. La fenêtre des
+modèles actuels est de 1 000 000 (modelUsage.contextWindow de `claude -p`, 09/12/2026) : la limite est le
+coût de relecture, pas la fenêtre.
 """
 import os
 import sys
@@ -20,14 +20,9 @@ def main():
     ev = commun.lire_evenement()
     if (ev.get("prompt") or "").lstrip().startswith("!force"):
         return 0
-    alerte = commun.entier_env("GARDE_ALERTE", 100000)
-    blocage = commun.entier_env("GARDE_BLOCAGE", 150000)
+    alerte = commun.entier_env("GARDE_ALERTE", 160000)
+    blocage = commun.entier_env("GARDE_BLOCAGE", 190000)
     depart, taille = commun.tailles_contexte(ev.get("transcript_path") or "")
-    decalage = min(max(0, depart - commun.entier_env("GARDE_BASE", 45000)), 60000)
-    if alerte:
-        alerte += decalage
-    if blocage:
-        blocage += decalage
     if 0 < blocage <= taille:
         commun.dire(erreur=True, texte="Contexte à %d jetons (limite %d, départ %d) : chaque message relit tout. Écris '!force' suivi de la "
                          "demande de passation (/builds-evo:relais, /releve...), puis /clear et repars de la "
