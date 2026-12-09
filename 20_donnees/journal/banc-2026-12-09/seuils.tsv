@@ -1,0 +1,6 @@
+jetons	code_sortie	effet
+240000	0	rien
+262144	0	rien
+279999	0	rien
+280000	0	alerte
+300000	2	bloque
