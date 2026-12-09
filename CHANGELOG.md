@@ -15,7 +15,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
 ## [econome 0.6.0] - 2026-12-09
-- Seuils de contexte relevés et fixes (demande d'Adrien) : passation forcée à 150k (avant 120k), rappel à 160k (avant 100k), blocage à 190k (avant 150k). Décalage selon le départ et `GARDE_BASE` retirés. Fenêtre des modèles actuels mesurée à 1 000 000.
+- Seuils de contexte relevés et fixes (demande d'Adrien) : passation forcée à 150k (avant 120k), rappel à 160k (avant 100k), blocage à 190k (avant 150k). Décalage selon le départ et `GARDE_BASE` retirés. Fenêtre des modèles actuels mesurée à 1 000 000. Test `test_econome_norme` : contexte simulé porté de 130k à 160k pour passer le seuil de passation de 150k.
 
 ## [aiguilleur 0.6.1] - 2026-12-09
 - Journal : contexte final signalé au-dessus de 190k (avant 150k).
