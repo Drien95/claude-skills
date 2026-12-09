@@ -13,7 +13,7 @@ chemins_toleres = [
 ]
 
 [[genere]]
-fichiers = [".claude-plugin/marketplace.json", "README.md"]
+fichiers = [".claude-plugin/marketplace.json"]
 par = "outils/derives.py"
 auto = "pre-commit"
 verifier = "python outils/derives.py --verifier"
