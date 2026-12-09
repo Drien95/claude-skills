@@ -1,0 +1,1 @@
+- [econome 0.9.0] Seuils de contexte abaissés sous le compactage auto (~230k) : rappel 190k, passation forcée 200k, blocage 220k (étaient 280k, 285k, 300k). `GARDE_ALERTE`, `GARDE_BLOCAGE` et `PASSATION_SEUIL` restent réglables.

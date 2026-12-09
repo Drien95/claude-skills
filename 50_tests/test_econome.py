@@ -173,17 +173,17 @@ class Contexte(Base):
         g = lambda ctx, depart=42000, prompt="go", **env: lancer(
             "garde_contexte.py", {"prompt": prompt, "transcript_path": self.journal(ctx, depart)}, **env)
         self.assertEqual(g(159000)[:2], (0, ""))
-        rc, s, _ = g(280000)
+        rc, s, _ = g(190000)
         self.assertEqual(rc, 0)
         self.assertIn("garde de contexte", s)
-        self.assertEqual(g(300000)[0], 2)
-        self.assertEqual(g(300000, prompt="!force relais")[0], 0)
-        self.assertEqual(g(300000, GARDE_BLOCAGE="350000")[0], 0)
+        self.assertEqual(g(220000)[0], 2)
+        self.assertEqual(g(220000, prompt="!force relais")[0], 0)
+        self.assertEqual(g(220000, GARDE_BLOCAGE="350000")[0], 0)
 
     def test_seuils_fixes_quel_que_soit_le_depart(self):
         g = lambda ctx, depart: lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(ctx, depart)})
         self.assertEqual(g(159000, 90000)[:2], (0, ""))
-        self.assertEqual(g(300000, 90000)[0], 2)
+        self.assertEqual(g(220000, 90000)[0], 2)
 
 
 if __name__ == "__main__":

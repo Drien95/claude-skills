@@ -24,8 +24,8 @@ Vérifier une fois en début de fil : écrire dans `/tmp` un fichier texte de 60
 - Fabriquer avec Sonnet (effort high, xhigh si c'est subtil). Garder le modèle fort pour concevoir et pour la critique finale.
 
 ## 4. Contexte (garde de contexte)
-- Un fil cloud démarre vers 95-100k. Vers 262k (auto-compactage), passation au plus tard à 285k : finir l'étape en cours, faire la passation du projet (par exemple `passation-saint-seiya`, ou `/builds-evo:relais`), puis proposer un fil neuf.
-- Au-delà de 300k : ne plus rien commencer, seulement la passation.
+- Un fil cloud démarre vers 95-100k. Rappel vers 190k, passation au plus tard à 200k (le compactage auto vient vers 230k) : finir l'étape en cours, faire la passation du projet (par exemple `passation-saint-seiya`, ou `/builds-evo:relais`), puis proposer un fil neuf.
+- Au-delà de 220k : ne plus rien commencer, seulement la passation.
 
 ## 5. Sous-agents (garde d'agents)
 - Jamais de sous-agent sur Opus ou Fable, sauf `builds-evo:critique-finale`. Utiliser Sonnet ou Haiku, ou faire le travail soi-même.
