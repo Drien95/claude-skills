@@ -35,6 +35,10 @@ def lancement(mode="sandbox", places=1, carte="gm_flatgrass", w=1600, h=900, san
             "-noborder", "-w", str(int(w)), "-h", str(int(h)), "-novid", "-nojoy", "-condebug",
             "+gamemode", mode, "+maxplayers", str(places), "+map", carte] + (
             ["+fps_max_nofocus", "60"] if sans_focus else []) + (
+            # 02/12 : hypothèse de la cause des vols de focus (1, 15 puis 105 passages) : changer mat_queue_mode / r_shaderlib
+            # PENDANT la partie (addon, à chaque tâche) recrée le périphérique de rendu, et le moteur se remet au premier plan.
+            # Posés au lancement, l'addon les trouve déjà à 0 et n'y touche plus. À confirmer au prochain essai (accord d'Adrien).
+            ["+mat_queue_mode", "0", "+r_shaderlib", "0"]) + (
             ["-noworkshop"] if eclair else [])   # 21/11 : GMod éclair, sans les addons du workshop (contenu utile copié par l'Atelier)
 
 
