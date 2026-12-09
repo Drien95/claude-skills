@@ -5,7 +5,8 @@
 
 1. Ramène le clone claude-skills sur la dernière version de main (git fetch + merge --ff-only) : le
    catalogue pointe sur ce clone, sans ça rien ne change. Le clone doit être sur main (on ne change
-   jamais de branche dans le clone : /builds-evo:lecon travaille dans un worktree).
+   jamais de branche dans le clone : /builds-evo:lecon travaille dans un worktree). Si ce script a lui-même
+   changé, il se relance : sinon l'ancienne version continue (09/12 : portées project et local oubliées).
 2. --depots : fait de même pour les autres dépôts locaux (défaut C:\\Project\\OPTIMUS et
    C:\\Project\\banque-assets-evo ; autre liste : variable MAJ_DEPOTS, chemins séparés par « ; »).
    Un dépôt absent, hors de main ou qui ne peut pas avancer sans fusion est signalé et laissé tel quel.
@@ -23,7 +24,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[1]
+SCRIPT = Path(__file__).resolve()
+REPO = SCRIPT.parents[1]
 DEPOTS_DEFAUT = [r"C:\Project\OPTIMUS", r"C:\Project\banque-assets-evo"]
 
 
@@ -119,7 +121,7 @@ def installations(environ):
     return res
 
 
-def main(argv=None, run=lancer, environ=None):
+def main(argv=None, run=lancer, environ=None, relancer=subprocess.call, script=SCRIPT):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--depots", action="store_true", help="met aussi à jour OPTIMUS et la banque (MAJ_DEPOTS)")
     ap.add_argument("--sans-git", action="store_true", help="ne touche à aucun dépôt")
@@ -133,7 +135,11 @@ def main(argv=None, run=lancer, environ=None):
         if a.depots:
             liste = environ.get("MAJ_DEPOTS") or ";".join(DEPOTS_DEFAUT)
             depots += [Path(d.strip()) for d in liste.split(";") if d.strip()]
+        avant = script.read_bytes()
         lignes += ["== Dépôts =="] + [maj_depot(d, run) for d in depots]
+        if script.read_bytes() != avant:
+            print(chr(10).join(lignes + ["maj_plugins.py a changé : relance avec la nouvelle version."]), flush=True)
+            return relancer([sys.executable, str(script), "--sans-git"], env=environ)
     for nom, env in installations(environ):
         lignes += maj_installation(nom, env, claude, catalogue, run)
         lignes += maj_par_dossier(claude, env, catalogue, run)
