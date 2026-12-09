@@ -34,3 +34,8 @@ Rejouer : `python tools/banc_sessions.py SORTIE --depuis 2026-12-08T12:00` puis 
 - L1 Alléger encore le départ : PowerShell, post_widget et builds-evo hors build, environ 11 000 jetons estimés, soit environ 8 % des jetons lus. Retrait à tester.
 - L2 Moins d'allers-retours : 10 % de requêtes en moins valent environ 10 % de jetons lus (commandes complètes en un appel).
 - L3 Compacter ou passer la main à 150 000 : 6 % de jetons lus au plus, coût du compactage à déduire.
+
+## Incidents
+
+- I01 Le banc a créé sa branche dans le clone de travail d'Adrien : `git pull` y a échoué (branche sans suivi). Clone remis sur main à jour (#95), rien de perdu. Règle : travailler dans une copie à part, jamais dans son clone.
+- I02 `maj_plugins.py` plante (UnicodeEncodeError, cp1252) quand sa sortie est redirigée ; avec PYTHONIOENCODING=utf-8 il passe, plugins à jour (aiguilleur 0.8.1, builds-evo 0.3.21, econome 0.8.0, optimus 0.3.3).
