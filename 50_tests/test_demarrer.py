@@ -114,7 +114,41 @@ class Effort(unittest.TestCase):
             self.assertEqual(dm.poser_effort("rangement", d), "")
             self.assertIn("high posé", dm.poser_effort("yeux", d))
             reglages.write_text('{"effortLevel": "xhigh"}', encoding="utf-8")
-            self.assertEqual(dm.poser_effort("rangement", d), "")
+            self.assertNotIn("posé (était", dm.poser_effort("rangement", d))  # xhigh gardé
+
+    def test_medium_tient_la_session(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            reglages = Path(d) / ".claude" / "settings.local.json"
+            reglages.parent.mkdir()
+            reglages.write_text('{"effortLevel": "high", "env": {"AUTRE": "1"}}', encoding="utf-8")
+            lu = lambda: json.loads(reglages.read_text(encoding="utf-8"))  # noqa: E731
+            self.assertIn("toute la session", dm.poser_effort("rangement", d))
+            self.assertEqual(lu()["env"], {"AUTRE": "1", dm.ENV_EFFORT: "medium"})
+            self.assertEqual(dm.poser_effort("rangement", d), "")  # déjà posé : rien de neuf
+            self.assertIn("retiré", dm.poser_effort("rangement", d, libre=True))
+            self.assertEqual(lu()["env"], {"AUTRE": "1"})
+            dm.poser_effort("rangement", d)
+            self.assertIn("retiré", dm.poser_effort("yeux", d))  # sujet high : plus de medium forcé
+            self.assertEqual(lu()["env"], {"AUTRE": "1"})
+            reglages.write_text('{"env": {"%s": "xhigh"}}' % dm.ENV_EFFORT, encoding="utf-8")
+            dm.poser_effort("yeux", d)
+            self.assertEqual(lu()["env"][dm.ENV_EFFORT], "xhigh")  # choix manuel respecté
+
+    def test_fin_de_session_retire_le_medium_force(self):
+        import json
+        import tempfile
+        sys.path.insert(0, str(dm.PROFILS.parent / "hooks"))
+        import effort_fin
+        with tempfile.TemporaryDirectory() as d:
+            reglages = Path(d) / ".claude" / "settings.local.json"
+            reglages.parent.mkdir()
+            reglages.write_text('{"effortLevel": "high"}', encoding="utf-8")
+            self.assertFalse(effort_fin.retirer(d))  # rien posé : rien à retirer
+            dm.poser_effort("rangement", d)
+            self.assertTrue(effort_fin.retirer(d))
+            self.assertNotIn("env", json.loads(reglages.read_text(encoding="utf-8")))
 
     def test_ecart_avec_la_session(self):
         for session in ("high", None):  # None : PowerShell ne reçoit pas CLAUDE_EFFORT
