@@ -1,6 +1,6 @@
 {
   "name": "aiguilleur",
-  "version": "0.8.2",
+  "version": "0.9.1",
   "engines": { "claude-code": ">=2.1.323" },
   "description": "Choisit les outils, le modèle et l'effort sans modèle : profil par dossier (plugins, réglages, modèle et effort reposés à chaque démarrage), bandeau de démarrage (modèle, effort, plugins, config, écart au profil), journal par session (jetons, modèles, durée, passation, fin), skills outils, fort (xhigh un tour), concevoir (Opus un tour), journal, tableau ; tableau de bord Windows des sessions ouvertes ; agent relecteur. Zéro jeton hors usage.",
   "author": { "name": "Adrien", "url": "https://github.com/Drien95" },
