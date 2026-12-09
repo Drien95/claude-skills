@@ -34,10 +34,6 @@ apres = ["python 40_outils/derives.py"]
 verifier = ["python -m unittest discover -s 50_tests"]
 
 [gabarit.ranger]
-tools = "40_outils"
 tests = "50_tests"
 journal = "20_donnees/journal"
 
-[gabarit.hors]
-outils = "un seul relais, serveurs_rc.py : le dossier Démarrage de Windows y pointe jusqu'à la réinstallation (python 40_outils/serveurs_rc.py installer)"
-tools = "un seul relais, serveurs_rc.py (même raison que outils)"

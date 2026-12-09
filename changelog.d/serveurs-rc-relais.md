@@ -1,0 +1,1 @@
+- Derniers relais `outils/serveurs_rc.py` et `tools/serveurs_rc.py` retirés : le dossier Démarrage de Windows pointe sur `40_outils\serveurs_rc.py` (réinstallé). Il ne reste qu'un dossier d'outils, `40_outils/`.
