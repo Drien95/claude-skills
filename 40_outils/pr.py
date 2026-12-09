@@ -8,7 +8,7 @@
 --login/--demandeur/--fil : en-tête d'attribution du corps de la PR, assignation du login (la demande de relecture
 est sautée quand le login est l'auteur). Réglages du dépôt dans ci.toml, section [fusion] :
   derives = ["MANIFEST.tsv"]                       fichiers générés : un conflit dessus est résolu en les régénérant
-  regenerer = [["python", "tools/regenerer.py"]]   commandes qui les régénèrent (python = interpréteur courant)
+  regenerer = [["python", "40_outils/regenerer.py"]]   commandes qui les régénèrent (python = interpréteur courant)
 Un conflit sur un autre fichier arrête la fusion et liste les fichiers : rien n'est deviné.
 Sortie : une ligne par étape, verdict final PRÊTE ou PAS PRÊTE avec les raisons."""
 import json

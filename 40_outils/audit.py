@@ -150,7 +150,7 @@ def hook_pose(racine: Path) -> bool:
 def accrochage(racine: Path, decl: dict) -> list[tuple[str, str]]:
     """L'audit doit être branché au pre-commit (hook posé) et à la CI."""
     trous = []
-    sources = (".pre-commit-config.yaml", ".githooks/pre-commit", "tools/precommit.py")
+    sources = (".pre-commit-config.yaml", ".githooks/pre-commit", "tools/precommit.py", "40_outils/precommit.py")
     textes = [(racine / s).read_text(encoding="utf-8") for s in sources if (racine / s).is_file()]
     if not any("audit" in t for t in textes):
         trous.append(("pre-commit", "l'audit n'est pas lancé au commit"))
