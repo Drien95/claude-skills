@@ -1,18 +1,27 @@
 name: Vérifier
 
+# Mêmes étapes qu'en local : ci.toml, lu par tools/ci_locale.py (python tools/ci_locale.py avant chaque push).
+# Une PR est vérifiée sur Ubuntu seulement (le plus rapide) ; Windows, plateforme du PC, tourne sur main après la fusion.
 on:
   pull_request:
   push:
     branches: [main]
 
+concurrency:
+  group: verifier-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   tests:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -21,17 +30,5 @@ jobs:
       - name: LuaJIT (8 tests de garde_lua et de banc_passe, sautés sans lui)
         if: runner.os == 'Linux'
         run: sudo apt-get install -y --no-install-recommends luajit
-      - name: Audit des fichiers (bloquant)
-        run: python tools/audit.py .
-      - name: Tests des hooks et du catalogue
-        run: python -m unittest discover -s tests -v
-      - name: Le CHANGELOG bouge avec les plugins
-        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: |
-          git fetch --depth=1 origin "${{ github.base_ref }}"
-          changes=$(git diff --name-only "origin/${{ github.base_ref }}" HEAD)
-          if echo "$changes" | grep -q '^plugins/' && ! echo "$changes" | grep -qE '^(CHANGELOG\.md$|changelog\.d/)'; then
-            echo "::error::Un plugin a changé sans fragment dans changelog.d/."
-            exit 1
-          fi
+      - name: "CI (ci.toml) : audit, tests, CHANGELOG"
+        run: python tools/ci_locale.py --distant --base origin/${{ github.base_ref || 'main' }}

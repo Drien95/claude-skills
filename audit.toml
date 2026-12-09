@@ -1,5 +1,5 @@
 # Lu par tools/audit.py.
-ci = ".github/workflows/verifier.yml"
+ci = "ci.toml"  # étapes de la CI ; le workflow GitHub les lance par tools/ci_locale.py
 # Les plugins tournent depuis le cache de Claude Code : aucun chemin ne se déduit de leur place,
 # leurs valeurs par défaut sont celles du PC. Liste fichier par fichier : un nouveau chemin reste signalé.
 chemins_toleres = [
