@@ -1,10 +1,11 @@
-# version 1.0.0
+# version 1.1.0
 # numero "-" : nom imposé par un outil, jamais préfixé. Dossier "*/X" : tout dossier racine qui contient X.
 dossier	numero	role	formats	genere	par
 */LECONS.md	-	un dossier par sujet, fiche LECONS.md (lue par demarrer.py et lecons.py)	md	non	
 20_donnees	20	mesures, tables, bases, catalogues	tsv json jsonl sqlite npz	non	
 30_refs	30	références visuelles : planches, fiches, canon	png jpg md html	non	
 90_archive	90	copies figées, jamais modifiées	tous	non	
+changelog.d	-	un fragment de journal par PR, assemblé à la version	md	non	
 docs	-	savoir et documentation, site GitHub Pages, passation	md tsv html	non	
 tools	-	outils du dépôt (paquet Python)	py ps1 cmd	non	
 scripts	-	scripts de lancement et de CI	ps1 sh mjs cmd	non	

@@ -17,6 +17,7 @@ Défauts : dépôt <projets>/RECHERCHE_GMOD\\depots\\castlevania-apprentissage, 
 Python 3.8+, bibliothèque standard. Ne modifie rien d'autre que le pull du dépôt.
 """
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -28,6 +29,7 @@ PROJETS = Path(os.environ.get("SS_PROJETS") or Path(__file__).resolve().parents[
 DEPOT_DEFAUT = str(PROJETS / "RECHERCHE_GMOD" / "depots" / "castlevania-apprentissage")
 TRAVAIL_DEFAUT = str(PROJETS / "RECHERCHE_GMOD" / "travail")
 DELAI_PULL = 25
+PROFILS = Path(__file__).resolve().parents[1] / "plugins" / "aiguilleur" / "profils.json"
 
 
 def jetons(texte):
@@ -144,6 +146,24 @@ def demarrer(sujet, depot, travail, nb_vie=15, pull=True, sortie=None):
     return corps + "\n\n" + pied
 
 
+def poser_effort(sujet, projet, profils=PROFILS):
+    """Effort du sujet dans <projet>/.claude/settings.local.json ; rend la ligne à afficher, ou ''."""
+    try:
+        c = json.loads(Path(profils).read_text(encoding="utf-8"))
+        chemin = Path(projet) / ".claude" / "settings.local.json"
+        local = json.loads(chemin.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return ""  # dossier sans réglages locaux : rien à poser
+    voulu = c.get("efforts_sujets", {}).get(sujet) or c.get("reglages_communs", {}).get("effortLevel")
+    avant = local.get("effortLevel")
+    if not voulu or avant == voulu or avant not in ("medium", "high"):
+        return ""  # xhigh ou autre choisi à la main : on le garde
+    local["effortLevel"] = voulu
+    chemin.write_text(json.dumps(local, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return ("=== effort du sujet %s : %s posé (était %s), vaut au plus tard pour la session suivante ; "
+            "sinon /effort %s ===" % (sujet, voulu, avant, voulu))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Démarrage d'une session PC en une commande")
     ap.add_argument("sujet")
@@ -158,6 +178,9 @@ def main(argv=None):
         except Exception:
             pass
     print(demarrer(a.sujet, a.depot, a.travail, a.vie, not a.sans_pull))
+    effort = poser_effort(a.sujet, Path(a.travail).parent)
+    if effort:
+        print(effort)
     return 0
 
 

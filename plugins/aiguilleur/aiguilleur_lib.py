@@ -458,11 +458,11 @@ def claude(*args, verifier=False, cwd=None):
 
 # --- Modèle et effort imposés, bandeau de démarrage, journal des sessions ---
 
-IMPOSES = ("model", "effortLevel", "advisorModel", "skillOverrides", "permissions")
+IMPOSES = ("model", "effortLevel", "advisorModel", "skillOverrides", "permissions", "env")
 
 
 def reglages_des_profils(noms, c):
-    reglages = dict(c.get("reglages_communs", {}))
+    reglages = {k: dict(v) if isinstance(v, dict) else v for k, v in c.get("reglages_communs", {}).items()}
     for n in noms:
         for k, v in c.get("profils", {}).get(n, {}).get("reglages", {}).items():
             if isinstance(v, dict):
@@ -476,6 +476,13 @@ def cible(noms, c):
     """Modèle et effort voulus par les profils : (modele ou None, effort ou None)."""
     r = reglages_des_profils(noms, c)
     return r.get("model"), r.get("effortLevel")
+
+
+def effort_du_sujet(projet, c):
+    """Effort posé par outils/demarrer.py pour le sujet (profils.json, efforts_sujets) : pas un écart."""
+    local = lire_json(os.path.join(projet, ".claude", "settings.local.json"), {}) or {}
+    effort = local.get("effortLevel")
+    return effort if effort in c.get("efforts_sujets", {}).values() else None
 
 
 def cible_conseiller(noms, c):
@@ -639,6 +646,7 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None, carte=None
     avant : modèle et effort lus AVANT d'écrire les réglages (la session en cours a démarré avec eux)."""
     modele, src_m, effort, src_e = avant or modele_effort(projet, entree)
     v_modele, v_effort = cible(noms, c)
+    v_effort = effort_du_sujet(projet, c) or v_effort
     config = os.path.basename(os.path.normpath(dossier_config()))
     distance = session_distante()
     ligne = "Aiguilleur : modèle %s, effort %s (%s), conseiller %s, profil %s, plugins : %s, MCP : %s, config %s%s." % (

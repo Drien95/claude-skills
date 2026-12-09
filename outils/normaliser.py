@@ -199,7 +199,9 @@ def ouvrir_pr(racine: Path) -> int:
     corps = (f"Rangement automatique (`ss normaliser`) selon le gabarit commun {version} : déplacements, liens et "
              "chemins réécrits, dérivés régénérés, audit et tests passés.\n\n"
              "🤖 Generated with [Claude Code](https://claude.com/claude-code)")
-    return lancer(racine, ["gh", "pr", "create", "--title", titre, "--body", corps])
+    if lancer(racine, ["gh", "pr", "create", "--title", titre, "--body", corps]):
+        return 1
+    return subprocess.run([sys.executable, str(ICI / "pr_prete.py")], cwd=racine, check=False).returncode
 
 
 def main(argv: list[str]) -> int:
