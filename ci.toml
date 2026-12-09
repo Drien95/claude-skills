@@ -1,0 +1,18 @@
+# Lu par outils/ci_locale.py, en local (python outils/ci_locale.py) comme en CI (.github/workflows/verifier.yml).
+base = "origin/main"
+
+[[etape]]
+nom = "audit"
+cmd = ["python", "outils/audit.py", "."]
+
+[[etape]]
+nom = "tests"
+cmd = ["python", "-m", "unittest", "discover", "-s", "tests"]
+# Hors CI, seuls les tests des fichiers modifiés tournent (outils/x.py -> tests/test_x.py) ; le moindre doute rejoue tout.
+selection = {dossier = "tests", motif = "test_{nom}.py", neutres = ["changelog.d/*"]}
+
+[[etape]]
+nom = "changelog"
+verif = "changelog"
+si_modifie = "plugins/"
+exige = ["CHANGELOG.md", "changelog.d/"]
