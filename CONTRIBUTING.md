@@ -1,7 +1,7 @@
 # Travailler sur claude-skills
 
 ## Règles
-1. **Jamais de commit direct sur `main`.** Une branche par changement (`lecon/…`, `skill/…`, `hook/…`, `journal/…`, `release/x.y.z`), une PR, **Adrien merge**.
+1. **Jamais de commit direct sur `main`.** Une branche par changement (`type/sujet-objet`, skill `econome:norme-git`), une PR, **Adrien merge**.
 2. **Chaque erreur corrigée en build devient une ligne dans le bon skill** (voir `plugins/builds-evo/skills/build-evo/references/capitaliser.md`, ou la commande `/builds-evo:lecon`). Format « ce qu'on a vu | cause | règle », daté, avec la source. On remplace une règle contredite au lieu d'empiler.
 3. `SKILL.md` reste court (une page) : le détail va dans `references/`. Une leçon monte dans `SKILL.md` seulement si elle s'applique à chaque build.
 4. Un interdit strict vérifiable sur une commande ou un fichier peut devenir un test de hook, **avec son test** dans `tests/`.

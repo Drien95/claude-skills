@@ -26,7 +26,7 @@
       "name": "econome",
       "source": "./plugins/econome",
       "description": "Gardes anti-gaspillage de jetons pour tout projet : sorties Bash longues résumées, gros fichiers lus par plage, changement de modèle et contexte surveillés, sous-agents chers refusés. Activé par profil de projet (aiguilleur : GMod, OPTIMUS).",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "category": "productivity",
       "keywords": ["tokens", "economie", "hooks", "contexte"]
     },
@@ -34,7 +34,7 @@
       "name": "aiguilleur",
       "source": "./plugins/aiguilleur",
       "description": "Profil d'outils, de modèle et d'effort par projet, reposé à chaque démarrage sans modèle ; bandeau de démarrage (modèle, effort, plugins, config) ; journal des sessions ; outils à la demande ; effort fort ou Opus pour un tour ; relecteur ; tableau de bord des sessions ouvertes.",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "category": "productivity",
       "keywords": ["outils", "profils", "modele", "effort"]
     }
