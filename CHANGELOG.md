@@ -12,6 +12,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 - Dépôt : `outils/maj_plugins.py` et `outils/maj-plugins.cmd` (double-clic, 05/12/2026, demande d'Adrien) : clone claude-skills ramené sur main (`--ff-only`), OPTIMUS et la banque en option (`--depots`), puis `claude plugin marketplace update drien95` et `claude plugin update` de chaque plugin drien95 dans Claude Code par défaut et dans `.claude-gmod`. Tests `tests/test_maj_plugins.py`.
 
+## [econome 0.5.0] - 2026-12-09
+- Garde des sources brutes ; passation automatique (Stop) et forcée à 120k ; norme des noms et des passations contrôlée après écriture.
+- demarrer.py : résumé des dépendances ; maj_plugins.py : installations par projet et local.
+
 ## [aiguilleur 0.6.0] - 2026-12-09
 
 - La poussée automatique manquait le clone castlevania-apprentissage (chemin codé en dur inexistant). Les clones sont maintenant cherchés sous `poussee.racines` et reconnus à leur origine.
