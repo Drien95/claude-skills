@@ -1,0 +1,1 @@
+- outils : `pr.py` n'attend plus la CI GitHub par défaut : il rend la main dès la PR ouverte et assignée, après la CI locale verte (durée de bout en bout affichée). `--attendre SECONDES` rétablit l'attente.
