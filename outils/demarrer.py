@@ -12,8 +12,8 @@ et une dernière ligne de temps (pull, lecture, total, jetons estimés). Une pi�
 ligne, sans arrêter le reste ; un pull qui échoue (réseau, divergence) est dit, et la lecture continue sur
 la copie locale. Remplace 5 ou 6 appels séparés (un aller-retour de modèle chacun) par un seul.
 
-Défauts : dépôt C:\\Project\\RECHERCHE_GMOD\\depots\\castlevania-apprentissage, travail
-C:\\Project\\RECHERCHE_GMOD\\travail ; variables DEMARRER_DEPOT et DEMARRER_TRAVAIL, ou options.
+Défauts : dépôt <projets>/RECHERCHE_GMOD\\depots\\castlevania-apprentissage, travail
+<projets>/RECHERCHE_GMOD\\travail ; variables DEMARRER_DEPOT et DEMARRER_TRAVAIL, ou options.
 Python 3.8+, bibliothèque standard. Ne modifie rien d'autre que le pull du dépôt.
 """
 import argparse
@@ -24,8 +24,9 @@ import sys
 import time
 from pathlib import Path
 
-DEPOT_DEFAUT = r"C:\Project\RECHERCHE_GMOD\depots\castlevania-apprentissage"
-TRAVAIL_DEFAUT = r"C:\Project\RECHERCHE_GMOD\travail"
+PROJETS = Path(os.environ.get("SS_PROJETS") or Path(__file__).resolve().parents[2])
+DEPOT_DEFAUT = str(PROJETS / "RECHERCHE_GMOD" / "depots" / "castlevania-apprentissage")
+TRAVAIL_DEFAUT = str(PROJETS / "RECHERCHE_GMOD" / "travail")
 DELAI_PULL = 25
 
 

@@ -5,7 +5,7 @@ set PYTHONUTF8=1
 set CLAUDE_CONFIG_DIR=
 if exist alleger-fini.txt del alleger-fini.txt
 echo === 1. Tests de l'aiguilleur (faux claude, rien ne change) === > alleger.log
-echo Pense a faire git pull dans C:\Project\claude-skills avant. >> alleger.log
+echo Pense a faire git pull dans le dossier claude-skills avant. >> alleger.log
 python -W ignore -m unittest discover -s ..\..\tests -t ..\.. -p test_aiguilleur.py -v >> alleger.log 2>&1
 if errorlevel 1 goto echec
 echo. >> alleger.log

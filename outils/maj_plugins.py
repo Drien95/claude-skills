@@ -7,8 +7,8 @@
    catalogue pointe sur ce clone, sans ça rien ne change. Le clone doit être sur main (on ne change
    jamais de branche dans le clone : /builds-evo:lecon travaille dans un worktree). Si ce script a lui-même
    changé, il se relance : sinon l'ancienne version continue (09/12 : portées project et local oubliées).
-2. --depots : fait de même pour les autres dépôts locaux (défaut C:\\Project\\OPTIMUS et
-   C:\\Project\\banque-assets-evo ; autre liste : variable MAJ_DEPOTS, chemins séparés par « ; »).
+2. --depots : fait de même pour les autres dépôts locaux (défaut <projets>/OPTIMUS et
+   <projets>/banque-assets-evo ; autre liste : variable MAJ_DEPOTS, chemins séparés par « ; »).
    Un dépôt absent, hors de main ou qui ne peut pas avancer sans fusion est signalé et laissé tel quel.
 3. Pour chaque installation (Claude Code par défaut, puis %USERPROFILE%\\.claude-gmod si le dossier
    existe) : `claude plugin marketplace update drien95`, puis `claude plugin update` de chaque plugin
@@ -26,7 +26,8 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve()
 REPO = SCRIPT.parents[1]
-DEPOTS_DEFAUT = [r"C:\Project\OPTIMUS", r"C:\Project\banque-assets-evo"]
+PROJETS = Path(os.environ.get("SS_PROJETS") or Path(__file__).resolve().parents[2])
+DEPOTS_DEFAUT = [str(PROJETS / nom) for nom in ("OPTIMUS", "banque-assets-evo")]
 
 
 def lancer(cmd, env=None, cwd=None):

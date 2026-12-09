@@ -4,7 +4,7 @@ Usage : python sauvegarder.py
 Trois niveaux : miroir git (branches, tags, stash), instantané versionné du non commité,
 copie des dossiers lourds hors git et de l'historique des conversations Claude.
 Les sources sont seulement lues. Rien n'est jamais effacé à destination.
-Seuls les dossiers listés ici sont parcourus, jamais le reste de C:/Project.
+Seuls les dossiers listés ici sont parcourus, jamais le reste du dossier des projets.
 """
 import datetime
 import os
@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-SOURCE = Path(os.environ.get("SAUVEGARDE_SOURCE", "C:/Project"))
+SOURCE = Path(os.environ.get("SAUVEGARDE_SOURCE") or Path(__file__).resolve().parents[2])
 DEST = Path(os.environ.get("SAUVEGARDE_DEST", "D:/sauvegarde_travail"))
 CLAUDE = Path(os.environ.get("SAUVEGARDE_CLAUDE", str(Path.home() / ".claude")))
 DEPOTS = ["SaintSeiya_GMod", "RECHERCHE_GMOD", "claude-skills",

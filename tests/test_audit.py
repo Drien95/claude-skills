@@ -1,8 +1,10 @@
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
 import audit  # noqa: E402
@@ -22,11 +24,16 @@ class TestAudit(unittest.TestCase):
         return sorted(g for g, _ in resultat["trous"])
 
     def test_signale_invalide_lien_mort_chemin_et_branchement(self):
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"CI": ""}):
             a = self.depot(tmp, {"a.json": "{", "b.md": "[x](absent.md)", "c.py": "P = 'C:/Project/x'",
                                  "d.tsv": "a\tb\n1\t2\t3\n"})
             self.assertEqual(self.genres(a), ["chemin en dur", "ci", "invalide", "invalide", "lien mort",
                                               "pre-commit", "pre-commit"])
+
+    def test_clone_de_ci_sans_hook(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"CI": "true"}):
+            a = self.depot(tmp, {"a.md": "x"})
+            self.assertEqual(self.genres(a), ["ci", "pre-commit"])
 
     def test_derive_sans_automatisme_ni_verification(self):
         decl = '[[genere]]\nfichiers = ["x.tsv"]\npar = "g.py"\n[[manuel]]\netape = "e"\n'

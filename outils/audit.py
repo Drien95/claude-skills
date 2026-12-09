@@ -15,6 +15,7 @@ Déclarations dans `audit.toml` à la racine du dépôt :
 """
 import fnmatch
 import json
+import os
 import re
 import sqlite3
 import subprocess
@@ -136,6 +137,13 @@ def regle_genere(racine: Path, chemin: str, regles: list[dict]) -> dict | None:
     return None
 
 
+def hook_pose(racine: Path) -> bool:
+    """Vrai si git trouve un hook pre-commit, y compris depuis un worktree ou avec core.hooksPath."""
+    r = subprocess.run(["git", "-C", str(racine), "rev-parse", "--git-path", "hooks/pre-commit"],
+                       capture_output=True, text=True, encoding="utf-8", check=False)
+    return r.returncode == 0 and (racine / r.stdout.strip()).is_file()
+
+
 def accrochage(racine: Path, decl: dict) -> list[tuple[str, str]]:
     """L'audit doit être branché au pre-commit (hook posé) et à la CI."""
     trous = []
@@ -143,9 +151,8 @@ def accrochage(racine: Path, decl: dict) -> list[tuple[str, str]]:
     textes = [(racine / s).read_text(encoding="utf-8") for s in sources if (racine / s).is_file()]
     if not any("audit" in t for t in textes):
         trous.append(("pre-commit", "l'audit n'est pas lancé au commit"))
-    r = subprocess.run(["git", "-C", str(racine), "config", "core.hooksPath"], capture_output=True, check=False)
-    pose = r.returncode == 0 or (racine / ".git/hooks/pre-commit").is_file()
-    if not pose and not decl.get("clone_jetable"):
+    jetable = decl.get("clone_jetable") or os.environ.get("CI")  # un clone de CI ne committe pas
+    if not jetable and not hook_pose(racine):
         trous.append(("pre-commit", "hook non posé dans ce clone"))
     ci = decl.get("ci")
     if not ci or not (racine / ci).is_file() or "audit" not in (racine / ci).read_text(encoding="utf-8"):

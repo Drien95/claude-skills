@@ -21,6 +21,8 @@ maj: AAAA-MM-JJ
 ## PR ouvertes
 ## Pièges
 ```
+Règle permanente, à suivre à chaque reprise : toute tâche répétitive ou mécanique passe par un outil écrit ou réutilisé (script, `ss …`), jamais à la main. Une commande = une étape complète.
+
 Une demi-page (2 200 caractères). `## Auto` est écrit par le hook à chaque fin de tour : ne pas l'éditer.
 
 ## Qui contrôle
