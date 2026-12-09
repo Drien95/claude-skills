@@ -1,0 +1,25 @@
+# version 1.0.0
+# numero "-" : nom imposé par un outil, jamais préfixé. Dossier "*/X" : tout dossier racine qui contient X.
+dossier	numero	role	formats	genere	par
+*/LECONS.md	-	un dossier par sujet, fiche LECONS.md (lue par demarrer.py et lecons.py)	md	non	
+20_donnees	20	mesures, tables, bases, catalogues	tsv json jsonl sqlite npz	non	
+30_refs	30	références visuelles : planches, fiches, canon	png jpg md html	non	
+90_archive	90	copies figées, jamais modifiées	tous	non	
+docs	-	savoir et documentation, site GitHub Pages, passation	md tsv html	non	
+tools	-	outils du dépôt (paquet Python)	py ps1 cmd	non	
+scripts	-	scripts de lancement et de CI	ps1 sh mjs cmd	non	
+tests	-	tests	py lua ts	non	
+src	-	sources du produit	tous	non	
+site	-	gabarit du site, entrée de scripts/build.mjs	html	non	
+travail	-	travail en cours sur le PC (chemin lu par ss.toml)	tous	non	
+gamemodes	-	nom imposé par GMod	lua	non	
+addons	-	nom imposé par GMod	lua	non	
+maps	-	nom imposé par GMod	bsp vmf	non	
+plugins	-	nom imposé par la place de marché de plugins	md py json	non	
+panel	-	service web (paquet Node)	ts	non	
+natif	-	code C++	cpp hpp	non	
+types	-	déclarations de types pour l'éditeur	lua	non	
+.github	-	nom imposé par GitHub	yml	non	
+.githooks	-	hooks git versionnés	sh	non	
+.claude	-	nom imposé par Claude Code	md json	non	
+.claude-plugin	-	nom imposé par Claude Code	json	oui	outils/derives.py
