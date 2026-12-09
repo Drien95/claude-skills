@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- `outils/derives.py` : `marketplace.json` et les versions du README générés depuis les `plugin.json` (hook pre-commit, test en CI). Le README annonçait encore builds-evo 0.3.0 et econome 0.2.0.
+
 - Dépôt : `outils/maj_plugins.py` se relance quand sa propre mise à jour vient d'arriver (09/12/2026). Cause d'econome resté en 0.4.0 sur les portées project et local : le script ramenait le clone sur main mais continuait avec l'ancien code, qui ne traitait pas ces portées. Test `tests/test_maj_plugins.py`.
 
 - Dépôt : `outils/sauvegarder.py` (09/12/2026, demande d'Adrien : ne rien perdre) : copie additive vers D: des dossiers de travail Saint Seiya seulement : miroir git (branches, tags, stash), instantané versionné du non commité (dont atelier_tete, sans git), dossiers lourds hors git et conversations Claude (effacées après 30 jours par défaut). Tests `tests/test_sauvegarder.py`.
