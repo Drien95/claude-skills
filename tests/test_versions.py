@@ -19,6 +19,8 @@ class Catalogue(unittest.TestCase):
 
     def test_version_dans_changelog(self):
         log = (RACINE / "CHANGELOG.md").read_text(encoding="utf-8")
+        for f in sorted(RACINE.glob("changelog.d/*.md")):
+            log += "\n" + f.read_text(encoding="utf-8")
         self.assertIn("## Non publié", log)
         for p in self.marche["plugins"]:
             self.assertIn("[%s %s]" % (p["name"], p["version"]), log, "version absente du CHANGELOG")
