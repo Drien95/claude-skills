@@ -1,0 +1,14 @@
+# Lu par outils/audit.py.
+chemins_toleres = ["tests/*"]
+
+[[genere]]
+fichiers = [".claude-plugin/marketplace.json", "README.md"]
+par = "outils/derives.py"
+auto = "pre-commit"
+verifier = "python outils/derives.py --verifier"
+
+[[manuel]]
+etape = "poser le hook dans un clone neuf (python outils/derives.py --installer)"
+
+[[manuel]]
+etape = "lancer maj-plugins.cmd puis redémarrer Claude Code après la fusion d'une PR de plugin"

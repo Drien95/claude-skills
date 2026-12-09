@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- `outils/audit.py` : liste le statut de chaque fichier de savoir et de données (généré, vérifié, non vérifié) et échoue s'il reste un trou. Déclarations par dépôt dans `audit.toml` ; branchement au commit et en CI à suivre, dépôt par dépôt.
+
 - [aiguilleur 0.7.0] Départ allégé : le profil `leger` retire Artifact, Workflow, ScheduleWakeup, ReportFindings et ListAgents (« active Artifact » pour en reprendre un). Le bandeau donne la version de chaque plugin.
 
 - `outils/derives.py` : `marketplace.json` et les versions du README générés depuis les `plugin.json` (hook pre-commit, test en CI). Le README annonçait encore builds-evo 0.3.0 et econome 0.2.0.
