@@ -2,7 +2,7 @@
 """Une PR en une commande : à jour sur main, CI locale, commit, push, PR, assignation, attente de la CI.
 
   python 40_outils/pr.py TITRE [--corps FICHIER] [--commit MESSAGE] [--trailer LIGNE]... [--base main]
-                            [--login GITHUB] [--demandeur NOM] [--fil URL] [--attendre SECONDES]
+                            [--login GITHUB] [--demandeur NOM] [--fil URL] [--attendre SECONDES]   (0 par défaut : rend la main dès la PR créée)
   python 40_outils/pr.py --a-jour       seulement fusionner origin/main (dérivés régénérés tout seuls)
 
 --login/--demandeur/--fil : en-tête d'attribution du corps de la PR, assignation du login (la demande de relecture
@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 OK_CONCLUSIONS = {"success", "neutral", "skipped"}
+DEBUT = time.monotonic()
 
 
 def sh(racine: Path, *cmd: str) -> tuple[int, str]:
@@ -121,7 +122,7 @@ def lire(argv: list[str]):
         p.add_argument(nom)
     p.add_argument("--trailer", action="append", default=[])
     p.add_argument("--base", default="main")
-    p.add_argument("--attendre", type=float, default=300)
+    p.add_argument("--attendre", type=float, default=0)
     p.add_argument("--a-jour", action="store_true")
     p.add_argument("--help", "-h", action="store_true")
     return p.parse_args(argv)
@@ -178,6 +179,9 @@ def main(argv: list[str]) -> int:
         auteur = api(racine, f"repos/{repo}/pulls/{numero}")["user"]["login"]
         if auteur.lower() != login.lower():
             api(racine, f"repos/{repo}/pulls/{numero}/requested_reviewers", f"reviewers[]={login}", methode="POST")
+    if a.attendre <= 0:  # Adrien fusionne dès le vert local : on rend la main sans attendre GitHub
+        print(f"PRÊTE (CI locale verte, GitHub non attendu) : #{numero} en {time.monotonic() - DEBUT:.0f} s")
+        return 0
     sha = sh(racine, "git", "rev-parse", "HEAD")[1]
     limite = time.monotonic() + a.attendre
     debut = time.monotonic()
