@@ -208,6 +208,7 @@ def auditer(racine: Path) -> dict:
     trous += [("étape manuelle", m["etape"]) for m in decl.get("manuel", []) if not m.get("accepte")]
     if git and "gabarit" in decl:
         trous += normaliser.hors_gabarit(liste, decl["gabarit"], normaliser.lire_gabarit()[1])
+        trous += [("nom", f"{f} : espace ou accent") for f in liste if " " in f or not f.isascii()]
     if git:
         trous += _derives(racine, decl.get("genere", [])) + accrochage(racine, decl)
     return {"racine": racine, "git": git, "lignes": lignes, "trous": trous, "acceptees": acceptees}

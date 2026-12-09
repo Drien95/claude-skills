@@ -42,6 +42,12 @@ class TestAudit(unittest.TestCase):
             self.assertEqual(genres.count("dérivé"), 2)
             self.assertIn("étape manuelle", genres)
 
+    def test_nom_avec_espace_ou_accent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            decl = '[gabarit]\nversion = "1.0.0"\n'
+            a = self.depot(tmp, {"audit.toml": decl, "a b.md": "x", "é.md": "x", "ok_1.md": "x"})
+            self.assertEqual(self.genres(a).count("nom"), 2)
+
     def test_depot_complet_sans_trou(self):
         decl = ('ci = "ci.sh"\nclone_jetable = true\n[[genere]]\nfichiers = ["x.tsv"]\npar = "g.py"\n'
                 'auto = "pre-commit"\nverifier = "git --version"\n'
