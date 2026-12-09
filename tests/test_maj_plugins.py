@@ -90,5 +90,40 @@ class Installations(unittest.TestCase):
         self.assertIn("Redémarrer", sortie.getvalue())
 
 
+class Relance(unittest.TestCase):
+    def lancer_main(self, change):
+        with tempfile.TemporaryDirectory() as d:
+            script = Path(d) / "maj_plugins.py"
+            script.write_text("v1", encoding="utf-8")
+            appels, relances = [], []
+
+            def run(cmd, env=None, cwd=None):
+                appels.append(cmd)
+                if change and "merge" in cmd:
+                    script.write_text("v2", encoding="utf-8")
+                if "rev-parse" in cmd:
+                    return 0, "main"
+                return 0, "[]"
+
+            def relancer(cmd, env=None):
+                relances.append(cmd)
+                return 7
+
+            with redirect_stdout(io.StringIO()):
+                code = mp.main([], run=run, environ={"HOME": d}, relancer=relancer, script=script)
+            return code, relances, appels
+
+    def test_script_change_relance_sans_git(self):
+        code, relances, appels = self.lancer_main(True)
+        self.assertEqual((code, len(relances)), (7, 1))
+        self.assertEqual(relances[0][-1], "--sans-git")
+        self.assertFalse([c for c in appels if "plugin" in c])  # l'ancienne version ne met rien à jour
+
+    def test_script_inchange_continue(self):
+        code, relances, appels = self.lancer_main(False)
+        self.assertEqual((code, relances), (0, []))
+        self.assertTrue([c for c in appels if "plugin" in c])
+
+
 if __name__ == "__main__":
     unittest.main()

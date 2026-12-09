@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- Dépôt : `outils/maj_plugins.py` se relance quand sa propre mise à jour vient d'arriver (09/12/2026). Cause d'econome resté en 0.4.0 sur les portées project et local : le script ramenait le clone sur main mais continuait avec l'ancien code, qui ne traitait pas ces portées. Test `tests/test_maj_plugins.py`.
+
 - Dépôt : `outils/sauvegarder.py` (09/12/2026, demande d'Adrien : ne rien perdre) : copie additive vers D: des dossiers de travail Saint Seiya seulement : miroir git (branches, tags, stash), instantané versionné du non commité (dont atelier_tete, sans git), dossiers lourds hors git et conversations Claude (effacées après 30 jours par défaut). Tests `tests/test_sauvegarder.py`.
 
 - Dépôt : `outils/demarrer.py SUJET` (08/12/2026, demande d'Adrien : démarrer une session PC « en quelques secondes ») : en une commande, `git pull --ff-only` du dépôt castlevania-apprentissage puis `reprise.md` du sujet, 15 dernières lignes de `vie.txt` (avec l'âge du fichier), `LIRE_EN_PREMIER.md` et `<sujet>/LECONS.md`, plus une ligne de temps et de jetons. Pièce absente ou pull en échec : dit, la lecture continue. Mesuré sur un clone réel (jetable, sans le PC) : 0,9 s et ~2 600 jetons pour tout le démarrage, pull compris. Tests `tests/test_demarrer.py`.
