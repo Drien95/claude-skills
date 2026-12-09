@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Coût des hooks PreToolUse par appel d'outil : chaque hook installé est lancé à blanc et chronométré.
 
-  python tools/banc_hooks.py SORTIE.tsv [--projet DOSSIER] [--tours N]
+  python 40_outils/banc_hooks.py SORTIE.tsv [--projet DOSSIER] [--tours N]
 
 Seuls les PreToolUse sont lancés (ils ne font que lire et décider) ; Stop et SessionStart écrivent des
 fichiers et se lisent dans les journaux (banc_sessions.py)."""

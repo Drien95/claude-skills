@@ -1,15 +1,15 @@
-# Lu par tools/ci_locale.py, en local (python tools/ci_locale.py) comme en CI (.github/workflows/verifier.yml).
+# Lu par 40_outils/ci_locale.py, en local (python 40_outils/ci_locale.py) comme en CI (.github/workflows/verifier.yml).
 base = "origin/main"
 
 [[etape]]
 nom = "audit"
-cmd = ["python", "tools/audit.py", "."]
+cmd = ["python", "40_outils/audit.py", "."]
 
 [[etape]]
 nom = "tests"
-cmd = ["python", "-m", "unittest", "discover", "-s", "tests"]
-# Hors CI, seuls les tests des fichiers modifiés tournent (tools/x.py -> tests/test_x.py) ; le moindre doute rejoue tout.
-selection = {dossier = "tests", motif = "test_{nom}.py", neutres = ["changelog.d/*"]}
+cmd = ["python", "-m", "unittest", "discover", "-s", "50_tests"]
+# Hors CI, seuls les tests des fichiers modifiés tournent (40_outils/x.py -> 50_tests/test_x.py) ; le moindre doute rejoue tout.
+selection = {dossier = "50_tests", motif = "test_{nom}.py", neutres = ["changelog.d/*"]}
 paralleles = 4  # un processus par coeur (4 sur GitHub) : le plus long fichier de test dure 8 s
 
 [[etape]]
@@ -22,7 +22,7 @@ exige = ["CHANGELOG.md", "changelog.d/"]
 nom = "commits"
 verif = "commits"
 
-# Fusion de main (tools/pr.py) : un conflit sur ces fichiers générés se résout en les régénérant.
+# Fusion de main (40_outils/pr.py) : un conflit sur ces fichiers générés se résout en les régénérant.
 [fusion]
 derives = [".claude-plugin/marketplace.json"]
-regenerer = [["python", "tools/derives.py"]]
+regenerer = [["python", "40_outils/derives.py"]]

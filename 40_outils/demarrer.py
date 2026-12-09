@@ -1,0 +1,188 @@
+"""Démarrage d'une session PC en une commande : tout ce qu'il faut lire, en un seul aller-retour.
+
+    python 40_outils/demarrer.py SUJET [--sans-pull] [--depot D] [--travail T] [--vie N]
+
+Fait, dans l'ordre : `git pull --ff-only` du dépôt d'apprentissage (castlevania-apprentissage), puis
+imprime ensemble :
+  1. <travail>\\<sujet>\\reprise.md (en entier)
+  2. les N dernières lignes (15) de <travail>\\<sujet>\\vie.txt, avec l'âge de la dernière mise à jour
+  3. LIRE_EN_PREMIER.md du dépôt
+  4. <sujet>\\LECONS.md du dépôt
+et une dernière ligne de temps (pull, lecture, total, jetons estimés). Une pièce absente est dite en une
+ligne, sans arrêter le reste ; un pull qui échoue (réseau, divergence) est dit, et la lecture continue sur
+la copie locale. Remplace 5 ou 6 appels séparés (un aller-retour de modèle chacun) par un seul.
+
+Défauts : dépôt <projets>/RECHERCHE_GMOD\\depots\\castlevania-apprentissage, travail
+<projets>/RECHERCHE_GMOD\\travail ; variables DEMARRER_DEPOT et DEMARRER_TRAVAIL, ou options.
+Python 3.8+, bibliothèque standard. Ne modifie rien d'autre que le pull du dépôt.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+PROJETS = Path(os.environ.get("SS_PROJETS") or Path(__file__).resolve().parents[2])
+DEPOT_DEFAUT = str(PROJETS / "RECHERCHE_GMOD" / "depots" / "castlevania-apprentissage")
+TRAVAIL_DEFAUT = str(PROJETS / "RECHERCHE_GMOD" / "travail")
+DELAI_PULL = 25
+PROFILS = Path(__file__).resolve().parents[1] / "plugins" / "aiguilleur" / "profils.json"
+
+
+def jetons(texte):
+    """Estimation (longueur / 3,2), la même que tools/vers_tsv.py du dépôt d'apprentissage."""
+    return int(len(texte) / 3.2)
+
+
+def git(depot, *args, delai=DELAI_PULL):
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", LC_ALL="C")
+    try:
+        r = subprocess.run(["git", "-C", str(depot)] + list(args), capture_output=True, timeout=delai,
+                           encoding="utf-8", errors="replace", env=env)
+    except Exception as e:
+        return None, "", "délai dépassé ou git absent (%s)" % type(e).__name__
+    return r.returncode, r.stdout.strip(), r.stderr.strip()
+
+
+def tirer(depot):
+    """Ligne d'état du pull. Jamais d'exception : un échec est dit, la lecture continue."""
+    if not Path(depot).is_dir() or git(depot, "rev-parse", "--git-dir")[0] != 0:
+        return "pull : dépôt absent ou pas un dépôt git (%s), lecture impossible" % depot
+    avant = git(depot, "rev-parse", "HEAD")[1]
+    code, _, err = git(depot, "pull", "--ff-only", "--quiet")
+    if code != 0:
+        derniere = next((l.strip() for l in err.splitlines() if l.strip()), "échec")
+        return "pull : ÉCHEC (%s), lecture de la copie locale" % re.sub(r"(https?://)[^/@\s]+@", r"\1***@", derniere)[:160]
+    apres = git(depot, "rev-parse", "HEAD")[1]
+    if avant == apres:
+        ligne = "pull : déjà à jour"
+    else:
+        n = git(depot, "rev-list", "--count", "%s..%s" % (avant, apres))[1] or "?"
+        ligne = "pull : +%s commit(s)" % n
+    avance = git(depot, "rev-list", "--count", "@{u}..HEAD")
+    if avance[0] == 0 and avance[1] not in ("", "0"):
+        ligne += " ; ATTENTION %s commit(s) locaux non poussés" % avance[1]
+    return ligne
+
+
+def lire(chemin):
+    try:
+        with open(chemin, encoding="utf-8-sig") as f:
+            return f.read()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def age(chemin):
+    s = max(0, time.time() - os.path.getmtime(chemin))
+    return "%d s" % s if s < 90 else "%d min" % (s // 60) if s < 5400 else "%.1f h" % (s / 3600)
+
+
+def sujets(depot):
+    try:
+        return sorted(p.parent.name for p in Path(depot).glob("*/LECONS.md"))
+    except OSError:
+        return []
+
+
+def dependances(depot, sujet):
+    """Résumé court de chaque dépendance (sujets.tsv, colonne depend) : portée et décisions d'Adrien."""
+    table = lire(Path(depot) / "sujets.tsv") or ""
+    deps = next((l.split("\t")[3] for l in table.splitlines()[1:] if l.split("\t")[0] == sujet and l.count("\t") >= 3), "")
+    lignes = []
+    for d in [x for x in deps.split(",") if x][:6]:
+        fiche = lire(Path(depot) / d / "LECONS.md") or ""
+        portee = re.search(r"^portee: (.*)$", fiche, re.M)
+        lignes.append("%s : %s" % (d, portee.group(1)[:160] if portee else "pas de fiche"))
+        lignes += ["  " + l[:160] for l in fiche.splitlines() if "[DEC]" in l][:3]
+    return "\n".join(lignes)
+
+
+def valider_sujet(sujet):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", sujet or ""):
+        raise SystemExit("sujet invalide : lettres, chiffres, _ et - seulement (reçu %r)" % sujet)
+
+
+def demarrer(sujet, depot, travail, nb_vie=15, pull=True, sortie=None):
+    """Texte complet du démarrage (et ses temps). `sortie` reçoit chaque morceau, pour l'impression en direct."""
+    valider_sujet(sujet)
+    t0 = time.time()
+    morceaux = []
+
+    def ajouter(titre, corps):
+        morceaux.append("=== %s ===\n%s" % (titre, corps.rstrip()))
+
+    etat_pull = tirer(depot) if pull else "pull : sauté (--sans-pull)"
+    t1 = time.time()
+    dossier = Path(travail) / sujet
+    texte = lire(dossier / "reprise.md")
+    ajouter("reprise.md (%s)" % sujet, texte if texte is not None else "ABSENT : %s (premier tour du sujet ?)" % (dossier / "reprise.md"))
+    vie = dossier / "vie.txt"
+    texte = lire(vie)
+    if texte is None:
+        ajouter("vie.txt (%s)" % sujet, "ABSENT : %s" % vie)
+    else:
+        lignes = texte.splitlines()[-nb_vie:]
+        ajouter("vie.txt (%s) : %d dernières lignes, mis à jour il y a %s" % (sujet, len(lignes), age(vie)), "\n".join(lignes))
+    texte = lire(Path(depot) / "LIRE_EN_PREMIER.md")
+    ajouter("LIRE_EN_PREMIER.md", texte if texte is not None else "ABSENT dans %s" % depot)
+    texte = lire(Path(depot) / sujet / "LECONS.md")
+    if texte is None:
+        dispo = sujets(depot)
+        ajouter("%s/LECONS.md" % sujet, "PAS DE FICHE pour « %s » (fiches existantes : %s). Voir LIRE_EN_PREMIER.md §1."
+                % (sujet, ", ".join(dispo) or "aucune lue"))
+    else:
+        ajouter("%s/LECONS.md" % sujet, texte)
+    resume = dependances(depot, sujet)
+    if resume:
+        ajouter("dépendances (résumé)", resume)
+    corps = "\n\n".join(morceaux)
+    t2 = time.time()
+    pied = "=== démarrage : %s ; pull %.1f s, lecture %.2f s, total %.1f s, ~%d jetons lus ===" % (
+        etat_pull, t1 - t0, t2 - t1, t2 - t0, jetons(corps))
+    return corps + "\n\n" + pied
+
+
+def poser_effort(sujet, projet, profils=PROFILS):
+    """Effort du sujet dans <projet>/.claude/settings.local.json ; rend la ligne à afficher, ou ''."""
+    try:
+        c = json.loads(Path(profils).read_text(encoding="utf-8"))
+        chemin = Path(projet) / ".claude" / "settings.local.json"
+        local = json.loads(chemin.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return ""  # dossier sans réglages locaux : rien à poser
+    voulu = c.get("efforts_sujets", {}).get(sujet) or c.get("reglages_communs", {}).get("effortLevel")
+    avant = local.get("effortLevel")
+    if not voulu or avant == voulu or avant not in ("medium", "high"):
+        return ""  # xhigh ou autre choisi à la main : on le garde
+    local["effortLevel"] = voulu
+    chemin.write_text(json.dumps(local, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return ("=== effort du sujet %s : %s posé (était %s), vaut au plus tard pour la session suivante ; "
+            "sinon /effort %s ===" % (sujet, voulu, avant, voulu))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Démarrage d'une session PC en une commande")
+    ap.add_argument("sujet")
+    ap.add_argument("--sans-pull", action="store_true")
+    ap.add_argument("--depot", default=os.environ.get("DEMARRER_DEPOT", DEPOT_DEFAUT))
+    ap.add_argument("--travail", default=os.environ.get("DEMARRER_TRAVAIL", TRAVAIL_DEFAUT))
+    ap.add_argument("--vie", type=int, default=15, help="nombre de lignes de vie.txt (15)")
+    a = ap.parse_args(argv)
+    for flux in (sys.stdout, sys.stderr):
+        try:
+            flux.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    print(demarrer(a.sujet, a.depot, a.travail, a.vie, not a.sans_pull))
+    effort = poser_effort(a.sujet, Path(a.travail).parent)
+    if effort:
+        print(effort)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

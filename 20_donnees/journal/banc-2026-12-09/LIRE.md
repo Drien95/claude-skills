@@ -2,7 +2,7 @@
 
 Sources : journaux de 87 sessions réelles (08/12 12:00 au 09/12 04:00, la session du banc exclue des totaux), hooks chronométrés sur le PC, `gh run list`. Jetons « mesurés » = champ usage de l'API ; « estimés » = caractères / 3,2.
 
-Rejouer : `python tools/banc_sessions.py SORTIE --depuis 2026-12-08T12:00` puis `python tools/banc_hooks.py SORTIE/hooks_pre.tsv --projet <dossier>`.
+Rejouer : `python 40_outils/banc_sessions.py SORTIE --depuis 2026-12-08T12:00` puis `python tools/banc_hooks.py SORTIE/hooks_pre.tsv --projet <dossier>`.
 
 | Fichier | Contenu |
 |---|---|

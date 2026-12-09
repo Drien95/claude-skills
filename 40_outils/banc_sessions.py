@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Banc chiffré des sessions réelles : départ, composition, reprise, compactages, PR, hooks. Lecture des journaux.
 
-  python tools/banc_sessions.py SORTIE [--depuis AAAA-MM-JJTHH:MM] [--projets DOSSIER]
+  python 40_outils/banc_sessions.py SORTIE [--depuis AAAA-MM-JJTHH:MM] [--projets DOSSIER]
 
 Écrit dans SORTIE : sessions.tsv, composition.tsv, appels.tsv (demarrer.py et pr.py), compactages.tsv,
 hooks_stop.tsv. Heures en UTC. Les jetons « mesurés » viennent du champ usage de l'API ; les « estimés »
