@@ -103,6 +103,15 @@
         "claude-md-management@claude-plugins-official"
       ],
       "reglages": {
+        "permissions": {
+          "deny": [
+            "Artifact",
+            "Workflow",
+            "ScheduleWakeup",
+            "ReportFindings",
+            "ListAgents"
+          ]
+        },
         "disableClaudeAiConnectors": true,
         "skillOverrides": {
           "anthropic-skills:docx": "off",
