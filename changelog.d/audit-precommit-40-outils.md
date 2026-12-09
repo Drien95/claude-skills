@@ -1,0 +1,1 @@
+- audit.py : le branchement au pre-commit se cherche aussi dans `40_outils/precommit.py` (dépôts rangés en gabarit 1.2.0).
