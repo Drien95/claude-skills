@@ -40,7 +40,7 @@ class TestAudit(unittest.TestCase):
                 'auto = "pre-commit"\nverifier = "git --version"\n'
                 '[[manuel]]\netape = "fusion"\naccepte = "décision humaine"\n')
         with tempfile.TemporaryDirectory() as tmp:
-            a = self.depot(tmp, {"audit.toml": decl, "x.tsv": "a\n", "ci.yml": "run: audit\n",
+            a = self.depot(tmp, {"audit.toml": decl, "x.tsv": "a\n", "ci.sh": "audit\n",
                                  ".githooks/pre-commit": "audit\n"})
             self.assertEqual(a["trous"], [])
             self.assertEqual(len(a["acceptees"]), 1)
