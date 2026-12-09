@@ -1,0 +1,1 @@
+- [aiguilleur 0.9.0] Effort medium par sujet réellement applicable : les fils de projet sont lancés avec `--effort high`, qui passe devant les réglages. Nouveau skill `aiguilleur:moyen` ; `demarrer.py` affiche « ÉCART effort » et demande de le charger.
