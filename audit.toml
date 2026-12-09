@@ -1,5 +1,5 @@
-# Lu par outils/audit.py.
-ci = "ci.toml"  # étapes de la CI ; le workflow GitHub les lance par outils/ci_locale.py
+# Lu par tools/audit.py.
+ci = "ci.toml"  # étapes de la CI ; le workflow GitHub les lance par tools/ci_locale.py
 # Les plugins tournent depuis le cache de Claude Code : aucun chemin ne se déduit de leur place,
 # leurs valeurs par défaut sont celles du PC. Liste fichier par fichier : un nouveau chemin reste signalé.
 chemins_toleres = [
@@ -14,14 +14,27 @@ chemins_toleres = [
 
 [[genere]]
 fichiers = [".claude-plugin/marketplace.json"]
-par = "outils/derives.py"
+par = "tools/derives.py"
 auto = "pre-commit"
-verifier = "python outils/derives.py --verifier"
+verifier = "python tools/derives.py --verifier"
 
 [[manuel]]
-etape = "poser le hook dans un clone neuf (python outils/derives.py --installer)"
+etape = "poser le hook dans un clone neuf (python tools/derives.py --installer)"
 accepte = "git n'exécute rien d'un clone neuf sans ce geste ; l'audit signale « hook non posé »"
 
 [[manuel]]
 etape = "lancer maj-plugins.cmd puis redémarrer Claude Code après la fusion d'une PR de plugin"
 accepte = "le redémarrage de Claude Code est un geste d'Adrien"
+
+[gabarit]
+version = "1.1.0"
+figes = ["CHANGELOG.md", "plugins/*", "tests/*"]
+apres = ["python tools/derives.py"]
+verifier = ["python -m unittest discover -s tests"]
+
+[gabarit.ranger]
+outils = "tools"
+journal = "20_donnees/journal"
+
+[gabarit.hors]
+outils = "relais vers tools/ : anciens chemins appelés par les autres dépôts et le démarrage Windows"

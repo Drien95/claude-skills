@@ -2,4 +2,4 @@
 # Avant chaque push : la CI en local (ci.toml). Saute si cet arbre a déjà passé. Contourner : git push --no-verify.
 cd "$(git rev-parse --show-toplevel)" || exit 1
 PY=$(command -v python || command -v python3) || exit 0
-exec "$PY" outils/ci_locale.py --poussee
+exec "$PY" tools/ci_locale.py --poussee

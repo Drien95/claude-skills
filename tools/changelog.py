@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble les fragments changelog.d/*.md dans CHANGELOG.md : python outils/changelog.py [VERSION]."""
+"""Assemble les fragments changelog.d/*.md dans CHANGELOG.md : python tools/changelog.py [VERSION]."""
 import datetime
 import sys
 from pathlib import Path

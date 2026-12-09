@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import normaliser
 
 SUIVIS = ["data/catalogue.json", "outils/a.py", "tools/b.py", "doc/x.md", "planches/p.png", "gamemodes/g.lua"]

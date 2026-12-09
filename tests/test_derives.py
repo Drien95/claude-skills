@@ -5,14 +5,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 import derives  # noqa: E402
 
 
 class Derives(unittest.TestCase):
     def test_depot_a_jour(self):
-        self.assertEqual(derives.perimes(), [], "lancer : python outils/derives.py")
+        self.assertEqual(derives.perimes(), [], "lancer : python tools/derives.py")
 
     def test_perime_signale_puis_regenere(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,1 @@
+- [builds-evo 0.3.21] `vfx.py` écrit en UTF-8 sous Windows. Les tests de l'aiguilleur ne lisent plus l'environnement de la session qui les lance.

@@ -12,14 +12,14 @@
 
 ## Avant chaque PR
 ```
-python outils/ci_locale.py          # ci.toml : audit, tests, CHANGELOG (aussi lancé par le hook pre-push)
+python tools/ci_locale.py          # ci.toml : audit, tests, CHANGELOG (aussi lancé par le hook pre-push)
 claude plugin validate plugins/builds-evo
 claude plugin validate .
 ```
 La vérification GitHub (`.github/workflows/verifier.yml`) lance le même `ci.toml` : sur Ubuntu pour une PR, sur Ubuntu et Windows après la fusion sur main.
 
 ## Versions et releases
-- Semver par plugin : `x.y.z` dans `plugins/<plugin>/.claude-plugin/plugin.json` **et** dans l'entrée du plugin de `.claude-plugin/marketplace.json` (les deux doivent être égales ; le test le vérifie). Écrire la version dans `plugin.json` seulement : `python outils/derives.py` reporte `marketplace.json`, et le hook pre-commit le fait seul (une fois par clone : `python outils/derives.py --installer`).
+- Semver par plugin : `x.y.z` dans `plugins/<plugin>/.claude-plugin/plugin.json` **et** dans l'entrée du plugin de `.claude-plugin/marketplace.json` (les deux doivent être égales ; le test le vérifie). Écrire la version dans `plugin.json` seulement : `python tools/derives.py` reporte `marketplace.json`, et le hook pre-commit le fait seul (une fois par clone : `python tools/derives.py --installer`).
   - **z** : leçons, corrections de texte, ligne de journal.
   - **y** : nouveau skill, hook, agent ou commande ; règle qui change un comportement.
   - **x** : changement de structure (renommage de skill, déplacement de fichiers).

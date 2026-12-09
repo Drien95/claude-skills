@@ -1,4 +1,4 @@
-"""Tests de outils/maj_plugins.py avec un faux lanceur (aucune commande réelle)."""
+"""Tests de tools/maj_plugins.py avec un faux lanceur (aucune commande réelle)."""
 import io
 import json
 import sys
@@ -7,7 +7,7 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outils"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import maj_plugins as mp  # noqa: E402
 
 
