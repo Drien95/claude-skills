@@ -19,6 +19,7 @@ import time
 import tomllib
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 OK_CONCLUSIONS = {"success", "neutral", "skipped"}
 
 
@@ -95,6 +96,23 @@ def fusionner(racine: Path, base: str) -> tuple[bool, str]:
     return code == 0, f"origin/{base} fusionné, {len(conflits)} fichier(s) généré(s) régénéré(s)" if code == 0 else sortie[-300:]
 
 
+def fragment_manquant(racine: Path, base: str, branche: str, titre: str) -> str | None:
+    """Si ci.toml exige un fragment de changelog et que la PR n'en a pas, l'écrit (titre de la PR). Renvoie son chemin."""
+    fichier = racine / "ci.toml"
+    if not fichier.is_file() or not (racine / "changelog.d").is_dir():
+        return None
+    etape = next((e for e in tomllib.loads(fichier.read_text(encoding="utf-8")).get("etape", [])
+                  if e.get("verif") == "changelog"), None)
+    if not etape:
+        return None
+    import ci_locale
+    changes = ci_locale.modifies(racine, f"origin/{base}")
+    if changes is None or not changes or ci_locale.verifier_changelog(etape, changes)[0]:
+        return None
+    import changelog
+    return changelog.fragment(racine, branche, titre).relative_to(racine).as_posix()
+
+
 def lire(argv: list[str]):
     import argparse
     p = argparse.ArgumentParser(add_help=False)
@@ -123,6 +141,9 @@ def main(argv: list[str]) -> int:
     print(f"{'OK' if ok else 'ECHEC':<5} a-jour       {note}")
     if not ok or a.a_jour:
         return 0 if ok else 1
+    ajout = fragment_manquant(racine, base, branche, a.titre)
+    if ajout:
+        print(f"OK    changelog    fragment ajouté : {ajout}")
     if a.commit and sh(racine, "git", "status", "--porcelain")[1]:
         sh(racine, "git", "add", "-A")
         code, sortie = sh(racine, "git", "commit", "-q", "-m", "\n\n".join([a.commit, *a.trailer]))

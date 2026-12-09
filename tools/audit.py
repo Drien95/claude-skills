@@ -211,7 +211,33 @@ def auditer(racine: Path) -> dict:
         trous += [("nom", f"{f} : espace ou accent") for f in liste if " " in f or not f.isascii()]
     if git:
         trous += _derives(racine, decl.get("genere", [])) + accrochage(racine, decl)
-    return {"racine": racine, "git": git, "lignes": lignes, "trous": trous, "acceptees": acceptees}
+    avis = avis_formats(liste, racine, decl) if git else []
+    if decl.get("gabarit", {}).get("formats") == "bloquant":
+        trous, avis = trous + avis, []
+    return {"racine": racine, "git": git, "lignes": lignes, "trous": trous, "acceptees": acceptees, "avis": avis}
+
+
+JSON_GROS = 100_000  # octets : au-delà, un JSON lu par Claude coûte cher en jetons
+LIBRES = {"", ".md", ".txt", ".gitkeep", ".gitignore", ".gitattributes"}  # présents partout
+
+
+def avis_formats(liste: list[str], racine: Path, decl: dict) -> list[tuple[str, str]]:
+    """Avis (jamais bloquants, sauf `formats = "bloquant"` dans [gabarit]) : extension hors des formats du dossier
+    racine (colonne `formats` du gabarit) et JSON de plus de 100 Ko (à convertir en tsv, jsonl ou sqlite s'il est lu)."""
+    admis = normaliser.formats_par_dossier()
+    brut = [b for r in decl.get("brut", []) for b in r["fichiers"]] + decl.get("chemins_toleres", [])
+    avis = []
+    for f in liste:
+        if correspond(f, brut) or "/" not in f:
+            continue
+        ext = Path(f).suffix.lower()
+        racine_dossier = f.split("/")[0]
+        permis = admis.get(racine_dossier)
+        if permis is not None and ext not in permis and ext not in LIBRES:
+            avis.append(("format", f"{f} : {ext} hors des formats de {racine_dossier}/ ({' '.join(sorted(permis))})"))
+        if ext == ".json" and (racine / f).stat().st_size > JSON_GROS:
+            avis.append(("json gros", f"{f} : {(racine / f).stat().st_size // 1000} Ko, convertir en tsv, jsonl ou sqlite"))
+    return avis
 
 
 def rapport(a: dict, detail: int) -> None:
@@ -222,6 +248,10 @@ def rapport(a: dict, detail: int) -> None:
     for genre, n in Counter(g for g, _ in a["trous"]).most_common():
         print(f"   TROU {genre} : {n}")
         for message in [m for g, m in a["trous"] if g == genre][:detail]:
+            print(f"      {message}")
+    for genre, n in Counter(g for g, _ in a["avis"]).most_common():
+        print(f"   avis {genre} : {n}")
+        for message in [m for g, m in a["avis"] if g == genre][:detail]:
             print(f"      {message}")
     for m in a["acceptees"][:20]:
         print(f"   manuel accepté : {m['etape']} ({m['accepte']})")

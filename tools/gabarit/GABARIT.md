@@ -21,4 +21,6 @@ Déclaration, en fin de `audit.toml` de chaque dépôt :
     [gabarit.hors]                   # dossier = pourquoi il reste hors gabarit
     [[gabarit.remplacer]]            # fichier, de, vers : référence que la règle générale ne voit pas
 
+`audit.py` signale, sans bloquer, les fichiers hors des formats de leur dossier numéroté (colonne `formats`) et les JSON de plus de 100 Ko (à convertir en tsv, jsonl ou sqlite s'ils sont lus par Claude). `[gabarit] formats = "bloquant"` les rend bloquants ; `[[brut]]` ou `chemins_toleres` les excluent.
+
 Application d'un dépôt, en une commande : `ss normaliser <depot> --pr`.

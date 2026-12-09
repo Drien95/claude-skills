@@ -25,6 +25,18 @@ def lire_gabarit(fichier: Path = ICI / "gabarit" / "gabarit.tsv") -> tuple[str, 
     return version, [ligne.split("\t")[0] for ligne in corps[1:]]
 
 
+def formats_par_dossier(fichier: Path = ICI / "gabarit" / "gabarit.tsv") -> dict[str, set[str] | None]:
+    """dossier racine numéroté -> extensions admises (".py"...), None pour « tous » ; colonne `formats` de la table.
+    Les dossiers au nom imposé par un outil (numéro "-") ne sont pas contrôlés."""
+    lignes = [l for l in fichier.read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")][1:]
+    out = {}
+    for l in lignes:
+        champs = l.split("\t")
+        if not champs[0].startswith("*/") and len(champs) > 3 and champs[1].strip() != "-":
+            out[champs[0]] = None if champs[3].strip() == "tous" else {"." + f for f in champs[3].split()}
+    return out
+
+
 def declaration(racine: Path) -> dict:
     f = racine / "audit.toml"
     return tomllib.loads(f.read_text(encoding="utf-8")).get("gabarit", {}) if f.is_file() else {}
