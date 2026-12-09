@@ -1,4 +1,4 @@
-"""Dérivés à jour : marketplace.json et README suivent les plugin.json."""
+"""Dérivés à jour : marketplace.json suit les plugin.json."""
 import json
 import sys
 import tempfile
@@ -23,12 +23,9 @@ class Derives(unittest.TestCase):
             (racine / ".claude-plugin").mkdir()
             marche = '{"plugins": [\n {"name": "a",\n  "version": "1.0.0"}]}\n'
             (racine / derives.MARCHE).write_bytes(marche.encode())
-            (racine / "README.md").write_bytes("| `a` | texte | 1.0.0 |\r\n| `b` | x | prévu |\r\n".encode())
-            self.assertEqual(derives.perimes(racine), [derives.MARCHE, "README.md"])
+            self.assertEqual(derives.perimes(racine), [derives.MARCHE])
             derives.perimes(racine, ecrire=True)
             self.assertEqual(derives.perimes(racine), [])
-            lu = (racine / "README.md").read_bytes().decode()
-            self.assertEqual(lu, "| `a` | texte | 1.2.0 |\r\n| `b` | x | prévu |\r\n")
             self.assertIn('"version": "1.2.0"', (racine / derives.MARCHE).read_text(encoding="utf-8"))
 
 

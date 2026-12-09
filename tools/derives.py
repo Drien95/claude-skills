@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fichiers dérivés du dépôt : la version d'un plugin s'écrit dans son plugin.json, le reste en découle.
 
-  python tools/derives.py               régénère marketplace.json et la colonne « État » du README
-  python tools/derives.py --verifier    échoue si l'un des deux est périmé (CI et tests)
+  python tools/derives.py               régénère marketplace.json
+  python tools/derives.py --verifier    échoue s'il est périmé (CI et tests)
   python tools/derives.py --installer   pose le hook pre-commit de ce clone (une fois)
 """
 import json
@@ -29,15 +29,7 @@ def marche(texte: str, connues: dict) -> str:
     return texte
 
 
-def lisez_moi(texte: str, connues: dict) -> str:
-    """Dernière colonne des lignes « | `plugin` | ... | version | » du tableau d'entrée."""
-    for nom, version in connues.items():
-        motif = r"(?m)^(\| `%s` \|.*\|) [^|\n]* \|$" % re.escape(nom)
-        texte = re.sub(motif, lambda m, v=version: "%s %s |" % (m.group(1), v), texte, count=1)
-    return texte
-
-
-DERIVES = {MARCHE: marche, "README.md": lisez_moi}
+DERIVES = {MARCHE: marche}
 
 
 def perimes(racine: Path = RACINE, ecrire: bool = False) -> list:

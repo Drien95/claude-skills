@@ -1,0 +1,1 @@
+- outils : la colonne « État » du README (versions des plugins) est retirée : elle dupliquait `marketplace.json` et créait des conflits à chaque montée de version. `derives.py` ne génère plus que `marketplace.json` (qui doit rester versionné : la place de marché le lit sur GitHub).

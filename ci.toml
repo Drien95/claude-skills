@@ -20,5 +20,5 @@ exige = ["CHANGELOG.md", "changelog.d/"]
 
 # Fusion de main (tools/pr.py) : un conflit sur ces fichiers générés se résout en les régénérant.
 [fusion]
-derives = ["README.md", ".claude-plugin/marketplace.json"]
+derives = [".claude-plugin/marketplace.json"]
 regenerer = [["python", "tools/derives.py"]]
