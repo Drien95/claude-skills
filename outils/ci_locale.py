@@ -13,6 +13,7 @@ Format de ci.toml (à la racine du dépôt) :
   nom = "tests"
   cmd = ["python", "-m", "unittest", "discover", "-s", "tests"]   # python = l'interpréteur courant ; {skills} = racine de claude-skills
   selection = {dossier = "tests", motif = "test_{nom}.py", neutres = ["changelog.d/*"]}   # facultatif
+  paralleles = 4                       # facultatif, avec selection : les fichiers de test en 4 processus
   [[etape]]
   nom = "changelog"
   verif = "changelog"                  # un changement sous `si_modifie` exige un changement sous `exige`
@@ -26,6 +27,7 @@ import subprocess
 import sys
 import time
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1]
@@ -76,18 +78,31 @@ def verifier_changelog(etape: dict, changes: list[str] | None) -> tuple[bool, st
     return ok, "" if ok else f"{etape['si_modifie']} a changé sans {' ni '.join(etape['exige'])}"
 
 
-def commande(etape: dict, racine: Path, changes: list[str] | None, tout: bool) -> tuple[list[str] | None, str]:
-    """Commande à lancer (None = sautée) et la note à afficher."""
+def commande(etape: dict, racine: Path, changes: list[str] | None, tout: bool) -> tuple[list[str] | None, str, list[str]]:
+    """Commande à lancer (None = sautée), la note à afficher, et les fichiers de test si l'étape se découpe."""
     cmd = [sys.executable if c == "python" else c.replace("{skills}", str(SKILLS)) for c in etape["cmd"]]
     if cmd[0] != sys.executable and shutil.which(cmd[0]) is None:
-        return None, f"SAUTÉ ({cmd[0]} introuvable)"
-    if etape.get("selection") and not tout:
-        choix = selectionner(racine, etape["selection"], changes)
-        if choix is not None:
-            if not choix:
-                return None, "rien à tester (aucun fichier concerné)"
-            return [sys.executable, "-m", "unittest", *choix], f"{len(choix)} fichier(s) de test"
-    return cmd, ""
+        return None, f"SAUTÉ ({cmd[0]} introuvable)", []
+    choix = selectionner(racine, etape["selection"], changes) if etape.get("selection") and not tout else None
+    if choix is not None and not choix:
+        return None, "rien à tester (aucun fichier concerné)", []
+    note = f"{len(choix)} fichier(s) de test" if choix else ""
+    if choix is None and etape.get("paralleles") and etape.get("selection"):
+        choix = sorted(f.relative_to(racine).as_posix() for f in (racine / etape["selection"]["dossier"]).glob("test_*.py"))
+    if choix:
+        return [sys.executable, "-m", "unittest", *choix], note, choix
+    return cmd, note, []
+
+
+def repartir(racine: Path, fichiers: list[str], n: int) -> list[list[str]]:
+    """Répartit les fichiers de test en n lots de poids proches (taille du fichier) : plus gros d'abord."""
+    lots = [[] for _ in range(max(1, min(n, len(fichiers))))]
+    poids = [0] * len(lots)
+    for f in sorted(fichiers, key=lambda f: -(racine / f).stat().st_size):
+        i = poids.index(min(poids))
+        lots[i].append(f)
+        poids[i] += (racine / f).stat().st_size
+    return lots
 
 
 def lancer(etape: dict, racine: Path, changes, tout: bool) -> tuple[str, str, float]:
@@ -96,13 +111,20 @@ def lancer(etape: dict, racine: Path, changes, tout: bool) -> tuple[str, str, fl
     if etape.get("verif") == "changelog":
         ok, note = verifier_changelog(etape, changes)
         return ("SAUTE" if note.startswith("SAUTÉ") else "OK" if ok else "ECHEC"), note, time.monotonic() - debut
-    cmd, note = commande(etape, racine, changes, tout)
+    cmd, note, fichiers = commande(etape, racine, changes, tout)
     if cmd is None:
         return "SAUTE", note, 0.0
-    r = subprocess.run(cmd, cwd=racine, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       check=False)
-    sortie = "\n".join((r.stdout + r.stderr).strip().splitlines()[-QUEUE:])
-    return ("OK" if r.returncode == 0 else "ECHEC"), (note if r.returncode == 0 else sortie), time.monotonic() - debut
+    n = int(etape.get("paralleles", 0))
+    commandes = [[sys.executable, "-m", "unittest", *lot] for lot in repartir(racine, fichiers, n)] \
+        if n > 1 and len(fichiers) > 1 else [cmd]
+    if len(commandes) > 1:
+        note = f"{len(fichiers)} fichier(s) de test en {len(commandes)} processus"
+    with ThreadPoolExecutor(len(commandes)) as pool:
+        rs = list(pool.map(lambda c: subprocess.run(c, cwd=racine, capture_output=True, text=True, encoding="utf-8",
+                                                    errors="replace", check=False), commandes))
+    ok = all(r.returncode == 0 for r in rs)
+    sortie = "\n".join("\n".join((r.stdout + r.stderr).strip().splitlines()[-QUEUE:]) for r in rs if r.returncode)
+    return ("OK" if ok else "ECHEC"), (note if ok else sortie), time.monotonic() - debut
 
 
 def etat_arbre(racine: Path) -> str | None:
