@@ -27,10 +27,10 @@ etape = "lancer maj-plugins.cmd puis redémarrer Claude Code après la fusion d'
 accepte = "le redémarrage de Claude Code est un geste d'Adrien"
 
 [gabarit]
-version = "1.2.0"
+version = "1.3.0"
+numerotation = "bloquant"  # un dossier racine non numéroté (hors noms imposés et `hors`) refuse l'audit
 figes = ["CHANGELOG.md", "changelog.d/*", "plugins/*", "50_tests/*"]
-relais = ["tools/*.py", "tools/*.cmd"]
-apres = ["python tools/derives.py"]
+apres = ["python 40_outils/derives.py"]
 verifier = ["python -m unittest discover -s 50_tests"]
 
 [gabarit.ranger]
@@ -39,4 +39,5 @@ tests = "50_tests"
 journal = "20_donnees/journal"
 
 [gabarit.hors]
-outils = "relais vers 40_outils/ : anciens chemins appelés par les autres dépôts et le démarrage Windows"
+outils = "un seul relais, serveurs_rc.py : le dossier Démarrage de Windows y pointe jusqu'à la réinstallation (python 40_outils/serveurs_rc.py installer)"
+tools = "un seul relais, serveurs_rc.py (même raison que outils)"

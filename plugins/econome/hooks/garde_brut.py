@@ -15,7 +15,7 @@ EXT = (".gltf", ".glb", ".vrm", ".obj", ".smd", ".dmx", ".dae", ".fbx", ".npz", 
 LECTEURS = {"cat", "head", "tail", "type", "gc", "get-content", "sed", "awk", "more", "less", "nl", "strings",
             "xxd", "od", "grep", "rg", "select-string", "sls", "jq"}
 COMPTE_SEUL = {"-c", "-l", "-q", "--count", "--files-with-matches", "--quiet"}
-REQUETE = r"C:\Project\RECHERCHE_GMOD\depots\castlevania-apprentissage\tools\requete.py"
+REQUETE = r"C:\Project\RECHERCHE_GMOD\depots\castlevania-apprentissage\40_outils\requete.py"
 
 
 def brut(chemin, cwd):

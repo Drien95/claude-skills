@@ -214,6 +214,9 @@ def auditer(racine: Path) -> dict:
     avis = (avis_formats(liste, racine, decl) + avis_numerotation(liste, racine, decl)) if git else []
     if decl.get("gabarit", {}).get("formats") == "bloquant":
         trous, avis = trous + avis, []
+    elif decl.get("gabarit", {}).get("numerotation") == "bloquant":
+        trous += [a for a in avis if a[0] == "non numéroté"]
+        avis = [a for a in avis if a[0] != "non numéroté"]
     return {"racine": racine, "git": git, "lignes": lignes, "trous": trous, "acceptees": acceptees, "avis": avis}
 
 
@@ -243,7 +246,7 @@ def avis_formats(liste: list[str], racine: Path, decl: dict) -> list[tuple[str, 
 def avis_numerotation(liste: list[str], racine: Path, decl: dict) -> list[tuple[str, str]]:
     """Avis : dossier racine encore à son ancien nom (gabarit 1.2.0) ; ignoré s'il est déclaré `hors` ou n'est plus
     qu'un relais laissé par le rangement."""
-    anciens, hors = normaliser.anciens_noms(), decl.get("hors", {})
+    anciens, hors = normaliser.anciens_noms(), decl.get("gabarit", {}).get("hors", {})
     avis = []
     for dossier in sorted({f.split("/")[0] for f in liste if "/" in f} & set(anciens)):
         fichiers = [f for f in liste if f.startswith(dossier + "/")]

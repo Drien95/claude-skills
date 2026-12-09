@@ -1,7 +1,7 @@
 """Hook Stop : passation automatique en fin d'étape (0 jeton tant qu'elle est à jour).
 
 Quand Claude finit sa réponse et que des commits ont été faits depuis la dernière mise à
-jour du fichier de passation (docs/passation.md par défaut), la fin est refusée une fois
+jour du fichier de passation (00_lire/passation.md ou docs/passation.md), la fin est refusée une fois
 avec la consigne de mettre la passation à jour et de la committer. Une seule demande par
 session et par état du dépôt (HEAD) : pas de boucle. AIGUILLEUR_PASSATION=0 la coupe,
 AIGUILLEUR_PASSATION=chemin en choisit un autre. Ne bloque jamais sur une erreur.

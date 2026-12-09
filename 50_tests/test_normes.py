@@ -124,7 +124,7 @@ class Numerotation(unittest.TestCase):
             liste = ["tests/a.py", "tools/b.py"]
             avis = audit.avis_numerotation(liste, racine, {})
             self.assertEqual([m.split("/")[0] for _, m in avis], ["tests"])
-            self.assertEqual(audit.avis_numerotation(liste, racine, {"hors": {"tests": "pourquoi"}}), [])
+            self.assertEqual(audit.avis_numerotation(liste, racine, {"gabarit": {"hors": {"tests": "pourquoi"}}}), [])
 
     def test_relais_laisses_aux_anciens_chemins(self):
         with tempfile.TemporaryDirectory() as d:
