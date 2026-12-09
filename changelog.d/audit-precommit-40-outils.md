@@ -1,1 +1,2 @@
 - audit.py : le branchement au pre-commit se cherche aussi dans `40_outils/precommit.py` (dépôts rangés en gabarit 1.2.0).
+- Gabarit 1.3.0 : ajoute `40_scripts` (scripts de lancement et de CI : ps1, sh, mjs, cmd) à côté de `40_outils`, pour ranger `scripts/` sans changer ses chemins relatifs. `scripts` devient un ancien nom de `40_scripts`.
