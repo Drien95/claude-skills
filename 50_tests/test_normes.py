@@ -126,6 +126,20 @@ class Numerotation(unittest.TestCase):
             self.assertEqual([m.split("/")[0] for _, m in avis], ["tests"])
             self.assertEqual(audit.avis_numerotation(liste, racine, {"gabarit": {"hors": {"tests": "pourquoi"}}}), [])
 
+    def test_workflow_qui_cite_un_ancien_dossier(self):
+        with tempfile.TemporaryDirectory() as d:
+            racine = Path(d)
+            (racine / ".github" / "workflows").mkdir(parents=True)
+            (racine / ".github" / "workflows" / "a.yml").write_text(
+                "run: |\n  cmake -S natif -B build\n  cp x natif_ok\n  mkdir -p tools/x\n  cp y tools/x/\n"
+                "  # scripts/ancien en commentaire\n  bash scripts/ci/x.sh\n", encoding="utf-8")
+            decl = {"gabarit": {}}
+            trous = audit.trous_workflows([".github/workflows/a.yml"], racine, decl)
+            self.assertEqual(sorted(m.split(" : ")[1] for _, m in trous),
+                             ["ancien dossier « natif » (gabarit %s)" % normaliser.lire_gabarit()[0],
+                              "ancien dossier « scripts » (gabarit %s)" % normaliser.lire_gabarit()[0]])
+            self.assertEqual(audit.trous_workflows([".github/workflows/a.yml"], racine, {}), [])
+
     def test_relais_laisses_aux_anciens_chemins(self):
         with tempfile.TemporaryDirectory() as d:
             racine = Path(d)
