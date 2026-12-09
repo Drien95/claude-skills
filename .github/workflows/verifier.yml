@@ -4,6 +4,7 @@ name: Vérifier
 # Une PR est vérifiée sur Ubuntu seulement (le plus rapide) ; Windows, plateforme du PC, tourne sur main après la fusion.
 on:
   pull_request:
+    paths-ignore: ["journal/**"]  # les journaux de mesures n'ont ni code ni test ; main les vérifie après fusion
   push:
     branches: [main]
 

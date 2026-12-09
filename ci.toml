@@ -10,9 +10,15 @@ nom = "tests"
 cmd = ["python", "-m", "unittest", "discover", "-s", "tests"]
 # Hors CI, seuls les tests des fichiers modifiés tournent (outils/x.py -> tests/test_x.py) ; le moindre doute rejoue tout.
 selection = {dossier = "tests", motif = "test_{nom}.py", neutres = ["changelog.d/*"]}
+paralleles = 4  # un processus par coeur (4 sur GitHub) : le plus long fichier de test dure 8 s
 
 [[etape]]
 nom = "changelog"
 verif = "changelog"
 si_modifie = "plugins/"
 exige = ["CHANGELOG.md", "changelog.d/"]
+
+# Fusion de main (outils/pr.py) : un conflit sur ces fichiers générés se résout en les régénérant.
+[fusion]
+derives = ["README.md", ".claude-plugin/marketplace.json"]
+regenerer = [["python", "outils/derives.py"]]
