@@ -24,6 +24,9 @@ class Sauvegarde(unittest.TestCase):
         (self.depot / "a.txt").write_text("commité", encoding="utf-8")
         git("-C", str(self.depot), "add", "a.txt")
         git("-C", str(self.depot), "-c", "user.name=t", "-c", "user.email=t@localhost", "commit", "-qm", "a")
+        (self.depot / "a.txt").write_text("mis de côté", encoding="utf-8")
+        git("-C", str(self.depot), "-c", "user.name=t", "-c", "user.email=t@localhost", "stash", "-q")
+        self.remise = git("-C", str(self.depot), "rev-parse", "refs/stash")
         (self.depot / "brouillon.py").write_text("non suivi", encoding="utf-8")
         (self.source / "atelier_tete").mkdir()
         (self.source / "atelier_tete" / "s.py").write_text("hors git", encoding="utf-8")
@@ -39,7 +42,9 @@ class Sauvegarde(unittest.TestCase):
     def test_historique_et_non_commite(self):
         self.assertEqual(self.run_.returncode, 0, self.run_.stdout)
         miroir = self.dest / "historique" / "claude-skills.git"
-        self.assertEqual(git("--git-dir", str(miroir), "log", "--all", "--format=%s"), "a")
+        self.assertIn("a", git("--git-dir", str(miroir), "log", "--all", "--format=%s").splitlines())
+        self.assertEqual(git("--git-dir", str(miroir), "rev-parse", f"refs/sauvegarde/stash-{self.remise}"),
+                         self.remise)
         self.assertIn("brouillon.py", self.fichiers("instantanes/claude-skills.git"))
         self.assertIn("s.py", self.fichiers("instantanes/atelier_tete.git"))
         self.assertEqual((self.dest / "copies" / "atelier_tete" / "s.py").read_text(encoding="utf-8"), "hors git")

@@ -62,8 +62,9 @@ def historique(relatif):
     source = SOURCE / relatif
     cible = depot_nu(DEST / "historique" / f"{nom(relatif)}.git")
     refs = ["+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"]
-    if lancer(["git", "-C", str(source), "rev-parse", "-q", "--verify", "refs/stash"])[0] == 0:
-        refs.append("+refs/stash:refs/stash")
+    # git refuse de recevoir refs/stash : chaque remise part sous son empreinte, aucune n'est écrasée
+    remises = lancer(["git", "-C", str(source), "stash", "list", "--format=%H"])[1].split()
+    refs += [f"{sha}:refs/sauvegarde/stash-{sha}" for sha in remises]
     exiger(["git", "-C", str(source), "push", "-q", "--no-verify", str(cible), *refs])
 
 
@@ -88,9 +89,15 @@ def instantane(relatif):
         exiger(base + ["commit", "-q", "--no-verify", "-m", datetime.datetime.now().isoformat(timespec="seconds")])
 
 
+def long_chemin(chemin):
+    """Sous Windows, lève la limite de 260 caractères."""
+    return Path("\\\\?\\" + os.path.abspath(chemin)) if os.name == "nt" else Path(chemin)
+
+
 def copier(source, cible):
     """Copie les fichiers neufs ou plus récents, ne supprime jamais."""
     rates = []
+    source, cible = long_chemin(source), long_chemin(cible)
     for f in fichiers(source):
         arrivee = cible / f.relative_to(source)
         try:
