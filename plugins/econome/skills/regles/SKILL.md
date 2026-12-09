@@ -39,6 +39,7 @@ Si une règle doit être levée (gros fichier nécessaire, critique sur Opus), l
 ## 7. Des outils, pas à la main (règle d'Adrien, 09/12/2026)
 - Une correction qui se répète (plusieurs fichiers, plusieurs lignes semblables) ne se fait jamais à la main : écrire ou réutiliser un outil (script, `ss …`), l'appliquer en une passe, puis vérifier (audit, tests).
 - Un script par type de correction, et une PR par dépôt pour le lot.
+- Une commande = une étape complète (trouver, corriger, vérifier, commiter, pousser) ; les appels indépendants partent ensemble ; ne pas relire ce qu'un script a déjà vérifié.
 
 ## 8. Git
 - Avant une branche, un commit ou une PR : charger `econome:norme-git`. Jamais de push sur main.
