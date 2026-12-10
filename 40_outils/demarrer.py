@@ -12,9 +12,13 @@ et une dernière ligne de temps (pull, lecture, total, jetons estimés). Une pi�
 ligne, sans arrêter le reste ; un pull qui échoue (réseau, divergence) est dit, et la lecture continue sur
 la copie locale. Remplace 5 ou 6 appels séparés (un aller-retour de modèle chacun) par un seul.
 
+Puis lance le point d'état de fond (toutes les 10 min) du worktree que reprise.md nomme (« Worktree <chemin> »),
+avec son `40_outils/etat_session.py` ; le hook SessionEnd `effort_fin.py` l'arrête avec la session.
+`--worktree W` impose le dossier, `--sans-point` ne lance rien. Un refus est dit avec la commande à lancer.
+
 Défauts : dépôt <projets>/RECHERCHE_GMOD\\depots\\castlevania-apprentissage, travail
 <projets>/RECHERCHE_GMOD\\travail ; variables DEMARRER_DEPOT et DEMARRER_TRAVAIL, ou options.
-Python 3.8+, bibliothèque standard. Ne modifie rien d'autre que le pull du dépôt.
+Python 3.8+, bibliothèque standard. En dehors du pull, n'écrit que l'effort du sujet et le point d'état.
 """
 import argparse
 import json
@@ -30,6 +34,8 @@ DEPOT_DEFAUT = str(PROJETS / "RECHERCHE_GMOD" / "depots" / "castlevania-apprenti
 TRAVAIL_DEFAUT = str(PROJETS / "RECHERCHE_GMOD" / "travail")
 DELAI_PULL = 25
 PROFILS = Path(__file__).resolve().parents[1] / "plugins" / "aiguilleur" / "profils.json"
+MARQUES = Path.home() / ".claude" / "etat_fond"  # boucle lancée par session, lue par effort_fin.py
+DUREE_POINT = 240  # minutes : filet si la session meurt sans hook de fin
 
 
 def jetons(texte):
@@ -198,6 +204,41 @@ def ecart_effort(sujet, session, profils=PROFILS):
             "medium tient ensuite tout seul dès le tour suivant ===" % sujet)
 
 
+def worktree_de(texte):
+    """Chemin qui suit le mot « Worktree » dans une reprise, ou None."""
+    m = re.search(r"\b[Ww]orktree\s+(?:de travail\s+)?((?:[A-Za-z]:)?[\\/][^\s,;()`]+)", texte or "")
+    return m.group(1).rstrip(".") if m else None
+
+
+def lancer_point(sujet, worktree, session, marques=MARQUES):
+    """Lance la boucle d'état du worktree ; rend la ligne à afficher. Jamais sur main ni dans un dossier sans outil."""
+    valider_sujet(sujet)
+    outil = Path(worktree) / "40_outils" / "etat_session.py" if worktree else None
+    if outil is None:
+        refus = "pas de « Worktree <chemin> » dans reprise.md"
+    elif not outil.is_file():
+        refus = "%s n'a pas 40_outils/etat_session.py" % worktree
+    else:
+        branche = git(worktree, "rev-parse", "--abbrev-ref", "HEAD")[1]
+        refus = "branche « %s » dans %s" % (branche, worktree) if branche in ("", "main", "master", "HEAD") else None
+    if not refus:
+        try:
+            r = subprocess.run([sys.executable, str(outil), sujet, "--fond", "--duree", str(DUREE_POINT)],
+                               capture_output=True, timeout=60, encoding="utf-8", errors="replace")
+            lignes = (r.stdout + r.stderr).strip().splitlines()
+            lancee = next((l for l in lignes if l.startswith("boucle de fond")), None)
+            refus = None if lancee else (lignes[-1] if lignes else "aucune sortie")
+        except subprocess.TimeoutExpired:
+            refus = "etat_session.py sans réponse après 60 s"
+    if refus:
+        return ("=== point d'état : PAS lancé (%s). Depuis le worktree de travail : "
+                "python 40_outils/etat_session.py %s --fond ===" % (refus, sujet))
+    if re.fullmatch(r"[A-Za-z0-9-]+", session or ""):
+        marques.mkdir(parents=True, exist_ok=True)
+        (marques / (session + ".json")).write_text(json.dumps({"worktree": str(worktree), "sujet": sujet}), encoding="utf-8")
+    return "=== point d'état : %s, depuis %s ===" % (lancee, worktree)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Démarrage d'une session PC en une commande")
     ap.add_argument("sujet")
@@ -206,6 +247,8 @@ def main(argv=None):
     ap.add_argument("--travail", default=os.environ.get("DEMARRER_TRAVAIL", TRAVAIL_DEFAUT))
     ap.add_argument("--effort-libre", action="store_true", help="retire le medium forcé (pour /effort xhigh)")
     ap.add_argument("--vie", type=int, default=15, help="nombre de lignes de vie.txt (15)")
+    ap.add_argument("--worktree", help="worktree du point d'état (défaut : celui que nomme reprise.md)")
+    ap.add_argument("--sans-point", action="store_true", help="ne lance pas le point d'état de fond")
     a = ap.parse_args(argv)
     for flux in (sys.stdout, sys.stderr):
         try:
@@ -217,6 +260,9 @@ def main(argv=None):
     for ligne in (effort, ecart_effort(a.sujet, os.environ.get("CLAUDE_EFFORT"))):
         if ligne:
             print(ligne)
+    if not a.sans_point:
+        worktree = a.worktree or worktree_de(lire(Path(a.travail) / a.sujet / "reprise.md"))
+        print(lancer_point(a.sujet, worktree, os.environ.get("CLAUDE_CODE_SESSION_ID")))
     return 0
 
 
