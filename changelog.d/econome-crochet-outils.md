@@ -1,0 +1,1 @@
+- [econome 0.12.0] Le crochet du savoir suit aussi `Write` et `SendUserFile` : il propose l'outil existant quand un script écrit à la main le refait, et signale une planche sans signature d'outil.

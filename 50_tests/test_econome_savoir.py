@@ -83,7 +83,8 @@ class Branchement(unittest.TestCase):
     def test_les_sorties_d_outils_ne_sont_lues_que_pour_les_outils_utiles(self):
         for evenement in ("PostToolUse", "PostToolUseFailure"):
             groupes = [g for g in self.h[evenement] if "savoir.py" in json.dumps(g)]
-            self.assertEqual([g["matcher"] for g in groupes], ["Bash|PowerShell|Agent|Task"])
+            attendu = "Bash|PowerShell|Agent|Task" + ("|Write|SendUserFile" if evenement == "PostToolUse" else "")
+            self.assertEqual([g["matcher"] for g in groupes], [attendu])
 
 
 @unittest.skipUnless((RACINE.parent / "castlevania-apprentissage" / "40_outils" / "savoir_hook.py").is_file(),

@@ -113,7 +113,7 @@
         ]
       },
       {
-        "matcher": "Bash|PowerShell|Agent|Task",
+        "matcher": "Bash|PowerShell|Agent|Task|Write|SendUserFile",
         "hooks": [
           {
             "type": "command",
