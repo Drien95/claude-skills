@@ -54,6 +54,13 @@ def modifies(racine: Path, base: str) -> list[str] | None:
     return sorted(f for f in trouves if f)
 
 
+def commites(racine: Path, base: str) -> list[str] | None:
+    """Fichiers changés dans les commits depuis la base : ce que la CI distante verra."""
+    if git(racine, "rev-parse", "--verify", "-q", base) is None:
+        return None
+    return sorted((git(racine, "diff", "--name-only", f"{base}...HEAD") or "").splitlines())
+
+
 def selectionner(racine: Path, regle: dict, changes: list[str] | None) -> list[str] | None:
     """Fichiers de test à lancer, [] si rien à tester, None si le doute impose tout rejouer."""
     if changes is None:
@@ -132,6 +139,10 @@ def lancer(etape: dict, racine: Path, changes, tout: bool) -> tuple[str, str, fl
             ok, note = verifier_commits(etape["_base"], racine)
         else:
             ok, note = verifier_changelog(etape, changes)
+            suivis = commites(racine, etape["_base"])
+            if ok and suivis is not None:
+                ok, manque = verifier_changelog(etape, suivis)
+                note = note if ok else f"dans les commits, {manque} (fragment non commité ? git add puis commit)"
         return ("SAUTE" if note.startswith("SAUTÉ") else "OK" if ok else "ECHEC"), note, time.monotonic() - debut
     cmd, note, fichiers = commande(etape, racine, changes, tout)
     if cmd is None:

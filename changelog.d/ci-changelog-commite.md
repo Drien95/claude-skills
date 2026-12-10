@@ -1,0 +1,1 @@
+- fix(ci): la CI locale refuse un fragment de changelog non commité, comme la CI GitHub

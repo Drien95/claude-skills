@@ -90,6 +90,28 @@ class Parcours(unittest.TestCase):
         code, sortie = self.lancer(racine, "--poussee")
         self.assertIn("déjà verte", sortie)
 
+    def test_fragment_non_commite_ne_compte_pas(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            racine = Path(tmp)
+            git(racine, "init", "-q", "-b", "main")
+            (racine / "ci.toml").write_text("", encoding="utf-8")
+            git(racine, "add", "-A")
+            git(racine, "commit", "-q", "-m", "chore: base")
+            git(racine, "branch", "base")
+            (racine / "a.py").write_text("", encoding="utf-8")
+            git(racine, "add", "a.py")
+            git(racine, "commit", "-q", "-m", "feat: a")
+            (racine / "changelog.d").mkdir()
+            (racine / "changelog.d" / "a.md").write_text("- a", encoding="utf-8")
+            etape = {"verif": "changelog", "si_modifie": ["*"], "exige": ["changelog.d/"], "_base": "base"}
+            changes = ci_locale.modifies(racine, "base")
+            statut, note, _ = ci_locale.lancer(etape, racine, changes, False)
+            self.assertEqual(statut, "ECHEC")
+            self.assertIn("non commité", note)
+            git(racine, "add", "-A")
+            git(racine, "commit", "-q", "-m", "docs: fragment")
+            self.assertEqual(ci_locale.lancer(etape, racine, changes, False)[0], "OK")
+
     def test_echec_montre_la_fin_de_la_sortie(self):
         racine = self.depot('[[etape]]\nnom = "ko"\ncmd = ["python", "-c", "print(\'pourquoi\'); raise SystemExit(3)"]\n')
         code, sortie = self.lancer(racine)
