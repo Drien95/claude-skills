@@ -43,3 +43,9 @@ Si une règle doit être levée (gros fichier nécessaire, critique sur Opus), l
 
 ## 8. Git
 - Avant une branche, un commit ou une PR : charger `econome:norme-git`. Jamais de push sur main.
+
+## 9. Règles du savoir (castlevania-apprentissage), sans hooks
+En local, `hooks/savoir.py` apporte les règles de `savoir/regles.tsv` tout seul ; en fil cloud, le faire à la main avec le dépôt `castlevania-apprentissage` cloné :
+- Au début du fil, sujet connu (yeux, cheveux, visage...) : `python 40_outils/savoir_hook.py paquet <sujet>` (300 jetons au plus).
+- Dès qu'un symptôme apparaît (mot d'Adrien, commande en échec, contrôle refusé, juge sous 7,5/10) : `python 40_outils/savoir_hook.py symptome "<le symptôme en une phrase>"` avant de chercher à la main. Rien affiché = pas de règle connue : ne pas insister.
+- Quand une règle est appliquée, citer son identifiant (SAV-...) dans le compte rendu ou la leçon ; `savoir.py source ID` donne la vidéo et la minute.
