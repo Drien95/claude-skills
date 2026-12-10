@@ -22,3 +22,8 @@ Une fois une pièce passée, ranger son brief et ses scripts comme modèle : la 
 - Réf avec ombre au sol, légende, règle dessinée : `--rogner x0,y0,x1,y1`, sinon le masque les prend pour le sujet.
 - Rendu gris sur fond gris : régler `--seuil` ou rendre sur fond de couleur.
 - Chiffres à confirmer sur nos pièces avant de les citer comme gain.
+
+## Pour ne pas l'oublier
+- `cible.json` : `"ref_2d": true` (ou `"formes"`). `controle_modele.py` (déjà obligatoire avant de montrer) refuse alors : table `proportions` vide, `recouvrement.json` absent, plus ancien que le modèle, ou hors tolérance.
+- `recouvrement.py` écrit `recouvrement.json` à chaque lancement (dans le dossier courant ou `--rapport`) ; le contrôle le cherche à côté de `cible.json` ou via `--recouvrement`.
+- `critique-modele` reçoit le score et se concentre sur ce que la silhouette ne voit pas.

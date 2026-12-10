@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Recouvrement de silhouette entre la réf et un rendu du modèle, avec les écarts en mesures (skill modele-3d, étape 3).
 
-    python recouvrement.py ref.png rendu.png [--niveau blockout|formes] [--bandes 20] [--sortie diff.png] [--json]
+    python recouvrement.py ref.png rendu.png [--niveau blockout|formes] [--bandes 20] [--sortie diff.png]
+                           [--rapport recouvrement.json] [--json]
 
 `rendu.png` : une vue de `vues_modele.py` prise du même point de vue que la réf (face avec face, profil avec profil).
 Les deux silhouettes sont isolées du fond, rognées à leur boîte, le rendu est mis à la hauteur de la réf (échelle
@@ -11,6 +12,7 @@ UNIQUE : un modèle trop large ou trop étroit se voit), posées sur la même li
 - épaisseur par bande de hauteur, écart par bande en points de la largeur de la réf, avec la hauteur (du sol) où il se trouve ;
 - `diff.png` : rouge = réf seule (il manque de la matière), bleu = rendu seul (en trop), gris = les deux.
 Tolérances : blockout IoU >= 0,85, bandes à 0,05 et rapport à 5 % ; formes IoU >= 0,90, bandes 0,03 et rapport 2 %.
+Écrit `recouvrement.json` (--rapport) : `controle_modele.py` le lit et refuse un modèle à réf 2D sans lui.
 Code 1 = hors tolérance (corriger les constantes du script du modèle, refaire le rendu, relancer).
 
 LIMITE : une silhouette qui colle peut cacher une pièce mal placée à l'INTÉRIEUR (bras devant le torse, plaque
@@ -19,6 +21,7 @@ décalée). Après ce score, regarder la planche : face, profil, 3/4 et gros pla
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from PIL import Image, ImageChops
 
@@ -100,6 +103,7 @@ def main(argv=None):
     ap.add_argument("--bandes", type=int, default=20)
     ap.add_argument("--seuil", type=int, default=40)
     ap.add_argument("--sortie", default="diff.png")
+    ap.add_argument("--rapport", default="recouvrement.json", help="rapport lu par controle_modele.py (\"\" = pas écrit)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     try:
@@ -107,6 +111,9 @@ def main(argv=None):
     except (OSError, ValueError) as e:
         print(f"recouvrement : {e}", file=sys.stderr)
         return 2
+    if a.rapport:
+        res["ref"], res["rendu"] = str(a.ref), str(a.rendu)
+        Path(a.rapport).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     if a.json:
         print(json.dumps(res, ensure_ascii=False, indent=1))
     else:

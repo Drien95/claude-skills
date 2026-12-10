@@ -1,4 +1,5 @@
 """Tests de la règle (outils/modele3d/regle_ref.py) et du recouvrement (recouvrement.py), sur des silhouettes dessinées."""
+import json
 import sys
 import tempfile
 import unittest
@@ -111,12 +112,17 @@ class Recouvrement(unittest.TestCase):
         bonne = bonhomme(self.p / "bonne.png")
         mauvaise = bonhomme(self.p / "mauvaise.png", large=1.8)
         d = str(self.p / "d.png")
-        self.assertEqual(rc.main([str(self.ref), str(bonne), "--sortie", d]), 0)
-        self.assertEqual(rc.main([str(self.ref), str(mauvaise), "--sortie", d]), 1)
+        rap = self.p / "recouvrement.json"
+        self.assertEqual(rc.main([str(self.ref), str(bonne), "--sortie", d, "--rapport", str(rap)]), 0)
+        self.assertTrue(json.loads(rap.read_text(encoding="utf-8"))["ok"])
+        self.assertEqual(rc.main([str(self.ref), str(mauvaise), "--sortie", d, "--rapport", str(rap)]), 1)
+        rec = json.loads(rap.read_text(encoding="utf-8"))
+        self.assertFalse(rec["ok"])
+        self.assertEqual(rec["ref"], str(self.ref))
 
     def test_silhouette_absente(self):
         Image.new("RGB", (50, 50), (10, 10, 10)).save(self.p / "vide.png")
-        self.assertEqual(rc.main([str(self.ref), str(self.p / "vide.png"), "--sortie", str(self.p / "d.png")]), 2)
+        self.assertEqual(rc.main([str(self.ref), str(self.p / "vide.png"), "--sortie", str(self.p / "d.png"), "--rapport", ""]), 2)
 
 
 if __name__ == "__main__":

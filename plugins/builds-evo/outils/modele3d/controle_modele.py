@@ -1,6 +1,7 @@
 """Contrôle automatique d'un modèle 3D, à chaque version, AVANT de le montrer (leçon du loup, 04/12/2026).
 
     python controle_modele.py modele.blend|.glb|.gltf|.obj|.fbx|.smd [--cible cible.json] [--avant +X] [--json]
+                              [--recouvrement recouvrement.json]
 
 Demande le module Blender `bpy` (pip install bpy, version de Python qu'il exige) ; sans interface.
 Mesure par objet maillé (modificateurs appliqués, en coordonnées monde) : triangles, morceaux détachés,
@@ -22,6 +23,11 @@ Mesures des proportions : repères = objets vides nommés « R_... » (posés pa
 « boite.x » taille du modèle entier sur un axe ; « Objet:boite.z » taille d'un objet. Axes après orientation :
 avant vers -Y (`--avant`, défaut +X pour un .smd), donc longueur = y, largeur = x, hauteur = z.
 `--mesures` affiche tous les repères et leurs hauteurs, pour écrire la table de la cible depuis une réf.
+
+Réf 2D (`"ref_2d": true` dans la cible) : la règle et le recouvrement ne s'oublient pas, le contrôle les exige. Erreur tant que
+`proportions` est vide (table mesurée avec `regle_ref.py`), que `recouvrement.json` (écrit par `recouvrement.py`, par défaut à côté de la
+cible ou via --recouvrement) manque, est plus ancien que le modèle (rendu d'une version précédente) ou n'est pas dans la tolérance.
+`"ref_2d": "formes"` exige le niveau formes (défaut blockout).
 
 Code de sortie : 0 rien à corriger, 1 erreurs, 2 fichier illisible ou bpy absent.
 """
@@ -118,7 +124,28 @@ def proportions(geo, cible):
     return lignes
 
 
-def verdict(rapport, cible):
+def verifier_ref2d(cible, rec, rec_plus_recent=True):
+    """Erreurs si la cible a une réf 2D (règle et recouvrement obligatoires). `rec` : dict de recouvrement.py ou None."""
+    ref = cible.get("ref_2d")
+    if not ref:
+        return []
+    erreurs = []
+    niveau = ref if isinstance(ref, str) else "blockout"
+    if not cible.get("proportions"):
+        erreurs.append("réf 2D : table de proportions vide dans la cible (mesurer la réf avec regle_ref.py avant de modeler)")
+    if rec is None:
+        erreurs.append("réf 2D : pas de recouvrement.json (lancer recouvrement.py réf rendu sur la version en cours)")
+        return erreurs
+    if not rec_plus_recent:
+        erreurs.append("réf 2D : recouvrement.json plus ancien que le modèle (refaire le rendu et relancer recouvrement.py)")
+    if niveau == "formes" and rec.get("niveau") != "formes":
+        erreurs.append("réf 2D : niveau formes exigé, recouvrement fait au niveau %s" % rec.get("niveau"))
+    if not rec.get("ok"):
+        erreurs.append("réf 2D : recouvrement hors tolérance (%.3f) : %s" % (rec.get("iou", 0), " ; ".join(rec.get("erreurs", [])[:3])))
+    return erreurs
+
+
+def verdict(rapport, cible, recouvrement=None, rec_plus_recent=True):
     """Erreurs et attentions d'après le rapport et la cible. Pur Python (testé sans bpy)."""
     erreurs, attentions = [], []
     objets = rapport["objets"]
@@ -146,6 +173,7 @@ def verdict(rapport, cible):
     for a, b, n in rapport["traversees"]:
         if frozenset((a, b)) not in permis:
             erreurs.append("%s traverse %s : %d paires de faces" % (a, b, n))
+    erreurs += verifier_ref2d(cible, recouvrement, rec_plus_recent)
     if rapport.get("geo"):
         for nom, mesure, vise, ecart, ok in proportions(rapport["geo"], cible):
             if mesure is None:
@@ -200,6 +228,19 @@ def analyser(chemin, avant=None):
     return {"fichier": str(chemin), "objets": mesures, "traversees": traversees, "geo": geo}
 
 
+def lire_recouvrement(chemin, cible_chemin, modele):
+    """(dict ou None, le fichier est-il plus récent que le modèle ?)."""
+    if chemin is None and cible_chemin is not None:
+        chemin = cible_chemin.parent / "recouvrement.json"
+    if chemin is None or not chemin.exists():
+        return None, True
+    try:
+        rec = json.loads(chemin.read_text(encoding="utf-8"))
+    except ValueError:
+        return {"ok": False, "erreurs": ["recouvrement.json illisible"]}, True
+    return rec, chemin.stat().st_mtime >= modele.stat().st_mtime
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("modele", type=Path)
@@ -207,6 +248,7 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true", help="rapport complet en JSON")
     ap.add_argument("--avant", help="+X, -X, +Y ou -Y (défaut : -Y, +X pour un .smd)")
     ap.add_argument("--mesures", action="store_true", help="liste les repères (hauteur, position)")
+    ap.add_argument("--recouvrement", type=Path, help="recouvrement.json de recouvrement.py (défaut : à côté de la cible)")
     a = ap.parse_args(argv)
     try:
         rapport = analyser(a.modele, a.avant)
@@ -217,7 +259,8 @@ def main(argv=None):
         print("illisible : %s" % e)
         return 2
     cible = json.loads(a.cible.read_text(encoding="utf-8")) if a.cible else {}
-    total, erreurs, attentions = verdict(rapport, cible)
+    rec, plus_recent = lire_recouvrement(a.recouvrement, a.cible, a.modele)
+    total, erreurs, attentions = verdict(rapport, cible, rec, plus_recent)
     rapport.update(total_triangles=total, erreurs=erreurs, attentions=attentions)
     if a.json:
         print(json.dumps(rapport, ensure_ascii=False, indent=1))

@@ -19,7 +19,8 @@ Remplie AVANT la v1, validée par Adrien en UN message (il répond par numéro).
 - Changements après validation (date, quoi, pourquoi) :
 
 ## cible.json (lu par `outils/modele3d/controle_modele.py`)
+`ref_2d: true` si la réf est une image : le contrôle exige la table `proportions` (mesurée avec `regle_ref.py`) et un `recouvrement.json` récent (voir `references/regle-mesure.md`).
 ```json
-{"budget_triangles": 5000, "budgets": {"LOD1": 1500}, "contacts_permis": [["Oeil_G", "Peau"]], "un_seul_maillage": true, "ferme": true,
+{"budget_triangles": 5000, "ref_2d": true, "budgets": {"LOD1": 1500}, "contacts_permis": [["Oeil_G", "Peau"]], "un_seul_maillage": true, "ferme": true,
  "proportions": [{"nom": "garrot / longueur du corps", "num": "R_garrot.h", "den": "R_poitrail~R_fesse.y", "valeur": 1.18, "tolerance": 0.08}]}
 ```

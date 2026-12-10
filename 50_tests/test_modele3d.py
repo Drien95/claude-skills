@@ -22,6 +22,58 @@ def objet(**k):
     return o
 
 
+class Ref2D(unittest.TestCase):
+    """Réf 2D : la règle et le recouvrement sont exigés par le contrôle (pur Python, sans bpy)."""
+    PROP = [{"nom": "x", "num": "R_a.h", "den": "boite.z", "valeur": 0.5, "tolerance": 0.1}]
+    REC = {"niveau": "blockout", "iou": 0.93, "ok": True, "erreurs": []}
+
+    def test_sans_ref_2d_rien_ne_change(self):
+        self.assertEqual(cm.verifier_ref2d({}, None), [])
+        self.assertEqual(cm.verifier_ref2d({"ref_2d": False}, None), [])
+
+    def test_exige_proportions_et_recouvrement(self):
+        e = cm.verifier_ref2d({"ref_2d": True}, None)
+        self.assertEqual(len(e), 2)
+        self.assertIn("regle_ref.py", e[0])
+        self.assertIn("recouvrement.json", e[1])
+
+    def test_complet_passe(self):
+        self.assertEqual(cm.verifier_ref2d({"ref_2d": True, "proportions": self.PROP}, self.REC), [])
+
+    def test_recouvrement_perime_ou_mauvais(self):
+        cible = {"ref_2d": True, "proportions": self.PROP}
+        self.assertIn("plus ancien", cm.verifier_ref2d(cible, self.REC, rec_plus_recent=False)[0])
+        mauvais = dict(self.REC, ok=False, iou=0.6, erreurs=["recouvrement 0.600 < 0.85"])
+        self.assertIn("hors tolérance", cm.verifier_ref2d(cible, mauvais)[0])
+
+    def test_niveau_formes_exige(self):
+        cible = {"ref_2d": "formes", "proportions": self.PROP}
+        self.assertIn("niveau formes", cm.verifier_ref2d(cible, self.REC)[0])
+        self.assertEqual(cm.verifier_ref2d(cible, dict(self.REC, niveau="formes")), [])
+
+    def test_dans_le_verdict(self):
+        total, err, att = cm.verdict({"objets": {"Peau": objet()}, "traversees": []}, {"ref_2d": True}, None)
+        self.assertEqual(len(err), 2)
+
+    def test_lecture_du_fichier(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            modele = d / "m.glb"
+            modele.write_text("x")
+            self.assertEqual(cm.lire_recouvrement(None, d / "cible.json", modele), (None, True))
+            (d / "recouvrement.json").write_text('{"ok": true}', encoding="utf-8")
+            rec, frais = cm.lire_recouvrement(None, d / "cible.json", modele)
+            self.assertEqual((rec["ok"], frais), (True, True))
+            import os
+            os.utime(modele, (time_plus(), time_plus()))
+            self.assertFalse(cm.lire_recouvrement(None, d / "cible.json", modele)[1])
+
+
+def time_plus():
+    import time
+    return time.time() + 100
+
+
 class Verdict(unittest.TestCase):
     def test_propre(self):
         total, err, att = cm.verdict({"objets": {"Peau": objet()}, "traversees": []}, {"budget_triangles": 5000})
