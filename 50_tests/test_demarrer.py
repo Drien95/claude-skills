@@ -160,6 +160,37 @@ class Effort(unittest.TestCase):
         skill = dm.PROFILS.parent / "skills" / "moyen" / "SKILL.md"
         self.assertIn("\neffort: medium\n", skill.read_text(encoding="utf-8"))
 
+    def test_worktree_lu_dans_la_reprise(self):
+        for texte, attendu in (("- Worktree C:/Project/_wt/a, dépôt x", "C:/Project/_wt/a"),
+                               ("worktree de travail /tmp/b.", "/tmp/b"), ("un worktree neuf", None), (None, None)):
+            self.assertEqual(dm.worktree_de(texte), attendu, texte)
+
+    def test_point_d_etat_lance_puis_arrete_avec_la_session(self):
+        sys.path.insert(0, str(dm.PROFILS.parent / "hooks"))
+        import effort_fin
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(supprimer, d)
+        wt, marques = d / "wt", d / "marques"
+        (wt / "40_outils").mkdir(parents=True)
+        # faux etat_session.py : garde ses arguments, répond comme le vrai
+        (wt / "40_outils" / "etat_session.py").write_text(
+            "import sys, pathlib\n"
+            "p = pathlib.Path(__file__).with_name('appels.txt')\n"
+            "p.open('a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+            "print('boucle de fond PID 1' if '--fond' in sys.argv else 'ok')\n", encoding="utf-8")
+        git(wt, "init", "-q", "-b", "main")
+        git(wt, "commit", "-q", "--allow-empty", "-m", "a")
+        self.assertIn("PAS lancé", dm.lancer_point("cheveux", str(wt), "s1", marques))  # sur main : refusé
+        self.assertFalse((wt / "40_outils" / "appels.txt").exists())
+        self.assertIn("PAS lancé", dm.lancer_point("cheveux", None, "s1", marques))
+        git(wt, "checkout", "-q", "-b", "lecons/x")
+        self.assertIn("boucle de fond PID 1", dm.lancer_point("cheveux", str(wt), "s1", marques))
+        self.assertFalse(effort_fin.arreter_point("autre-session", str(marques)))  # la boucle d'une autre reste
+        self.assertTrue(effort_fin.arreter_point("s1", str(marques)))
+        self.assertFalse(effort_fin.arreter_point("s1", str(marques)))
+        self.assertEqual((wt / "40_outils" / "appels.txt").read_text().splitlines(),
+                         ["cheveux --fond --duree 240", "cheveux --arret"])
+
 
 if __name__ == "__main__":
     unittest.main()

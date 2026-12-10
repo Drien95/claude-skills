@@ -4,6 +4,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- [aiguilleur 0.11.0] `demarrer.py` lance le point d'état toutes les 10 min depuis le worktree que nomme reprise.md ; le hook de fin de session l'arrête.
 - outils : gabarit commun 1.0.0 des dépôts (`outils/gabarit/`), `normaliser.py`, structure et version vérifiées par `audit.py`.
 - [econome 0.7.0] Règle d'Adrien « des outils, pas à la main » : dans `regles` et le modèle de passation ; hook de rappel au 5e fichier retouché par Edit.
 
