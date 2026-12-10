@@ -9,6 +9,7 @@ chemins_toleres = [
     "plugins/builds-evo/statusline/ligne_etat.py",
     "plugins/econome/hooks/garde_brut.py",
     "plugins/econome/hooks/passation.py",
+    "plugins/econome/hooks/savoir.py",
     "plugins/optimus/hooks/rappel_passation.py",
 ]
 
