@@ -33,6 +33,7 @@ Une section à la fois (tête, corps, pattes, queue), raccords vérifiés à cha
 - Vidéo (rotation, animation, capture en jeu) ou pile de photos : `python outils/planche.py video <vidéo> --n 12 --ref <réf>` ou `planche.py images <dossier>` ; Claude ne lit pas une vidéo, il lit la planche horodatée.
 
 ## Habitudes
+- **Ancrage mesuré, pas jugé à l'œil** (stèles du 4ème sceau, 12/12/2026 : « portail dans le vide » dit 3 fois par Adrien). Tout objet posé (cadre, panneau, pied, montant) s'encastre de 3 u au moins dans son support, et le contrôle le MESURE avant la planche : lancers de rayons (bvhtree) pour l'encastrement du bas, l'écart au socle (0 attendu) et les points non pleins sous, derrière et sur les flancs du panneau (0 attendu). Planche : vues de profil et de dessous rapprochées du contact. Modèle : `4eme-sceau/scene1/steles/steles.py` (`mesures_ancrage`).
 - **Un script par pièce, avec paramètres** (`tete.py --version 12`), jamais une copie par version (`tete2` à `tete11`).
 - Commande d'installation de l'outil (`pip install bpy`, version de Python exigée) en tête du relais : le conteneur change à chaque fil.
 - Un seul fil écrit une pièce à la fois. Exporteur : appliquer `matrix_world`.
