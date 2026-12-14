@@ -34,4 +34,5 @@ Recette qui marche dans GMod sans fichier pour les joueurs (voie A) : **formes 3
 | La cible du sort Éveil (modèle pour les suivants), phases, paramètres | `references/recette-eveil.md` |
 | Commandes de vfx.py, générateur de formes, MCP, sources libres, faux GMod, aperçu, planche, commandes en jeu | `references/outils.md` |
 | Pièges déjà rencontrés (vu, cause, règle) | `references/pieges-vfx.md` |
+| Copier une attaque d'une vidéo image contre image (découpe 12 i/s, paires notées, flipbooks, sons) : `outils/vfx/copie.py` | `references/copie-attaque.md` |
 | Lua de scène en général, boîte relative, livraison | skill `effets-scene-lua` |
