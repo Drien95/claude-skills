@@ -1,0 +1,1 @@
+- [builds-evo 0.3.24] `outils/vfx/copie.py` : copier une attaque d'anime image contre image à 0 jeton (découpe 12 i/s, captures de l'aperçu, paires notées avec seulement la planche des pires, flipbooks PNG pour GMod, sons sans voix calés). Fiche `vfx-evo/references/copie-attaque.md`, tests `test_copie.py`.
