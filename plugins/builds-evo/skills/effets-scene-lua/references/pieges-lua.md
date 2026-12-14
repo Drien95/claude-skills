@@ -2,6 +2,8 @@
 
 | Piège | Règle |
 |---|---|
+| Joueurs qui se voient flotter dans le build, les autres les voient bien (4ème sceau, serveur, 14/12/2026) | tout ce qui touche au mouvement (`SetStepSize`, hull, vitesse, gravité) se pose DES DEUX CÔTÉS, dans `SetupMove` partagé, jamais par un timer serveur seul : la prédiction du client garde l'ancienne valeur. Le solo du banc n'a pas de prédiction : tester en vrai multijoueur |
+| Lag énorme dans une salle pleine (briefings du 4ème sceau, 14/12/2026) | un décor IMesh ne cache rien au moteur : tous les joueurs de la boîte sont dessinés à travers les murs. Salles fermées = instances (`SetPreventTransmit` entre salles, armes comprises). Au banc, la foule = de vrais bots (`bot`), jamais des cubes |
 | Limite de 200 locales par fonction (Lua 5.1) | nouvelles variables dans une table (`SC`, `Q`), modules dans des fonctions à part |
 | Locale lue avant sa déclaration = globale nil (yeux d'Azeno V7, `construireRides` du sable A2) | déclarer les fonctions locales avant usage (`local nom` en tête, puis `nom = function`) ; le hook garde_lua le signale après chaque écriture si LuaJIT est là (GGET d'un nom déclaré `local`) |
 | Une erreur dans un hook de dessin le relance à chaque image | `pcall` autour du dessin : à la première erreur, un seul message et le hook s'arrête |
