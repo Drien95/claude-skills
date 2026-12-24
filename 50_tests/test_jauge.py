@@ -64,7 +64,7 @@ class Base(unittest.TestCase):
     def hook(self, *args, evenement=None, **env):
         ev = {"session_id": "abcd1234-0000", "transcript_path": str(self.journal)}
         ev.update(evenement or {})
-        e = {k: v for k, v in os.environ.items() if k not in ("GARDE_ALERTE", "GARDE_BLOCAGE", "PASSATION_SEUIL", "JAUGE_VISIBLE")}
+        e = {k: v for k, v in os.environ.items() if k not in ("GARDE_ALERTE", "GARDE_HAUT", "PASSATION_SEUIL", "JAUGE_VISIBLE")}
         e.update(CLAUDE_CONFIG_DIR=str(self.config), **env)
         r = subprocess.run([sys.executable, str(HOOKS / "jauge.py"), *args], input=json.dumps(ev).encode("utf-8"),
                            capture_output=True, env=e, timeout=20)
@@ -111,28 +111,28 @@ class Paliers(Base):
         self.assertEqual((e["contexte"], e["depart"], e["palier"]), (70000, 70000, ""))
 
     def test_un_palier_une_seule_fois(self):
-        self.ecrire([demande(1), reponse(2, 191000, "a")])
+        self.ecrire([demande(1), reponse(2, 351000, "a")])
         m = self.hook()["hookSpecificOutput"]
         self.assertEqual(m["hookEventName"], "PostToolUse")
-        self.assertIn("191 k", m["additionalContext"])
+        self.assertIn("351 k", m["additionalContext"])
         self.assertIn("passation", m["additionalContext"])
         self.assertIsNone(self.hook())  # déjà dit
-        self.ecrire([demande(1), reponse(2, 191000, "a"), reponse(3, 201000, "b")])
+        self.ecrire([demande(1), reponse(2, 351000, "a"), reponse(3, 381000, "b")])
         self.assertIn("MAINTENANT", self.hook()["hookSpecificOutput"]["additionalContext"])
         self.assertIsNone(self.hook())
-        self.ecrire([demande(1), reponse(3, 221000, "c")])
-        self.assertIn("blocage", self.hook()["hookSpecificOutput"]["additionalContext"])
+        self.ecrire([demande(1), reponse(3, 401000, "c")])
+        self.assertIn("repère haut", self.hook()["hookSpecificOutput"]["additionalContext"])
         self.assertIsNone(self.hook())
-        self.ecrire([demande(1), reponse(3, 231000, "d")])  # +10 k au-dessus du blocage : nouveau rappel
-        self.assertIn("231 k", self.hook()["hookSpecificOutput"]["additionalContext"])
-        self.assertEqual(self.etat()["palier"], "blocage")
+        self.ecrire([demande(1), reponse(3, 411000, "d")])  # +10 k au-dessus du repère haut : nouveau rappel
+        self.assertIn("411 k", self.hook()["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(self.etat()["palier"], "haut")
 
     def test_seuils_reglables_et_coupes(self):
         self.ecrire([demande(1), reponse(2, 55000, "a")])
         self.assertIn("55 k", self.hook(GARDE_ALERTE="50000")["hookSpecificOutput"]["additionalContext"])
         self.setUp()
-        self.ecrire([demande(1), reponse(2, 300000, "a")])
-        self.assertIsNone(self.hook(GARDE_ALERTE="0", PASSATION_SEUIL="0", GARDE_BLOCAGE="0"))
+        self.ecrire([demande(1), reponse(2, 500000, "a")])
+        self.assertIsNone(self.hook(GARDE_ALERTE="0", PASSATION_SEUIL="0", GARDE_HAUT="0"))
 
     def test_depart_garde_a_la_premiere_mesure(self):
         self.ecrire([demande(1), reponse(2, 58000, "a")])
@@ -155,7 +155,7 @@ class Tours(Base):
         self.ecrire(JOURNAL)
         sortie = self.hook("stop")
         self.assertIn("70 k jetons", sortie["systemMessage"])
-        self.assertIn("passation à 200 k, reste 130 k", sortie["systemMessage"])
+        self.assertIn("passation à 380 k, reste 310 k", sortie["systemMessage"])
         self.assertIn("tour 2", sortie["systemMessage"])
         tsv = (self.config / "econome" / "tours.tsv").read_text(encoding="utf-8").splitlines()
         self.assertEqual(tsv[0], jauge.ENTETE.strip())

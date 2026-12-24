@@ -23,7 +23,7 @@ HOOKS = Path(__file__).resolve().parents[1] / "plugins" / "econome" / "hooks"
 
 def lancer(script, ev, **env):
     e = dict(os.environ)
-    for k in ("COUPE_SORTIES", "AGENTS_CHERS_OK", "AGENTS_MAX", "MODELE_LIBRE", "GARDE_ALERTE", "GARDE_BLOCAGE",
+    for k in ("COUPE_SORTIES", "AGENTS_CHERS_OK", "AGENTS_MAX", "MODELE_LIBRE", "GARDE_ALERTE", "GARDE_BLOCAGE", "GARDE_HAUT",
               "LECTURE_MAX_KO", "MODELE_SEUIL"):
         e.pop(k, None)
     e.update(env)
@@ -169,21 +169,26 @@ class Modele(Base):
 
 
 class Contexte(Base):
-    def test_alerte_blocage_force(self):
-        g = lambda ctx, depart=42000, prompt="go", **env: lancer(
-            "garde_contexte.py", {"prompt": prompt, "transcript_path": self.journal(ctx, depart)}, **env)
-        self.assertEqual(g(159000)[:2], (0, ""))
-        rc, s, _ = g(190000)
+    def garde(self, ctx, depart=112000, **env):
+        return lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(ctx, depart)}, **env)
+
+    def test_seuils(self):
+        self.assertEqual(self.garde(349000)[:2], (0, ""))
+        rc, s, _ = self.garde(350000)
         self.assertEqual(rc, 0)
         self.assertIn("garde de contexte", s)
-        self.assertEqual(g(220000)[0], 2)
-        self.assertEqual(g(220000, prompt="!force relais")[0], 0)
-        self.assertEqual(g(220000, GARDE_BLOCAGE="350000")[0], 0)
+        self.assertIn("repère haut", self.garde(400000)[1])
+        self.assertNotIn("repère haut", self.garde(400000, GARDE_HAUT="0")[1])
+
+    def test_session_pleine_jamais_bloquee(self):
+        for ctx in (400000, 450000, 999000):
+            rc, s, err = self.garde(ctx, GARDE_BLOCAGE="190000")  # ancien réglage d'un dossier : ignoré
+            self.assertEqual((rc, err), (0, ""))
+            self.assertIn("Réponds au message", s)
 
     def test_seuils_fixes_quel_que_soit_le_depart(self):
-        g = lambda ctx, depart: lancer("garde_contexte.py", {"prompt": "go", "transcript_path": self.journal(ctx, depart)})
-        self.assertEqual(g(159000, 90000)[:2], (0, ""))
-        self.assertEqual(g(220000, 90000)[0], 2)
+        self.assertEqual(self.garde(300000, 90000)[:2], (0, ""))
+        self.assertEqual(self.garde(300000, 250000)[:2], (0, ""))
 
 
 if __name__ == "__main__":
