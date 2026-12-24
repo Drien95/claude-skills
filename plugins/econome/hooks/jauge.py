@@ -5,8 +5,8 @@ Une session Remote Control n'a pas de ligne d'état : ni Adrien ni le modèle ne
 les donne : contexte = entrée + cache lu + cache écrit de la dernière réponse (même calcul que garde_contexte.py).
 
 - PostToolUse (`jauge.py`, après chaque outil, lecture de la fin du journal seulement) : écrit l'état et, au franchissement d'un
-  palier (GARDE_ALERTE 190000, PASSATION_SEUIL 200000, GARDE_BLOCAGE 220000), ajoute un message court au contexte du modèle.
-  Au-delà du blocage : rappel tous les 10 000 jetons. Un palier n'est dit qu'une fois par session.
+  palier (GARDE_ALERTE 350000, PASSATION_SEUIL 380000, GARDE_HAUT 400000), ajoute un message court au contexte du modèle.
+  Au-delà du repère haut : rappel tous les 10 000 jetons. Un palier n'est dit qu'une fois par session.
 - Stop (`jauge.py stop`, fin de tour) : écrit l'état, ajoute une ligne au journal des tours (tours.tsv) et montre à Adrien une ligne de
   jauge (systemMessage ; JAUGE_VISIBLE=0 la coupe).
 - Contrairement à passation.py (sessions lancées par demarrer.py seulement), cette jauge sert toute session.
@@ -29,7 +29,7 @@ import commun  # noqa: E402
 ENTETE = ("debut\tfin\tsession\ttour\tduree_s\treponses\tappels_outils\tjetons_debut\tjetons_fin\tjetons_ajoutes\t"
           "jetons_lus\tmodele\n")
 FIN_LUE = 262144  # octets lus en fin de journal à chaque outil
-PAS_APRES_BLOCAGE = 10000
+PAS_APRES_HAUT = 10000
 
 
 def config():
@@ -37,8 +37,8 @@ def config():
 
 
 def seuils():
-    return (commun.entier_env("GARDE_ALERTE", 190000), commun.entier_env("PASSATION_SEUIL", 200000),
-            commun.entier_env("GARDE_BLOCAGE", 220000))
+    return (commun.entier_env("GARDE_ALERTE", 350000), commun.entier_env("PASSATION_SEUIL", 380000),
+            commun.entier_env("GARDE_HAUT", 400000))
 
 
 def contexte_de(usage):
@@ -140,9 +140,9 @@ def lire_tours(chemin):
 
 def palier(contexte):
     """(nom du palier atteint ou '', clé de rappel) : le plus haut des seuils posés (> 0) franchi."""
-    alerte, passation, blocage = seuils()
-    if 0 < blocage <= contexte:
-        return "blocage", "blocage-%d" % ((contexte - blocage) // PAS_APRES_BLOCAGE)
+    alerte, passation, haut = seuils()
+    if 0 < haut <= contexte:
+        return "haut", "haut-%d" % ((contexte - haut) // PAS_APRES_HAUT)
     if 0 < passation <= contexte:
         return "passation", "passation"
     if 0 < alerte <= contexte:
@@ -160,8 +160,8 @@ def message_palier(nom, contexte, chemin_etat):
         return ("[jauge] Contexte réel : %d k jetons, seuil de passation (%d k) franchi. Écris la passation MAINTENANT "
                 "(reprise.md ou 00_lire/passation.md, une demi-page), committe, puis dis à Adrien de couper la session et "
                 "de repartir d'une session neuve.%s" % (ko, seuils()[1] // 1000, fin))
-    return ("[jauge] Contexte réel : %d k jetons, au-dessus du blocage (%d k). Plus aucune nouvelle tâche : passation "
-            "immédiate, puis coupe la session (l'auto-compactage approche, vers 230 k).%s" % (ko, seuils()[2] // 1000, fin))
+    return ("[jauge] Contexte réel : %d k jetons, au-dessus du repère haut (%d k). Termine ce qu'Adrien vient de "
+            "demander, puis fais la passation avant toute nouvelle tâche.%s" % (ko, seuils()[2] // 1000, fin))
 
 
 def dossier_etat():
@@ -238,7 +238,7 @@ def journaliser(session, t):
 
 
 def ligne_visible(contexte, t):
-    alerte, passation, blocage = seuils()
+    alerte, passation, _ = seuils()
     cible = passation or alerte
     texte = "Jauge : %d k jetons de contexte" % (contexte // 1000)
     if cible:

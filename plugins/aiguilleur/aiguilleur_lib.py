@@ -311,9 +311,10 @@ def _ajouter_a_la_liste(local, fiche, cle_r, k, valeurs):
     return ["%s=%s" % (k, v) for v in neufs]
 
 
-def poser_reglages(projet, reglages, etat):
+def poser_reglages(projet, reglages, etat, anciennes=None):
     """Pose des réglages (model, env...) seulement s'ils manquent partout dans le projet ;
-    effortLevel seulement s'il manque dans settings.local.json (il l'emporte sur settings.json)."""
+    effortLevel seulement s'il manque dans settings.local.json (il l'emporte sur settings.json).
+    Une variable env de settings.local.json restée à une ancienne valeur par défaut (`anciennes`) est remplacée."""
     fiche = _fiche(etat, projet)
     fiche.setdefault("reglages", [])
     _noter_creation(projet, fiche)
@@ -327,6 +328,10 @@ def poser_reglages(projet, reglages, etat):
                 if isinstance(v, list):
                     poses += _ajouter_a_la_liste(local, fiche, cle_r, k, v)
                     continue
+                perimee = local.get(cle_r, {}).get(k) in (anciennes or {}).get(k, [])
+                if perimee:
+                    local[cle_r][k] = v
+                    poses.append("%s=%s" % (k, v))
                 if k in partage.get(cle_r, {}) or k in local.get(cle_r, {}):
                     continue
                 local.setdefault(cle_r, {})[k] = v
@@ -537,7 +542,7 @@ def imposer(projet, noms, etat, c):
     """À chaque démarrage : repose modèle et effort du profil s'ils manquent dans le projet."""
     r = reglages_des_profils(noms, c)
     voulu = {k: r[k] for k in IMPOSES if k in r}
-    return poser_reglages(projet, voulu, etat) if voulu else []
+    return poser_reglages(projet, voulu, etat, c.get("anciennes_valeurs")) if voulu else []
 
 
 def dossier_config():

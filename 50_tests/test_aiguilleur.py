@@ -70,7 +70,7 @@ class Banc(unittest.TestCase):
         self.assertTrue(actifs["aiguilleur@drien95"])
         self.assertFalse(actifs["econome@drien95"])  # installé, coupé par défaut
         self.assertEqual(self.reglages("jeu").get("effortLevel"), "high")
-        self.assertEqual(self.reglages("jeu")["env"], {"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "262144", "AGENTS_MAX": "3"})
+        self.assertEqual(self.reglages("jeu")["env"], {"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "450000", "AGENTS_MAX": "3"})
         self.assertTrue(self.reglages("jeu")["enabledPlugins"]["econome@drien95"])
         self.assertEqual(e["mcp"]["user"], {})
         jeu = self.reglages("jeu")
@@ -131,6 +131,21 @@ class Banc(unittest.TestCase):
         msg = json.loads(r.stdout)["systemMessage"]
         self.assertIn("open-design", msg); self.assertIn("frontend-design", msg)
         self.assertEqual(len(self.faux_etat()["appels"]), n)
+
+    def test_ancienne_fenetre_de_compactage_remplacee(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("al", os.path.join(self.depot, "plugins/aiguilleur/aiguilleur_lib.py"))
+        A = importlib.util.module_from_spec(spec); spec.loader.exec_module(A)
+        cle = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
+        anciennes = {cle: ["262144"]}
+        for d, avant, apres in (("vieux", "262144", "450000"), ("choisi", "300000", "300000")):
+            projet = os.path.join(self.racine, d)
+            os.makedirs(os.path.join(projet, ".claude"))
+            chemin = os.path.join(projet, ".claude", "settings.local.json")
+            with open(chemin, "w", encoding="utf-8") as f:
+                json.dump({"env": {cle: avant}}, f)
+            A.poser_reglages(projet, {"env": {cle: "450000"}}, {}, anciennes)
+            self.assertEqual(self.reglages(d)["env"][cle], apres)
 
     def test_reglage_existant_jamais_ecrase(self):
         os.makedirs(os.path.join(self.racine, "site", ".claude"))

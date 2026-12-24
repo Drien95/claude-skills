@@ -4,6 +4,8 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [sem
 
 ## Non publié
 
+- [econome 0.13.0] Seuils de contexte relevés (demande d'Adrien, 24/12/2026) : rappel 350k, passation demandée 380k, repère haut 400k (étaient 190k, 200k, 220k). Plus aucun blocage de message ; `!force` disparaît, `GARDE_BLOCAGE` devient `GARDE_HAUT`.
+- [aiguilleur 0.12.0] Fenêtre de compactage à 450 000 (était 262 144) ; un dossier resté à l'ancienne valeur est mis à jour au démarrage.
 - [aiguilleur 0.11.0] `demarrer.py` lance le point d'état toutes les 10 min depuis le worktree que nomme reprise.md ; le hook de fin de session l'arrête.
 - outils : gabarit commun 1.0.0 des dépôts (`outils/gabarit/`), `normaliser.py`, structure et version vérifiées par `audit.py`.
 - [econome 0.7.0] Règle d'Adrien « des outils, pas à la main » : dans `regles` et le modèle de passation ; hook de rappel au 5e fichier retouché par Edit.

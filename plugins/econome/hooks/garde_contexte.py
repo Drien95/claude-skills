@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Garde de contexte (UserPromptSubmit). Repris du projet GMod (R002), 01/12/2026.
 
-- contexte >= GARDE_ALERTE (190 000) : rappel ajouté au message (préparer la passation).
-- contexte >= GARDE_BLOCAGE (220 000) : message bloqué ; faire la passation puis /clear.
-- Un message qui commence par "!force" passe toujours (pour demander la passation).
-0 = garde coupée.
-Seuils fixes depuis 0.6.0 (demande d'Adrien, 09/12/2026) : plus de décalage selon le poids de départ. La fenêtre des
-modèles actuels est de 1 000 000 (modelUsage.contextWindow de `claude -p`, 09/12/2026) : la limite est le
-coût de relecture, pas la fenêtre.
+- contexte >= GARDE_ALERTE (350 000) : rappel ajouté au message (préparer la passation).
+- contexte >= GARDE_HAUT (400 000) : alerte plus ferme (passation tout de suite).
+- Aucun blocage : le message arrive toujours à Claude (demande d'Adrien, 24/12/2026 : à 220 000, ses fils ne répondaient
+  plus, avec un départ de session vers 112 000).
+0 = palier coupé.
+Seuils fixes depuis 0.6.0 : pas de décalage selon le poids de départ. La fenêtre de claude-sonnet-5-6 et claude-opus-5-6
+est de 1 000 000 (documentation de l'API, 24/12/2026) : la limite est le coût de relecture, pas la fenêtre.
 """
 import os
 import sys
@@ -18,17 +18,14 @@ import commun  # noqa: E402
 
 def main():
     ev = commun.lire_evenement()
-    if (ev.get("prompt") or "").lstrip().startswith("!force"):
-        return 0
-    alerte = commun.entier_env("GARDE_ALERTE", 190000)
-    blocage = commun.entier_env("GARDE_BLOCAGE", 220000)
+    alerte = commun.entier_env("GARDE_ALERTE", 350000)
+    haut = commun.entier_env("GARDE_HAUT", 400000)
     depart, taille = commun.tailles_contexte(ev.get("transcript_path") or "")
-    if 0 < blocage <= taille:
-        commun.dire(erreur=True, texte="Contexte à %d jetons (limite %d, départ %d) : chaque message relit tout. Écris '!force' suivi de la "
-                         "demande de passation (/builds-evo:relais, /releve...), puis /clear et repars de la "
-                         "passation.\n" % (taille, blocage, depart))
-        return 2
-    if 0 < alerte <= taille:
+    if 0 < haut <= taille:
+        commun.dire(texte="[garde de contexte] Contexte à %d jetons (repère haut %d, départ %d). Réponds au message, puis "
+                         "fais la passation (/builds-evo:relais, /releve...) avant toute nouvelle tâche et dis à Adrien "
+                         "de repartir d'une session neuve." % (taille, haut, depart))
+    elif 0 < alerte <= taille:
         commun.dire(texte="[garde de contexte] Contexte à %d jetons (départ %d). Finis l'étape en cours, puis propose la "
                          "passation. Ne relis aucun gros fichier en entier." % (taille, depart))
     return 0

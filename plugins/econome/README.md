@@ -8,8 +8,8 @@ Activé **par profil de projet** : l'aiguilleur l'allume dans les dossiers GMod 
 | Coupe-sorties | PreToolUse Bash | sortie > 6 000 caractères : début, erreurs, fin ; complète dans `<config>/econome/sorties/` | `RESUME_SEUIL`, `COUPE_SORTIES=0`, `#brut` en tête de commande |
 | Garde de lecture | PreToolUse Read | refuse la lecture entière d'un texte > 50 Ko (images, PDF libres) | `LECTURE_MAX_KO` (0 = coupé) |
 | Garde de modèle | PreModelSwitch | bloque un changement de modèle au-delà de 30k de contexte | `MODELE_SEUIL`, `MODELE_LIBRE=1` |
-| Garde de contexte | UserPromptSubmit | rappel à 190k, passation forcée à 200k, blocage à 220k, sous l'auto-compactage (~230k) ; `!force` passe | `GARDE_ALERTE`, `GARDE_BLOCAGE`, `PASSATION_SEUIL` (0 = coupé) |
-| Jauge de contexte | PostToolUse, Stop | contexte réel lu dans le journal de la session (entrée + cache) : état dans `<config>/econome/etat/<session>.json`, message au modèle une fois par palier (190k, 200k, 220k, puis tous les 10k), une ligne de jauge à Adrien à chaque fin de tour, une ligne par tour dans `<config>/econome/tours.tsv` (durée, réponses, appels, jetons de début, de fin, ajoutés, lus) ; `python hooks/jauge.py --etat` affiche le dernier état | mêmes `GARDE_*` et `PASSATION_SEUIL`, `JAUGE_VISIBLE=0` |
+| Garde de contexte | UserPromptSubmit | rappel à 350k, passation demandée à 380k, alerte plus ferme à 400k ; aucun message n'est bloqué | `GARDE_ALERTE`, `GARDE_HAUT`, `PASSATION_SEUIL` (0 = coupé) |
+| Jauge de contexte | PostToolUse, Stop | contexte réel lu dans le journal de la session (entrée + cache) : état dans `<config>/econome/etat/<session>.json`, message au modèle une fois par palier (350k, 380k, 400k, puis tous les 10k), une ligne de jauge à Adrien à chaque fin de tour, une ligne par tour dans `<config>/econome/tours.tsv` (durée, réponses, appels, jetons de début, de fin, ajoutés, lus) ; `python hooks/jauge.py --etat` affiche le dernier état | mêmes `GARDE_*` et `PASSATION_SEUIL`, `JAUGE_VISIBLE=0` |
 | Garde d'agents | PreToolUse Agent/Task | refuse model opus/fable demandé dans l'appel (sauf `builds-evo:critique-finale`) ; plafond par session | `AGENTS_MAX` (défaut 0 = sans plafond), `AGENTS_CHERS_OK=1` |
 | Savoir | SessionStart, UserPromptSubmit, PostToolUse(Failure), Stop | `hooks/savoir.py` appelle `castlevania-apprentissage/40_outils/savoir_hook.py` : paquet de départ du sujet, règles proposées quand un symptôme connu apparaît (mots d'Adrien, commande en échec, contrôle refusé, juge sous 7,5), journal d'usage ; rien sans règle pertinente, 300 jetons au plus | `SAVOIR_HOOK=0` (coupe), `SAVOIR_DEPOT`, `SAVOIR_SUJET` |
 
@@ -36,8 +36,8 @@ En mode auto de Claude Code, le coupe-sorties ne réécrit plus les commandes : 
 ## Conflit connu
 RTK (`rtk hook claude`) réécrit aussi les commandes Bash : ne pas activer econome dans un environnement qui a RTK.
 
-## Seuils de contexte (0.6.0)
-Fixes : auto-compactage à 262 144 (8^6) ; seuils : rappel 190k, passation 200k, blocage 220k, sous le compactage auto (demande d'Adrien, 09/12/2026). Fenêtre mesurée des modèles actuels : 1 000 000 ; ces seuils limitent le coût de relecture. Projet GMod : `AGENTS_MAX=3`. Un `GARDE_*` posé dans les réglages d'un dossier reste prioritaire.
+## Seuils de contexte (0.13.0)
+Fixes : auto-compactage à 450 000 (posé par l'aiguilleur) ; seuils : rappel 350k, passation demandée 380k, repère haut 400k, sous le compactage auto. Aucun blocage : les messages arrivent toujours à Claude (demande d'Adrien, 24/12/2026). Fenêtre de `claude-sonnet-5-6` et `claude-opus-5-6` : 1 000 000 ; ces seuils limitent le coût de relecture. Projet GMod : `AGENTS_MAX=3`. Un `GARDE_*` posé dans les réglages d'un dossier reste prioritaire ; `GARDE_BLOCAGE` n'est plus lu.
 
 ## Banc de non-régression
 `python banc/diff_econome.py <hooks d'origine> <hooks modifiés> <dossier de travail>` lance 35 commandes comme Claude Code (`eval <commande> && pwd -P`) sans hook, avec l'origine et avec la version modifiée, et compare la sortie vue par Claude, le code de retour et le dossier retenu. À passer avant toute PR qui touche `coupe_sorties.py` ou `resume_sortie.py` (bash requis : Git Bash sous Windows).
