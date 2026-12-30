@@ -105,6 +105,7 @@ class Demarrer(unittest.TestCase):
 
 class Effort(unittest.TestCase):
     def test_effort_par_sujet(self):
+        import json
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             reglages = Path(d) / ".claude" / "settings.local.json"
@@ -112,7 +113,8 @@ class Effort(unittest.TestCase):
             reglages.write_text('{"effortLevel": "high"}', encoding="utf-8")
             self.assertIn("medium posé", dm.poser_effort("rangement", d))
             self.assertEqual(dm.poser_effort("rangement", d), "")
-            self.assertIn("high posé", dm.poser_effort("yeux", d))
+            self.assertIn("retiré", dm.poser_effort("yeux", d))
+            self.assertNotIn("env", json.loads(reglages.read_text(encoding="utf-8")))  # pas forcé : aiguilleur:fort reste possible
             reglages.write_text('{"effortLevel": "xhigh"}', encoding="utf-8")
             self.assertNotIn("posé (était", dm.poser_effort("rangement", d))  # xhigh gardé
 

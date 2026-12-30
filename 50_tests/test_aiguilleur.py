@@ -69,7 +69,7 @@ class Banc(unittest.TestCase):
         self.assertTrue(actifs["code-review@claude-plugins-official"]); self.assertTrue(actifs["cc-plugin-verbs@builtin"])
         self.assertTrue(actifs["aiguilleur@drien95"])
         self.assertFalse(actifs["econome@drien95"])  # installé, coupé par défaut
-        self.assertEqual(self.reglages("jeu").get("effortLevel"), "high")
+        self.assertEqual(self.reglages("jeu").get("effortLevel"), "medium")
         self.assertEqual(self.reglages("jeu")["env"], {"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "450000", "AGENTS_MAX": "3"})
         self.assertTrue(self.reglages("jeu")["enabledPlugins"]["econome@drien95"])
         self.assertEqual(e["mcp"]["user"], {})
@@ -110,7 +110,7 @@ class Banc(unittest.TestCase):
         # dossier connu : plus rien posé, seulement le bandeau (modèle, effort, plugins, config)
         msg = json.loads(r.stdout)["systemMessage"]
         self.assertNotIn("/reload-plugins", msg)
-        self.assertIn("effort high (réglage local)", msg); self.assertIn("plugins : lua-lsp", msg)
+        self.assertIn("effort medium (réglage local)", msg); self.assertIn("plugins : lua-lsp", msg)
         self.assertNotIn("hookSpecificOutput", json.loads(r.stdout))
         # dossier sans rien : silencieux, aucun fichier
         vide = os.path.join(self.racine, "vide")
@@ -147,15 +147,31 @@ class Banc(unittest.TestCase):
             A.poser_reglages(projet, {"env": {cle: "450000"}}, {}, anciennes)
             self.assertEqual(self.reglages(d)["env"][cle], apres)
 
+    def test_high_pose_par_l_aiguilleur_passe_a_medium_une_fois(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("al", os.path.join(self.depot, "plugins/aiguilleur/aiguilleur_lib.py"))
+        A = importlib.util.module_from_spec(spec); spec.loader.exec_module(A)
+        projet = os.path.join(self.racine, "avant")
+        os.makedirs(projet)
+        etat, anciennes = {}, {"effortLevel": ["high"]}
+        A.poser_reglages(projet, {"effortLevel": "high"}, etat)
+        A.poser_reglages(projet, {"effortLevel": "medium"}, etat, anciennes)
+        self.assertEqual(self.reglages("avant")["effortLevel"], "medium")
+        chemin = os.path.join(projet, ".claude", "settings.local.json")
+        with open(chemin, "w", encoding="utf-8") as f:
+            json.dump({"effortLevel": "high"}, f)  # remis à la main : gardé
+        A.poser_reglages(projet, {"effortLevel": "medium"}, etat, anciennes)
+        self.assertEqual(self.reglages("avant")["effortLevel"], "high")
+
     def test_reglage_existant_jamais_ecrase(self):
         os.makedirs(os.path.join(self.racine, "site", ".claude"))
-        json.dump({"effortLevel": "medium", "model": "opus"}, open(os.path.join(self.racine, "site", ".claude", "settings.json"), "w"))
+        json.dump({"effortLevel": "high", "model": "opus"}, open(os.path.join(self.racine, "site", ".claude", "settings.json"), "w"))
         self.lance("tools/config/alleger.py")
         # le modèle du projet est respecté ; l'effort est posé en local (il passe avant settings.json : RECHERCHE_GMOD)
         self.assertNotIn("model", self.reglages("site"))
-        self.assertEqual(self.reglages("site")["effortLevel"], "high")
+        self.assertEqual(self.reglages("site")["effortLevel"], "medium")
         partage = json.load(open(os.path.join(self.racine, "site", ".claude", "settings.json")))
-        self.assertEqual(partage["effortLevel"], "medium")
+        self.assertEqual(partage["effortLevel"], "high")
         self.assertTrue(self.reglages("site")["enabledPlugins"]["frontend-design@claude-plugins-official"])
 
     def test_rappel_conseiller(self):
@@ -179,13 +195,13 @@ class Banc(unittest.TestCase):
         # 1re ouverture d'un dossier gmod : Sonnet et high posés, valables dès la session suivante
         r = self.hook("jeu")
         self.assertEqual(self.reglages("jeu")["model"], "sonnet")
-        self.assertEqual(self.reglages("jeu")["effortLevel"], "high")
+        self.assertEqual(self.reglages("jeu")["effortLevel"], "medium")
         self.assertIn("prochaine session", r["systemMessage"])
         # la session en cours a démarré sans ces réglages : le bandeau dit le vrai (défaut du compte)
         self.assertIn("modèle par défaut du compte", r["systemMessage"]); self.assertIn("/model sonnet", r["systemMessage"])
         # session suivante sur le bon modèle : bandeau seul, rien dans le contexte du modèle
         r = self.hook("jeu", model="claude-sonnet-5-5")
-        self.assertIn("modèle claude-sonnet-5-5 (session), effort high (réglage local)", r["systemMessage"])
+        self.assertIn("modèle claude-sonnet-5-5 (session), effort medium (réglage local)", r["systemMessage"])
         self.assertIn("builds-evo", r["systemMessage"]); self.assertIn("config .claude", r["systemMessage"])
         self.assertNotIn("ÉCART", r["systemMessage"]); self.assertNotIn("hookSpecificOutput", r)
         # banc du 06/12 : par défaut Sonnet high sans conseiller ; le bandeau dit le mode et comment basculer
@@ -211,7 +227,7 @@ class Banc(unittest.TestCase):
         loc = self.reglages("jeu"); loc.pop("model"); loc.pop("effortLevel")
         json.dump(loc, open(os.path.join(self.racine, "jeu", ".claude", "settings.local.json"), "w"))
         self.hook("jeu", model="claude-sonnet-5-5")
-        self.assertEqual(self.reglages("jeu")["model"], "sonnet"); self.assertEqual(self.reglages("jeu")["effortLevel"], "high")
+        self.assertEqual(self.reglages("jeu")["model"], "sonnet"); self.assertEqual(self.reglages("jeu")["effortLevel"], "medium")
         # restaurer retire aussi ce qui a été reposé
         self.assertEqual(self.lance("tools/config/restaurer.py").returncode, 0)
         self.assertNotIn("model", self.reglages("jeu")); self.assertNotIn("effortLevel", self.reglages("jeu"))
@@ -300,12 +316,12 @@ class Banc(unittest.TestCase):
     def test_choix_du_projet_respecte_mais_ecart_affiche(self):
         json.dump({"model": "opus", "effortLevel": "xhigh"}, open(os.path.join(self.racine, "jeu", ".claude", "settings.json"), "w"))
         r = self.hook("jeu")
-        self.assertNotIn("model", self.reglages("jeu")); self.assertEqual(self.reglages("jeu")["effortLevel"], "high")
+        self.assertNotIn("model", self.reglages("jeu")); self.assertEqual(self.reglages("jeu")["effortLevel"], "medium")
         # la session en cours a démarré avant la pose : le bandeau dit l'effort du projet, le local vaut dès la suivante
         self.assertIn("modèle opus (réglage projet), effort xhigh (réglage projet)", r["systemMessage"])
-        self.assertIn("/model sonnet", r["systemMessage"]); self.assertIn("/effort high", r["systemMessage"])
+        self.assertIn("/model sonnet", r["systemMessage"]); self.assertIn("/effort medium", r["systemMessage"])
         r = self.hook("jeu", model="claude-sonnet-5-5")
-        self.assertIn("effort high (réglage local)", r["systemMessage"])
+        self.assertIn("effort medium (réglage local)", r["systemMessage"])
 
     def test_effort_estime_dit_dans_le_bandeau(self):
         self.hook("jeu")

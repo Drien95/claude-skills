@@ -314,7 +314,9 @@ def _ajouter_a_la_liste(local, fiche, cle_r, k, valeurs):
 def poser_reglages(projet, reglages, etat, anciennes=None):
     """Pose des réglages (model, env...) seulement s'ils manquent partout dans le projet ;
     effortLevel seulement s'il manque dans settings.local.json (il l'emporte sur settings.json).
-    Une variable env de settings.local.json restée à une ancienne valeur par défaut (`anciennes`) est remplacée."""
+    Une variable env de settings.local.json restée à une ancienne valeur par défaut (`anciennes`) est remplacée.
+    De même pour un réglage simple (effortLevel) que l'aiguilleur a posé lui-même, une seule fois par dossier :
+    remis à la main ensuite, il est gardé."""
     fiche = _fiche(etat, projet)
     fiche.setdefault("reglages", [])
     _noter_creation(projet, fiche)
@@ -337,6 +339,11 @@ def poser_reglages(projet, reglages, etat, anciennes=None):
                 local.setdefault(cle_r, {})[k] = v
                 fiche["reglages"].append([cle_r, k])
                 poses.append("%s=%s" % (k, v))
+        elif ([cle_r] in fiche["reglages"] and local.get(cle_r) in (anciennes or {}).get(cle_r, [])
+              and cle_r not in fiche.get("migres", [])):
+            local[cle_r] = valeur
+            fiche.setdefault("migres", []).append(cle_r)
+            poses.append("%s=%s" % (cle_r, valeur))
         elif cle_r not in local and (cle_r in LOCAUX_SEULS or cle_r not in partage):
             local[cle_r] = valeur
             fiche["reglages"].append([cle_r])
@@ -703,7 +710,7 @@ def bandeau(projet, entree, noms, c, poses_maintenant=(), avant=None, carte=None
     ligne += (" Outils : « active blender » ou « coupe X » à Claude (skill outils)."
               " Mode %s. Bascule : code subtil (calculs, collisions, équilibrage) /effort xhigh ; "
               "longue tâche à enjeu (DA, architecture) /advisor opus ; retour /effort %s et /advisor off."
-              % (mode, v_effort or "high"))
+              % (mode, v_effort or "medium"))
     if ecarts:
         ligne += " ÉCART : " + " ; ".join(ecarts) + "."
     contexte = ""
