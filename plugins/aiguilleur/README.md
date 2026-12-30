@@ -33,7 +33,7 @@ Profils, dossiers connus, détection et catalogue : `profils.json`. Un réglage 
 | plugins-claude | skill-creator, claude-code-setup | | |
 | leger (SaintSeiya_GMod) | coupe security-guidance, code-review, claude-md-management (clé `sans`) | | `disableClaudeAiConnectors` true (Gmail, Drive, Docs...) |
 
-Tous les profils posent `effortLevel` high dans `settings.local.json` s'il n'y est pas déjà (le local passe avant `settings.json` : un `effortLevel` medium suivi par git ne l'empêche plus). `model` et `advisorModel` ne sont posés que s'ils manquent partout dans le projet.
+Tous les profils posent `effortLevel` medium dans `settings.local.json` s'il n'y est pas déjà (le local passe avant `settings.json`). Un `high` posé par l'aiguilleur avant la 0.13.0 passe à medium au démarrage suivant, une seule fois. `model` et `advisorModel` ne sont posés que s'ils manquent partout dans le projet.
 
 ## Ce qui est garanti, ce qui ne l'est pas (vérifié le 08/12/2026, Claude Code 2.1.339)
 
@@ -56,17 +56,21 @@ Tous les profils posent `effortLevel` high dans `settings.local.json` s'il n'y e
 
 ## Choisir modèle et effort
 
-Mesuré au banc du 06/12/2026 (97 essais, 5 tâches, tests cachés, revue à l'aveugle). Conso relative à Sonnet high avec config complète.
+Réglage du 30/12/2026, d'après la [doc officielle de l'effort](https://platform.claude.com/docs/en/build-with-claude/effort) : Sonnet 5.6, Opus 5.6 et Haiku 5.5 partent de `medium`. Pas encore mesuré au banc sur ces modèles.
 
-| Situation | Réglage | Conso | Qualité mesurée |
-|---|---|---|---|
-| Travail courant | Sonnet, effort high (posé par profil) | 1x | 100 % des tests cachés, code 8,5/10 |
-| Code subtil, bug qui résiste | `/aiguilleur:fort <demande>` (xhigh pour ce tour) ou `/effort xhigh` | 1,65x | code 9/10, bug caché jamais raté |
-| Avant un commit critique | agent `relecteur` | un passage | non mesuré en agent |
-| Tâche longue et à enjeu (DA, architecture) | `/advisor opus` au début, `/advisor off` à la fin, avec peu de plugins | 2x en contexte léger, 3,6x en config complète | bug caché jamais raté ; ne casse pas le cache |
-| Plan d'architecture, conception | `/aiguilleur:concevoir <demande>` (Opus pour ce tour) ou `/model opusplan` | non mesuré | non mesuré |
-| Fable, advisor Fable, Opus seul | jamais | 1,8 à 6,2x | pas mieux que Sonnet |
-| Jugement d'image (planche de build, de modèle 3D, de vidéo) | `critique-build` ou `critique-modele` (Sonnet) à chaque version, `critique-finale` (Opus) une fois | une planche ~2 à 3k jetons | non mesuré : banc vision à faire (défauts plantés, Sonnet high, xhigh, Opus) |
+| Situation | Réglage |
+|---|---|
+| Travail courant (étude, notes, modelage, code, calculs, contrôles) | Sonnet 5.6, `medium` (posé par profil) |
+| Même bug raté deux fois | Sonnet 5.6, `/effort high` |
+| Code subtil (calculs, bornes, sécurité, données) | `/aiguilleur:fort <demande>` (xhigh pour ce tour) ; agent `relecteur` avant un commit critique |
+| Passages à comparer | même modèle et même effort pour tous |
+| Conception et critique finale | `/aiguilleur:concevoir <demande>` (Opus 5.6 `medium`), `high` si gros enjeu |
+| Question simple | Haiku 5.5, `low` |
+| Jugement d'image (planche de build, de modèle 3D, de vidéo) | `critique-build` ou `critique-modele` (Sonnet) à chaque version, `critique-finale` (Opus) une fois |
+
+Banc du 06/12/2026 (97 essais, anciens modèles) : Sonnet high 1x, xhigh 1,65x (code 9/10 contre 8,5), advisor Opus 2x à 3,6x. Fable et advisor Fable déconseillés d'après ce banc, **pas remesurés depuis Fable 5.2**.
+
+L'aiguilleur ne tourne pas dans les fils de projet : là, le coordinateur choisit d'après les instructions du projet.
 
 Règles : décider en début de tâche ; changer de modèle en cours de session relit tout le contexte (la garde de modèle d'econome le bloque au-delà de 30k), activer ou couper le conseiller ne casse pas le cache ; `/advisor` est enregistré pour toutes les sessions, d'où le rappel au démarrage.
 

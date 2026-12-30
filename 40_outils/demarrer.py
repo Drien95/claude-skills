@@ -171,14 +171,15 @@ def poser_effort(sujet, projet, profils=PROFILS, libre=False):
         return ""  # dossier sans réglages locaux : rien à poser
     voulu = c.get("efforts_sujets", {}).get(sujet) or c.get("reglages_communs", {}).get("effortLevel")
     avant, lignes = local.get("effortLevel"), []
+    force = c.get("efforts_sujets", {}).get(sujet) == "medium"  # medium par défaut ailleurs : rien à forcer
     if voulu and avant != voulu and avant in ("medium", "high"):  # xhigh choisi à la main : on le garde
         local["effortLevel"] = voulu
         lignes.append("=== effort du sujet %s : %s posé (était %s) ===" % (sujet, voulu, avant))
     env = local.get("env") if isinstance(local.get("env"), dict) else {}
-    if voulu == "medium" and not libre and env.get(ENV_EFFORT) != "medium":
+    if force and not libre and env.get(ENV_EFFORT) != "medium":
         local["env"] = dict(env, **{ENV_EFFORT: "medium"})
         lignes.append("=== effort medium tenu toute la session (env %s, pris en compte au tour suivant) ===" % ENV_EFFORT)
-    elif (voulu != "medium" or libre) and env.get(ENV_EFFORT) == "medium":
+    elif (not force or libre) and env.get(ENV_EFFORT) == "medium":
         env.pop(ENV_EFFORT)
         local["env"] = env
         if not env:
